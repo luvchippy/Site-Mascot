@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="Site-Mascot - un asistente de IA para tu sitio web" width="100%" />
+  <img src="docs/banner.svg" alt="Site-Mascot - una mascota conserje para tu sitio web" width="100%" />
 </div>
 
 <p align="center">
-  <a href="https://github.com/luvchippy/Site-Mascot/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/luvchippy/Site-Mascot?style=flat-square&color=111" /></a>
-  <img alt="license" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
-  <img alt="runtime" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
-  <img alt="runtime deps" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
-  <img alt="build" src="https://img.shields.io/badge/build-vite%20%2B%20wrangler-111?style=flat-square" />
+  <a href="https://github.com/luvchippy/Site-Mascot/stargazers"><img alt="estrellas" src="https://img.shields.io/github/stars/luvchippy/Site-Mascot?style=flat-square&color=111" /></a>
+  <img alt="licencia" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
+  <img alt="entorno de ejecución" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
+  <img alt="dependencias del runtime" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
+  <img alt="documentación" src="https://img.shields.io/badge/docs-deploy%20guides-111?style=flat-square" />
 </p>
 
 <p align="center">
@@ -21,83 +21,92 @@
 </p>
 
 <p align="center">
-  <b>Read this in another language:</b><br />
+  <b>Lee esto en otro idioma:</b><br />
   <a href="README.zh-CN.md"><img alt="阅读简体中文说明" src="https://img.shields.io/badge/📖_阅读简体中文说明-dc2626?style=for-the-badge" height="30" /></a>
   <a href="README.ja.md"><img alt="日本語で読む" src="https://img.shields.io/badge/📖_日本語で読む-111?style=for-the-badge" height="30" /></a>
 </p>
 
-**Los visitantes no leen tu FAQ. Preguntan.** Site-Mascot es un pequeño asistente de IA que vive medio oculto en el borde de tu
-sitio, responde *solo* a partir de las páginas que le indicaste y te avisa cuando un visitante necesita a una persona.
+**Tus visitantes no leen el manual. Le hablan a la mascota.** Site-Mascot pone una conserje con forma de mascota en la
+esquina de tu sitio -medio oculta hasta que pasas el cursor sobre ella- y responde *solo* a partir de las páginas que le
+señalaste.
 
-Un Cloudflare Worker. Una base de datos D1. Sin almacén vectorial, sin colas, sin cron, sin factura mensual.
+Un Cloudflare Worker. Una base de datos D1. Todas las mascotas, sitios y proveedores de IA que puedas llevar.
+Sin almacén vectorial, sin colas, sin factura mensual.
 
 ```
-your site  ──<script src="/e/pk_….js">──►  Worker  ──►  D1 (pages, FAQ, settings)
+your site  ──<script src="/e/pk_….js">──►  Worker  ──►  D1 (mascots, pages, FAQ, providers)
                                             │
                                             ├──► BM25 retrieval (JS, in-Worker)
                                             ├──► Workers AI  or  any OpenAI-compatible model
                                             └──► Telegram / webhook / email on hand-off
 ```
 
+<p align="center">
+  <a href="https://luvchippy.github.io/Site-Mascot/docs/"><img alt="Lee la documentación de despliegue" src="https://img.shields.io/badge/📘_Deployment_docs-CLI_%2B_dashboard-4f46e5?style=for-the-badge" height="30" /></a>
+</p>
+
 ---
 
 ## Por qué existe esto
 
 Todo producto de "soporte con IA" quiere cobrarte entre $19 y $99 al mes por tener tu base de conocimiento en sus
-servidores, detrás de su widget, con sus decisiones de diseño. Si tienes un sitio personal, una página de estudio o una
-tienda pequeña, necesitas tres cosas: que responda desde *tus* páginas, que se vea como *tu* sitio y que no cueste nada
-mientras el tráfico es bajo.
-
-Site-Mascot es eso, en ~4k líneas que puedes leer en una tarde.
+servidores, detrás de su widget, con sus decisiones de diseño. Si mantienes un sitio personal, una página de estudio o
+una tienda pequeña con personalidad, quieres tres cosas: respuestas desde *tus* páginas, una mascota que se parezca a
+*la tuya* y ninguna factura mientras el tráfico es bajo.
 
 | | Site-Mascot | Chatbots alojados |
 |---|---|---|
-| Costo mensual | **$0 en los planes gratuitos** | $19 – $99 |
+| Costo mensual | **$0 en los planes gratuitos** | $19 - $99 |
 | Dónde vive tu conocimiento | **tu base de datos D1** | su nube |
-| Aspecto del widget | configuración + sobrescrituras por página | normalmente fijo |
+| Personalidad de la mascota | **por sitio, totalmente editable** | normalmente una sola voz |
+| Proveedor de IA | **intercambiable o compartido, cualquier endpoint** | el que ellos eligen |
 | Avisos de derivación | **Telegram / webhook / email, tuyos** | su lista de integraciones |
-| Superficie de plugins | **API HTTP abierta + eventos de window** | SDK del proveedor |
 | ¿Puedes leer cada línea? | **sí, MIT** | no |
 
 ---
 
 ## Capturas de pantalla
 
-| Consola - asistente y vista previa en vivo | Widget, abierto |
+| Mascotas - tarjetas apiladas | Proveedores de IA |
 |---|---|
-| ![console](docs/console-assistant.png) | ![widget](docs/widget-open.png) |
+| ![mascotas](docs/console-mascots.png) | ![proveedores](docs/console-providers.png) |
 
-| Conocimiento | Aspecto y estilo |
+| Modo oscuro | La mascota en su sitio |
 |---|---|
-| ![knowledge](docs/console-knowledge.png) | ![look](docs/console-look.png) |
+| ![oscuro](docs/console-mascots-dark.png) | ![widget](docs/widget-open.png) |
 
 ---
 
-## Qué obtienes
+## Lo que obtienes
 
-- **Conocimiento desde tus propias páginas.** Rastrea una URL (un nivel de enlaces del mismo sitio), pega texto o escribe
+- **Muchas mascotas, muchos sitios.** Cada una tiene su propio nombre, avatar, color de acento, voz, origen permitido y
+  una línea de código de inserción. La consola es una pila de tarjetas: mascota → sitio → cerebro → fragmento.
+- **Los proveedores son una lista, no un campo.** Mantén Workers AI junto a cualquier endpoint compatible con OpenAI
+  (Zhipu, DeepSeek, Groq, OpenRouter, Ollama) en paralelo, y apunta cada mascota al que ella deba usar. Una clave,
+  muchas mascotas.
+- **Conocimiento que tiene permitido usar.** Rastrea una URL (un nivel de enlaces del mismo sitio), pega texto o escribe
   pares de preguntas frecuentes. Todo se divide en fragmentos dentro de D1 y se ordena con BM25: sin embeddings, sin base
   de datos vectorial, sin costo por consulta.
-- **Tokenizador mixto chino/inglés.** Las secuencias CJK se indexan como unigramas + bigramas, y las palabras latinas
-  enteras. Las preguntas en chino recuperan páginas en chino sin cargar ninguna librería de segmentación.
-- **Un lanzador medio oculto.** La burbuja espera medio fuera de pantalla y se desliza al pasar el cursor. Lado, tamaño,
-  desplazamiento, color de acento, avatar, animación, ancho del panel, radio de las esquinas, sonido, insignia de no
-  leídos, chips de "respondido desde": todo es configuración, sin recompilar.
-- **Tema automático que lee la página, no el sistema operativo.** En `auto`, el widget muestrea el brillo del fondo de tu
+- **Tokenizador mixto chino/inglés.** Las secuencias CJK se indexan como unigramas + bigramas, las palabras latinas
+  enteras con un stemming ligero, así una pregunta que dice "return" se encuentra con una página que dice "Returns".
+- **El lanzador medio oculto.** Ella espera medio fuera de pantalla y se desliza al pasar el cursor. Lado, tamaño,
+  desplazamiento, acento, avatar, animación, ancho del panel, radio de las esquinas, sonido, insignia de no leídos: todo
+  es configuración, sin recompilar.
+- **Tema automático que lee la página, no el sistema operativo.** En `auto` el widget muestrea el brillo del fondo de tu
   página, así un panel oscuro nunca aterriza en un sitio blanco (ni al revés).
-- **Una consola de verdad** en `/app` - protegida con contraseña mediante un secreto del Worker, cookie firmada con HMAC y
-  limitación de fuerza bruta. Prompt, tono, idioma, correo de derivación, claves de modelo, límites de tasa, vista previa
-  en vivo en iframe, fragmento para insertar.
-- **Derivación que se nota.** Las preguntas de reembolso, legales o de "hablar con una persona" saltan el modelo y muestran
-  tu contacto, y opcionalmente avisan a tu teléfono por Telegram, un webhook o correo, para que ningún cliente potencial
-  muera en una pestaña.
-- **Plugins.** `POST /v1/chat` con una clave bearer, además de `SiteMascot.open/ask/close` y eventos `Site-Mascot:*` en `window`.
+- **Una consola de verdad** en `/app`, clara y oscura, protegida con contraseña mediante un secreto del Worker.
+- **Derivación que se siente.** Reembolsos, preguntas legales, "quiero hablar con una persona": ella se salta el modelo,
+  muestra tu contacto y avisa por Telegram, por un webhook o a tu bandeja de entrada -con deduplicación por conversación.
+- **Plugins.** `POST /v1/chat` con una clave bearer, además de `siteMascot.open/ask/close` y eventos `sitemascot:*`.
 
 ---
 
 ## Inicio rápido
 
-Necesitas Node 20+, una cuenta de Cloudflare y unos cinco minutos.
+Tú creas cada recurso: este repositorio nunca toca tu cuenta de Cloudflare. Es de esperar que el primer despliegue
+falle (o que despliegue sin base de datos); lee el error: ese es el camino previsto.
+
+**Recorridos completos, con salidas y capturas: [sitio de la documentación](https://luvchippy.github.io/Site-Mascot/docs/)**
 
 ```bash
 git clone https://github.com/luvchippy/Site-Mascot
@@ -105,74 +114,69 @@ cd Site-Mascot
 npm install
 npx wrangler login
 
-# one command: creates D1, writes its id into wrangler.jsonc, applies the schema
-npm run setup
+# 1. your database - copy the id it prints
+npx wrangler d1 create site-mascot
 
-# the only credential in the system
+# 2. paste that id into wrangler.jsonc and uncomment the "d1_databases" block, then:
+npm run db:remote
+
+# 3. the only credential in the system (a SECRET, never in a file)
 npx wrangler secret put ADMIN_PASSWORD
 
+# 4. ship
 npm run deploy
 ```
 
-Luego:
-
-1. Abre `https://site-mascot.<your-subdomain>.workers.dev/app` e inicia sesión (`admin` + la contraseña que acabas de definir).
-2. **Websites → New website** - ponle nombre y coloca tu dominio en *Allowed origin*.
-3. **Knowledge** - pega tus preguntas frecuentes, o suelta `https://yoursite.com/faq` y deja que rastree 10 páginas.
-4. **Embed** - copia el fragmento de una línea en tu sitio, antes de `</body>`.
+Luego abre `https://site-mascot.<your-subdomain>.workers.dev/app`, inicia sesión, añade un **proveedor de IA**, crea una
+**mascota**, indexa su **conocimiento** y copia el fragmento de inserción.
 
 ```html
 <script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
 ```
 
-### Desplegar con el build de Git de Cloudflare en lugar de la CLI
+- Ruta por CLI: [`docs/cloudflare-cli.html`](https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html)
+- Ruta por dashboard (sin terminal): [`docs/cloudflare-dashboard.html`](https://luvchippy.github.io/Site-Mascot/docs/cloudflare-dashboard.html)
 
-Workers Builds clona tu repositorio, así que **`database_id` debe ir en el commit**, no pasarse en el momento del despliegue:
+### Variables y secretos
 
-1. Ejecuta `npm run setup` una vez en local - reescribe `wrangler.jsonc` con el id real. Haz commit de ese archivo.
-2. En el dashboard: **Workers → your worker → Settings → Variables and Secrets** añade `ADMIN_PASSWORD` (cifrado) y
-   `ADMIN_USER` si quieres otro nombre. Los secretos de `wrangler secret put` no existen en un entorno de build nuevo.
-3. Haz push. Si el build todavía dice `D1 binding 'DB' references database … which was not found [code: 10181]`, el
-   marcador de posición `00000000-…` sigue en `wrangler.jsonc`.
-
-### Dominio propio (opcional, recomendado)
-
-Workers → tu worker → **Settings → Domains & Routes → Add custom domain**, por ejemplo `clerk.yoursite.com`, e inserta el
-widget desde ahí.
-
-### Elección de modelo
-
-| Proveedor | Qué poner en la consola | Notas |
+| Nombre | Tipo | Propósito |
 |---|---|---|
-| **Workers AI** (por defecto) | id del modelo, p. ej. `@cf/qwen/qwen2.5-7b-instruct` | Usa el binding `AI` que ya está en `wrangler.jsonc`; cupo gratuito de neuronas por día |
-| **Compatible con OpenAI** | URL base + clave + modelo | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash` es gratis), DeepSeek, Groq, OpenRouter, Ollama local |
+| `ADMIN_USER` | variable simple | nombre de inicio de sesión, por defecto `admin` |
+| `ADMIN_PASSWORD` | **secreto** | la única credencial; se define con `wrangler secret put` o desde el dashboard |
+| `SESSION_SECRET` | secreto, opcional | mantiene las sesiones válidas cuando rotas la contraseña |
 
-¿No quieres el binding `AI`? Bórralo de `wrangler.jsonc` y usa en su lugar un endpoint compatible con OpenAI.
+### Proveedores de modelos
+
+| Tipo | Qué poner en la consola | Notas |
+|---|---|---|
+| **Workers AI** | un id de modelo `@cf/…`, p. ej. `@cf/qwen/qwen2.5-7b-instruct` | requiere descomentar el binding `ai`; cupo diario gratuito, sin clave |
+| **Compatible con OpenAI** | URL base + clave + modelo | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash` es gratis), DeepSeek, Groq, OpenRouter, Ollama local |
 
 ---
 
 ## Cómo se responde una pregunta
 
 1. El widget hace POST de los últimos 12 turnos a `/v1/chat` con la clave pública del sitio.
-2. El Worker compara el `Origin` con la lista de permitidos del sitio y luego cuenta al visitante contra el tope diario en D1.
-3. Recuperación: los tokens de la consulta se emparejan con `LIKE` de SQL (filtro grueso y barato) y después se reordenan
-   con BM25 en JS. Los 6 mejores fragmentos se empaquetan en un presupuesto de contexto de 6 kB.
+2. El Worker compara el `Origin` con la lista de permitidos de la mascota y luego cuenta al visitante contra el tope
+   diario en D1.
+3. Recuperación: los tokens de la consulta se emparejan con `LIKE` de SQL sobre `lower(body)` (filtro grueso y barato) y
+   después se reordenan con BM25 en JS. Los 6 mejores fragmentos se empaquetan en un presupuesto de contexto de 6 kB.
 4. El prompt se arma con: reglas internas → tus instrucciones de propietario → contacto humano → pares de preguntas
    frecuentes → texto de origen.
-5. El modelo responde. Si la recuperación no devolvió nada, la respuesta se fuerza a tu línea de fallback y el widget muestra
-   la tarjeta de derivación.
-6. Ambos mensajes se guardan en D1 (`messages`) y la respuesta vuelve con `sources[]` y una bandera `handoff`.
-7. Si `handoff` es true (o la llamada al modelo falló), se dispara un abanico de notificaciones: Telegram, webhook, correo,
-   cada uno opcional y cada uno deduplicado por conversación.
+5. Responde el modelo asignado a esa mascota. Si la recuperación no encontró nada, la respuesta se fuerza a tu línea de
+   fallback y el widget muestra la tarjeta de derivación.
+6. Ambos mensajes se guardan en D1 (`messages`); la respuesta lleva `sources[]` y una bandera `handoff`.
+7. En la derivación (o ante un error del proveedor) las notificaciones se abren en abanico: Telegram, webhook, correo;
+   cada una opcional, cada una con enfriamiento por conversación.
 
-Las reglas de fundamentación no son sugerencias dentro de un prompt: son la estructura. Un contexto vacío significa "no lo
-sé", nunca una suposición.
+Las reglas de fundamentación no son sugerencias dentro de un prompt: son la estructura. Un contexto vacío significa "no
+lo sé", nunca una suposición.
 
 ---
 
 ## Configuración
 
-Todo vive en una sola columna JSON por sitio, editada en la consola. Los valores por defecto están en [`src/env.ts`](src/env.ts).
+Todo vive en una sola columna JSON por mascota, editada en la consola. Los valores por defecto están en [`src/env.ts`](src/env.ts).
 
 | Grupo | Claves |
 |---|---|
@@ -181,18 +185,18 @@ Todo vive en una sola columna JSON por sitio, editada en la consola. Los valores
 | `panel` | `width`, `radius`, `title`, `subtitle`, `greeting`, `placeholder`, `sound`, `notify`, `sources`, `autoOpen`, `autoOpenDelay` |
 | `prompt` | `system` (instrucciones del propietario), `tone`, `language`, `fallback`, `handoff` |
 | `contact` | `email`, `url`, `label` |
-| `model` | `provider`, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens` |
+| `model` | fallback en línea: `provider`, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens` (se usa cuando no hay un proveedor compartido asignado) |
 | `notify` | `enabled`, `onHandoff`, `onError`, `webhook`, `telegramToken`, `telegramChat`, `emailTo`, `emailFrom`, `resendKey`, `windowMinutes` |
 | `limits` | `perIpPerDay`, `maxInputChars` |
 
 ### Sobrescrituras por página
 
-Un solo Worker puede servir varios aspectos. Lo que definas en `window.siteMascot` antes del script gana sobre la configuración
-guardada:
+Un mismo Worker puede servir varios aspectos. Todo lo que definas en `window.siteMascot` antes del script gana sobre la
+configuración guardada:
 
 ```html
 <script>
-  window.siteMascot = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
+  window.siteMascot = { side: 'left', accent: '#f472b6', peek: false, theme: 'dark', avatar: '🎀' };
 </script>
 <script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
 ```
@@ -205,15 +209,12 @@ Abre **Assistant → Ping me**. Nada es obligatorio: elige los canales que realm
 
 | Canal | Qué necesitas | Notas |
 |---|---|---|
-| **Telegram** | token de bot de [@BotFather](https://t.me/BotFather) + tu chat id | Gratis, instantáneo, funciona en el teléfono; la opción más fiable para quien trabaja solo |
-| **Webhook** | cualquier URL | `POST` en JSON. Envía tanto `text` (compatible con Slack) como `content` (compatible con Discord), además de `question`, `answer`, `session`, `origin`, `reason` |
-| **Email** | clave de API de [Resend](https://resend.com) + una dirección `from` verificada | Los Workers no pueden enviar correo directamente; el plan gratuito de Resend son 3k/mes |
+| **Telegram** | token de bot de [@BotFather](https://t.me/BotFather) + tu chat id | gratis, instantáneo, funciona en el teléfono |
+| **Webhook** | cualquier URL | `POST` en JSON; envía tanto `text` (Slack) como `content` (Discord) |
+| **Correo electrónico** | clave de API de [Resend](https://resend.com) + un `from` verificado | los Workers no pueden enviar correo directamente; el plan gratuito son 3k/mes |
 
-Dos disparadores, ambos opcionales: **al derivar** (el visitante pidió una persona o nada coincidió) y **ante errores del
-modelo**. `windowMinutes` (10 por defecto) evita que un visitante conversador se convierta en un buscapersonas: un aviso por
-conversación por ventana.
-
-Ejemplo de payload:
+Dos disparadores, ambos opcionales: **al derivar** y **ante errores del modelo**. `windowMinutes` (10 por defecto) evita
+que un visitante conversador se convierta en un buscapersonas.
 
 ```json
 {
@@ -224,9 +225,9 @@ Ejemplo de payload:
   "session": "s_ab12cd34",
   "origin": "https://acme.com",
   "reason": "handoff",
-  "text": "🛎️ Acme Studio - a visitor needs you …",
-  "content": "🛎️ Acme Studio - a visitor needs you …",
-  "at": "2026-12-02T15:19:27.944Z"
+  "text": "🎀 Acme Studio - a visitor needs you …",
+  "content": "🎀 Acme Studio - a visitor needs you …",
+  "at": "2026-12-03T00:15:02.000Z"
 }
 ```
 
@@ -254,43 +255,43 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 }
 ```
 
-- Sin clave bearer, envía `{"key":"pk_…","messages":[…]}` desde el navegador; aplica la lista de permitidos de `Origin`.
-- Las claves de API se crean en **API & plugins**, se guardan como hashes SHA-256 y tienen límite de tasa por visitante al día.
-- Los errores son JSON: `{"error":"…"}` con 400 / 401 / 403 / 429 / 502.
+- Sin clave bearer, envía `{"key":"pk_…","messages":[…]}` desde un navegador; aplica la lista de permitidos de `Origin`.
+- Las claves de API se crean en **API & plugins**, se guardan como hashes SHA-256 y tienen límite de tasa por visitante y día.
+- Los errores son JSON: `{"error":"…"}` con 400 / 401 / 403 / 429 / 503.
 
 ### `GET /v1/site/:key` - configuración pública (sin credenciales)
-### `GET /v1/health` - `{"ok":true,"name": "site-mascot","version":"0.1.0"}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.1.0","database":true,"ai":true}`
 
 ### Runtime del widget
 
 ```js
 SiteMascot.open(); SiteMascot.close(); SiteMascot.toggle();
-SiteMascot.ask('What are your hours?');   // opens + sends
-SiteMascot.reset();                       // clears the transcript
-SiteMascot.config();                      // the resolved config
+SiteMascot.ask('What are your hours?');
+SiteMascot.reset();
+SiteMascot.config();
 ```
 
-Eventos en `window`: `Site-Mascot:open`, `Site-Mascot:close`, `Site-Mascot:message`, `Site-Mascot:reply`, `Site-Mascot:error`.
+Eventos en `window`: `sitemascot:open`, `sitemascot:close`, `sitemascot:message`, `sitemascot:reply`,
+`sitemascot:error`.
 
 ---
 
 ## Modelo de seguridad
 
-- **Una sola credencial.** `ADMIN_PASSWORD` (más el opcional `ADMIN_USER`, por defecto `admin`) se define con
-  `wrangler secret put` o en el dashboard. Las sesiones son cookies HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, 7 días),
-  firmadas con `SESSION_SECRET` si existe.
+- **Una sola credencial.** `ADMIN_PASSWORD` (+ `ADMIN_USER` opcional) es un secreto del Worker. Las sesiones son cookies
+  HMAC-SHA256 (`HttpOnly`, `SameSite=Lax`, 7 días), firmadas con `SESSION_SECRET` cuando existe.
 - **Freno contra fuerza bruta.** 8 inicios de sesión fallidos por IP por minuto, dentro del isolate.
-- **Lista de orígenes permitidos** por sitio. Vacía significa "cualquier origen": bien mientras pruebas, ciérrala antes de
-  lanzar.
-- **Límites de tasa.** `perIpPerDay` preguntas por visitante, contadas en D1; `maxInputChars` acota el relleno de prompts.
-- **Almacenamiento de claves.** Las claves del widget son públicas por diseño (`pk_…`). Las claves de plugins se guardan con
-  hash. Las claves de API de los modelos y los secretos de notificación viven en tu propia fila de D1, se eliminan de toda
+- **Lista de orígenes permitidos** por mascota. Vacía significa "cualquier origen": bien mientras pruebas, ciérrala antes
+  de lanzar.
+- **Límites de tasa.** `perIpPerDay` preguntas por visitante en D1; `maxInputChars` acota el relleno de prompts.
+- **Almacenamiento de claves.** Las claves del widget son públicas por diseño (`pk_…`). Las claves de plugins se guardan
+  con hash. Las claves de API de los modelos y los secretos de notificación viven en tu fila de D1, se eliminan de toda
   respuesta pública y nunca llegan a un navegador.
-- **Superficie del prompt.** El texto del visitante se trunca y se pasa solo como turnos de usuario; el prompt del sistema se
-  construye en el servidor y nunca se devuelve al navegador.
+- **Superficie del prompt.** El texto del visitante se trunca y se pasa solo como turnos de usuario; el prompt del sistema
+  se construye en el servidor.
 
-Lo que el Worker envía fuera de la máquina: la pregunta, los fragmentos recuperados y tus instrucciones van al proveedor de
-modelo que configuraste; el texto de derivación va a los canales que configuraste. Nada más. Sin analíticas, sin telemetría.
+Lo que el Worker envía fuera: la pregunta, los fragmentos recuperados y tus instrucciones al proveedor de modelos que
+configuraste; el texto de derivación, a los canales que configuraste. Nada más. Sin analíticas, sin telemetría.
 
 ---
 
@@ -299,13 +300,13 @@ modelo que configuraste; el texto de derivación va a los canales que configuras
 | Pieza | Realidad del plan gratuito |
 |---|---|
 | Workers | 100k solicitudes/día |
-| D1 | almacenamiento del plan gratuito + lecturas de filas diarias; unos miles de fragmentos y unos cientos de preguntas y respuestas al día caben cómodamente |
-| Workers AI | 10,000 neuronas/día - unos cientos de respuestas cortas; consulta el dashboard para la tasa de tu modelo |
-| Assets del navegador | los sirven los assets estáticos de Workers, sin servicio extra |
-| Notificaciones | Telegram y los webhooks son gratis; correo con el plan gratuito de Resend |
+| D1 | almacenamiento del plan gratuito + lecturas de filas diarias |
+| Workers AI | 10,000 neuronas/día (unas cuantas respuestas cortas) |
+| Assets estáticos | los sirven los assets estáticos de Workers |
+| Notificaciones | Telegram y los webhooks gratis; correo con el plan gratuito de Resend |
 
-Techo práctico en el plan gratuito: un sitio personal o una tienda pequeña con decenas o bajos cientos de preguntas al día.
-Más allá de eso, Workers Paid son $5/mes y el código no cambia.
+Techo práctico: un sitio personal o una tienda pequeña con decenas o bajos cientos de preguntas al día. Más allá de eso,
+Workers Paid son $5/mes y el código no cambia.
 
 ---
 
@@ -313,28 +314,28 @@ Más allá de eso, Workers Paid son $5/mes y el código no cambia.
 
 | Síntoma | Causa / solución |
 |---|---|
-| `D1 binding 'DB' references database … which was not found [code: 10181]` | `wrangler.jsonc` todavía tiene el marcador de posición todo ceros. Ejecuta `npm run setup`, haz commit del archivo y vuelve a desplegar (mira la sección del build por Git más arriba). |
-| La consola dice *Could not load sites* / `no such table` | Esquema no aplicado: `npm run db:remote`. |
-| El inicio de sesión siempre falla | `ADMIN_PASSWORD` no está definido. `wrangler secret put ADMIN_PASSWORD`, o añádelo en el dashboard para builds por Git. |
-| Píldora `No AI binding`, respuestas 500 | Falta el binding `ai` o la cuenta no tiene Workers AI. Añade `"ai": { "binding": "AI" }` o cambia a un modelo compatible con OpenAI. |
-| El widget responde `origin not allowed` | Rellena **Allowed origin** con el origen u orígenes exactos del sitio, separados por comas, sin barra final. |
-| `429 Daily limit reached` | Se alcanzó `limits.perIpPerDay` (o estás detrás de una IP compartida). Súbelo en **Assistant → Guard rails**. |
-| Las respuestas ignoran páginas nuevas | La indexación es por sitio: revisa el conteo de documentos en **Knowledge** y luego haz una pregunta que comparta palabras con la página. |
+| `D1 binding 'DB' references database '00000000-…' which was not found [10181]` | Desplegaste antes de conectar el binding. Crea la D1, pega el id, descomenta `d1_databases` y vuelve a desplegar. |
+| La consola muestra `this Worker has no database yet` | La misma causa, pero detectada en tiempo de ejecución en lugar del build; el aviso enlaza a la documentación. |
+| `no such table: sites` | Esquema no aplicado: `npm run db:remote`. |
+| El inicio de sesión siempre falla | `ADMIN_PASSWORD` sin definir. Secreto (CLI) o Variables and Secrets (dashboard). |
+| Píldora `No AI binding` | El binding `ai` está comentado: descomméntalo o usa un proveedor compatible con OpenAI. |
+| Las respuestas ignoran una página | No está indexada: pestaña Knowledge → revisa el conteo de documentos, haz una pregunta que comparta palabras. |
+| `origin not allowed` | Rellena *Allowed origin* con el origen o los orígenes exactos, separados por comas, sin barra final. |
+| `429 Daily limit reached` | Se alcanzó `limits.perIpPerDay`: súbelo en Assistant → Guard rails. |
 
 ---
 
 ## Desarrollo local
 
 ```bash
-cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1
-npm run db:local                   # schema in local D1
-npm run dev                        # http://127.0.0.1:8787
-npm run smoke                      # 19 end-to-end checks against the running Worker
+cp .dev.vars.example .dev.vars   # ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1
+npm run db:local                 # schema into simulated D1 (wrangler.dev.jsonc)
+npm run dev                      # http://127.0.0.1:8787/app
+npm run smoke                    # 29 end-to-end checks against the running Worker
 ```
 
-`SITEMASCOT_MOCK=1` cambia el modelo por un eco local que cita el contexto recuperado, para que puedas desarrollar la consola y
-el widget sin clave de API y sin red. `npm run build` solo hace falta antes de `deploy` - Vite emite la consola en
-`public/app`, que Wrangler sube como assets estáticos.
+`npm run dev` usa `wrangler.dev.jsonc` (id de base de datos ficticio, modelo simulado) para que puedas ir haciendo clic
+sin cuenta de Cloudflare. Los despliegues siempre leen `wrangler.jsonc`.
 
 Estructura del proyecto:
 
@@ -342,8 +343,9 @@ Estructura del proyecto:
 src/            Worker: routes (admin, public, embed), auth, D1 access, BM25 retrieval, providers, notify
 admin/          React console (Vite) → built into public/app
 public/         landing page, embed.js widget, favicon
-migrations/     D1 schema
-scripts/        setup, migrate, smoke
+docs/           GitHub Pages: landing + deployment guides
+migrations/     D1 schema (0001 init, 0002 notify, 0003 providers)
+scripts/        migrate, smoke
 ```
 
 ---
@@ -354,17 +356,17 @@ scripts/        setup, migrate, smoke
 - [ ] Importación de `sitemap.xml` y un botón de "reindexar" que compara las páginas modificadas
 - [ ] Botones de feedback (👍/👎) guardados en D1, que alimentan una vista de "peores respuestas"
 - [ ] i18n de la consola (zh-CN primero)
+- [ ] Presets de mascota (avatares, paletas, voces) que la gente pueda compartir como JSON
 - [ ] Presets de payload para Slack / Feishu sobre el webhook genérico
-- [ ] Más presets de widget, y un JSON de tema documentado para que la gente comparta aspectos
 
-Los PR son bienvenidos, sobre todo mejoras del tokenizador, adaptadores de proveedores y traducciones.
+Se aceptan PR, sobre todo mejoras del tokenizador, adaptadores de proveedores y traducciones.
 
 ---
 
 ## Contribuir
 
-Lee [CONTRIBUTING.md](CONTRIBUTING.md) y [SECURITY.md](SECURITY.md). Las traducciones de la consola se gestionan como
-archivos `README.<lang>.md`: copia el inglés, traduce la prosa y deja los bloques de código sin tocar.
+Lee [CONTRIBUTING.md](CONTRIBUTING.md) y [SECURITY.md](SECURITY.md). Las traducciones de este README viven junto a él como
+`README.<lang>.md`; copia el inglés, traduce la prosa y deja los bloques de código sin tocar.
 
 ## Licencia
 
