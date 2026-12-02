@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>noclerk - an AI clerk for your website, on one Cloudflare Worker</title>
+<meta name="description" content="Visitors ask instead of scrolling. noclerk answers from the pages you indexed, in a half-hidden bubble, with an admin console and a plugin API. One Worker, free tier, MIT." />
+<link rel="icon" href="favicon.svg" />
+<meta property="og:title" content="noclerk - an AI clerk for your website" />
+<meta property="og:description" content="One Cloudflare Worker. Your own knowledge base. No monthly bill." />
+<style>
+  :root{
+    --ink:#f4f6fa; --dim:#9aa3b2; --line:#20242c; --bg:#0b0d11; --card:#12151b; --accent:#7c8cff; --accent2:#4ee0c1;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(900px 500px at 50% -10%, rgba(124,140,255,.18), transparent 65%);
+  }
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header{display:flex;align-items:center;gap:14px;padding:22px 0}
+  .mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#6366f1,#22d3ee);display:grid;place-items:center;font-size:15px}
+  .word{font-weight:650;letter-spacing:-.02em}
+  nav{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim)}
+  nav a{text-decoration:none}
+  nav a:hover{color:#fff}
+
+  .hero{padding:64px 0 40px;max-width:760px}
+  .badge{display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--accent2);border:1px solid #1d3b36;background:#0f1a19;border-radius:999px;padding:4px 11px;margin-bottom:20px}
+  h1{font-size:clamp(34px,6vw,60px);line-height:1.04;letter-spacing:-.035em;margin:0 0 18px;font-weight:680}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{font-size:clamp(16px,2vw,19px);color:var(--dim);margin:0 0 26px;max-width:56ch}
+  .cta{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;text-decoration:none;font-size:14.5px;font-weight:600;border:1px solid var(--line)}
+  .btn.primary{background:var(--ink);color:#0b0d11;border-color:var(--ink)}
+  .btn.primary:hover{background:#fff}
+  .btn.ghost{color:var(--ink);background:#111419}
+  .btn.ghost:hover{background:#171b22}
+
+  .term{
+    margin:44px 0 12px;border:1px solid var(--line);border-radius:14px;background:#0e1116;overflow:hidden;
+    box-shadow:0 30px 70px -40px rgba(0,0,0,.9);
+  }
+  .term .bar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}
+  .dot{width:10px;height:10px;border-radius:50%;background:#2a2f38}
+  .term .name{margin-left:8px;font:12px var(--mono);color:#6b7382}
+  pre{margin:0;padding:16px 18px;overflow:auto;font:13px/1.7 var(--mono);color:#c8d1e4}
+  pre .c{color:#5f6b7d}
+  pre .g{color:var(--accent2)}
+  pre .p{color:var(--accent)}
+
+  section{padding:56px 0}
+  h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 8px}
+  .sub{color:var(--dim);margin:0 0 28px;max-width:60ch}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h3{margin:0 0 6px;font-size:15px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  .card .ico{width:28px;height:28px;border-radius:9px;background:#1a1f28;display:grid;place-items:center;margin-bottom:12px;font-size:14px}
+
+  .steps{counter-reset:s;display:grid;gap:14px}
+  .step{display:flex;gap:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .step:before{counter-increment:s;content:counter(s);width:26px;height:26px;flex:none;border-radius:8px;background:#1a1f28;color:var(--accent);display:grid;place-items:center;font:600 13px var(--mono)}
+  .step h3{margin:0 0 4px;font-size:14.5px}
+  .step p{margin:0 0 8px;color:var(--dim);font-size:13.5px}
+  .step pre{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#0b0e13;font-size:12.5px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td b{color:var(--accent2)}
+  .muted{color:var(--dim)}
+
+  footer{border-top:1px solid var(--line);padding:28px 0 60px;color:var(--dim);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+  footer a{text-decoration:none}
+  footer a:hover{color:#fff}
+  .spacer{flex:1}
+  code{font-family:var(--mono);font-size:.92em;background:#171b22;padding:2px 6px;border-radius:6px;color:#cfd7e6}
+  @media (max-width:640px){ .hero{padding:40px 0 20px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark">🛎️</div>
+    <div class="word">noclerk</div>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#deploy">Deploy</a>
+      <a href="https://github.com/luvchippy/noclerk#readme">Docs</a>
+      <a href="https://github.com/luvchippy/noclerk">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="badge">● one Worker · own knowledge base · MIT</div>
+    <h1>Visitors don't read your FAQ.<br />They <em>ask</em>.</h1>
+    <p class="lede">
+      noclerk is a tiny AI clerk that lives half-hidden at the edge of your site. It answers only from the pages
+      you pointed it at, hands off to your inbox when it doesn't know, and runs on a single Cloudflare Worker -
+      free tier, no vector database, no monthly bill.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/luvchippy/noclerk">Get the code →</a>
+      <a class="btn ghost" href="#deploy">Deploy in 3 commands</a>
+    </div>
+  </div>
+
+  <div class="term">
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name">deploy.sh</span></div>
+<pre><span class="c"># 1. one database</span>
+<span class="p">$</span> wrangler d1 create noclerk
+<span class="p">$</span> wrangler d1 execute noclerk --remote --file=./migrations/0001_init.sql
+
+<span class="c"># 2. one secret</span>
+<span class="p">$</span> wrangler secret put ADMIN_PASSWORD
+
+<span class="c"># 3. one deploy</span>
+<span class="p">$</span> npm run deploy
+<span class="g">✓ Deployed https://noclerk.you.workers.dev</span>
+
+<span class="c"># then paste one line into your site</span>
+<span class="p">&lt;</span>script src="https://noclerk.you.workers.dev/e/pk_xxx.js" async<span class="p">&gt;&lt;/</span>script<span class="p">&gt;</span></pre>
+  </div>
+
+  <section id="how">
+    <h2>Three parts, one Worker</h2>
+    <p class="sub">No queue, no cron, no second service to pay for. D1 for state, Workers AI (or any OpenAI-compatible model) for words.</p>
+    <div class="cols">
+      <div class="card">
+        <div class="ico">📚</div>
+        <h3>Knowledge that stays yours</h3>
+        <p>Crawl pages, paste text, add FAQ pairs. Everything is chunked into D1 and ranked with BM25 - mixed Chinese/English tokenizer included, so no embedding bill.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🫥</div>
+        <h3>Half-hidden launcher</h3>
+        <p>The bubble waits half off-screen and slides out on hover. Position, size, accent, avatar, animation, light/dark - all config, no rebuild.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🔐</div>
+        <h3>A real console</h3>
+        <p><code>/app</code> is password-gated with your Worker secret. Prompt, tone, hand-off email, model keys, rate limits, live preview and the embed snippet.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🧩</div>
+        <h3>Built for plugins</h3>
+        <p><code>POST /v1/chat</code> with a bearer key, plus <code>NoClerk.open/ask/close</code> and <code>noclerk:*</code> events for whatever you want to build on top.</p>
+      </div>
+      <div class="card">
+        <div class="ico">🚦</div>
+        <h3>Honest guard rails</h3>
+        <p>Answers only from indexed material, no invented prices, automatic hand-off on refund/legal/human questions, per-visitor daily caps.</p>
+      </div>
+      <div class="card">
+        <div class="ico">💸</div>
+        <h3>Actually free</h3>
+        <p>Workers free plan, D1 free plan, Workers AI neuron allowance, or bring a $0 Flash model from another provider. The bill is the domain you already own.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="deploy">
+    <h2>Deploy</h2>
+    <p class="sub">Five minutes, one time. After that, everything is done from the console.</p>
+    <div class="steps">
+      <div class="step">
+        <div>
+          <h3>Clone and install</h3>
+          <p>Node 20+. Nothing else to provision.</p>
+          <pre>git clone https://github.com/luvchippy/noclerk
+cd noclerk &amp;&amp; npm install</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Create the database</h3>
+          <p>Copy the returned id into <code>wrangler.jsonc</code>, then apply the schema.</p>
+          <pre>wrangler d1 create noclerk
+wrangler d1 execute noclerk --remote --file=./migrations/0001_init.sql</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Set the console password</h3>
+          <p>This is the only credential. Rotate it any time with the same command.</p>
+          <pre>wrangler secret put ADMIN_PASSWORD</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Deploy</h3>
+          <p>Builds the console, uploads the Worker and the assets.</p>
+          <pre>npm run deploy</pre>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Point it at your pages</h3>
+          <p>Open <code>/app</code>, create a site, crawl your FAQ, copy the snippet. Done.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why not the $39/mo chatbot</h2>
+    <table>
+      <thead><tr><th></th><th>noclerk</th><th>Hosted bots</th></tr></thead>
+      <tbody>
+        <tr><td>Monthly cost</td><td><b>$0 on free tiers</b></td><td>$19 – $99</td></tr>
+        <tr><td>Where your knowledge lives</td><td><b>Your D1 database</b></td><td>Their cloud</td></tr>
+        <tr><td>Widget look</td><td>Config + per-page overrides</td><td>Usually fixed</td></tr>
+        <tr><td>Plugin surface</td><td><b>Open HTTP API + window events</b></td><td>Vendor SDK</td></tr>
+        <tr><td>Can you read every line</td><td><b>Yes, MIT</b></td><td>No</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <div>MIT © noclerk</div>
+    <div class="spacer"></div>
+    <a href="https://github.com/luvchippy/noclerk">GitHub</a>
+    <a href="https://github.com/luvchippy/noclerk#quick-start">Quick start</a>
+    <a href="https://github.com/luvchippy/noclerk/blob/main/README.md">README</a>
+  </footer>
+</div>
+</body>
+</html>
