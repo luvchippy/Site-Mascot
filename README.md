@@ -6,12 +6,28 @@
   <a href="https://github.com/luvchippy/noclerk/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/luvchippy/noclerk?style=flat-square&color=111" /></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
   <img alt="runtime" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
-  <img alt="dependencies" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
+  <img alt="runtime deps" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
   <img alt="build" src="https://img.shields.io/badge/build-vite%20%2B%20wrangler-111?style=flat-square" />
 </p>
 
+<p align="center">
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-111?style=flat-square" /></a>
+  <a href="README.zh-CN.md"><img alt="简体中文" src="https://img.shields.io/badge/简体中文-dc2626?style=flat-square" /></a>
+  <a href="README.ja.md"><img alt="日本語" src="https://img.shields.io/badge/日本語-111?style=flat-square" /></a>
+  <a href="README.ko.md"><img alt="한국어" src="https://img.shields.io/badge/한국어-111?style=flat-square" /></a>
+  <a href="README.es.md"><img alt="Español" src="https://img.shields.io/badge/Español-111?style=flat-square" /></a>
+  <a href="README.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-111?style=flat-square" /></a>
+  <a href="README.pt-BR.md"><img alt="Português" src="https://img.shields.io/badge/Português-111?style=flat-square" /></a>
+</p>
+
+<p align="center">
+  <b>Read this in another language:</b><br />
+  <a href="README.zh-CN.md"><img alt="阅读简体中文说明" src="https://img.shields.io/badge/📖_阅读简体中文说明-dc2626?style=for-the-badge" height="30" /></a>
+  <a href="README.ja.md"><img alt="日本語で読む" src="https://img.shields.io/badge/📖_日本語で読む-111?style=for-the-badge" height="30" /></a>
+</p>
+
 **Visitors don't read your FAQ. They ask.** noclerk is a small AI clerk that sits half-hidden at the edge of your
-site, answers *only* from pages you pointed it at, and hands off to your inbox the moment it doesn't know.
+site, answers *only* from pages you pointed it at, and pings you when a visitor needs a person.
 
 One Cloudflare Worker. One D1 database. No vector store, no queue, no cron, no monthly bill.
 
@@ -19,7 +35,8 @@ One Cloudflare Worker. One D1 database. No vector store, no queue, no cron, no m
 your site  ──<script src="/e/pk_….js">──►  Worker  ──►  D1 (pages, FAQ, settings)
                                             │
                                             ├──► BM25 retrieval (JS, in-Worker)
-                                            └──► Workers AI  or  any OpenAI-compatible model
+                                            ├──► Workers AI  or  any OpenAI-compatible model
+                                            └──► Telegram / webhook / email on hand-off
 ```
 
 ---
@@ -30,13 +47,14 @@ Every "AI support" product wants $19–99/mo to keep your knowledge base on thei
 their design decisions. If you run a personal site, a studio page or a small shop, you need three things: it answers
 from *your* pages, it looks like *your* site, and it costs nothing while traffic is small.
 
-noclerk is that, in ~2k lines you can read in an afternoon.
+noclerk is that, in ~4k lines you can read in an afternoon.
 
 | | noclerk | Hosted chatbots |
 |---|---|---|
 | Monthly cost | **$0 on free tiers** | $19 – $99 |
 | Where your knowledge lives | **your D1 database** | their cloud |
 | Widget look | config + per-page overrides | usually fixed |
+| Hand-off pings | **Telegram / webhook / email, yours** | their integration list |
 | Plugin surface | **open HTTP API + window events** | vendor SDK |
 | Can you read every line? | **yes, MIT** | no |
 
@@ -66,8 +84,8 @@ noclerk is that, in ~2k lines you can read in an afternoon.
   dark panel never lands on a white site (or the reverse).
 - **A real console** at `/app` - password-gated with a Worker secret, HMAC-signed cookie, brute-force throttling.
   Prompt, tone, language, hand-off email, model keys, rate limits, live iframe preview, embed snippet.
-- **Hand-off by design.** Refund / legal / "talk to a human" style questions skip the model and surface your email or
-  booking link immediately.
+- **Hand-off you can feel.** Refund / legal / "talk to a human" questions skip the model and surface your contact - and
+  optionally ping your phone on Telegram, a webhook, or email, so a lead never dies in a tab.
 - **Plugins.** `POST /v1/chat` with a bearer key, plus `NoClerk.open/ask/close` and `noclerk:*` events on `window`.
 
 ---
@@ -77,20 +95,17 @@ noclerk is that, in ~2k lines you can read in an afternoon.
 You need Node 20+, a Cloudflare account, and about five minutes.
 
 ```bash
-# 1. code
 git clone https://github.com/luvchippy/noclerk
 cd noclerk
 npm install
 npx wrangler login
 
-# 2. database (copy the printed id into wrangler.jsonc → database_id)
-npx wrangler d1 create noclerk
-npx wrangler d1 execute noclerk --remote --file=./migrations/0001_init.sql
+# one command: creates D1, writes its id into wrangler.jsonc, applies the schema
+npm run setup
 
-# 3. the only credential in the system
+# the only credential in the system
 npx wrangler secret put ADMIN_PASSWORD
 
-# 4. ship it
 npm run deploy
 ```
 
@@ -105,12 +120,21 @@ Then:
 <script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
 ```
 
+### Deploying through Cloudflare's Git build instead of the CLI
+
+Workers Builds clones your repo, so **`database_id` must be committed**, not passed at deploy time:
+
+1. Run `npm run setup` locally once - it rewrites `wrangler.jsonc` with the real id. Commit that file.
+2. In the dashboard: **Workers → your worker → Settings → Variables and Secrets** add `ADMIN_PASSWORD` (encrypted) and
+   `ADMIN_USER` if you want a different name. Secrets from `wrangler secret put` do not exist in a fresh build
+   environment.
+3. Push. If the build still says `D1 binding 'DB' references database … which was not found [code: 10181]`, the
+   placeholder `00000000-…` is still in `wrangler.jsonc`.
+
 ### Custom domain (optional, recommended)
 
-```bash
-# Workers → your worker → Settings → Domains & Routes → Add custom domain
-# e.g. clerk.yoursite.com  → then embed from there
-```
+Workers → your worker → **Settings → Domains & Routes → Add custom domain**, e.g. `clerk.yoursite.com`, then embed
+from there.
 
 ### Model choice
 
@@ -133,6 +157,8 @@ Don't want the `AI` binding? Delete it from `wrangler.jsonc` and use an OpenAI-c
 5. The model answers. If retrieval returned nothing, the answer is forced into your fallback line and the widget shows
    the hand-off card.
 6. Both messages are stored in D1 (`messages`), the answer comes back with `sources[]` and a `handoff` flag.
+7. If `handoff` is true (or the model call failed), a notification fan-out fires: Telegram, webhook, email - each
+   optional, each de-duplicated per conversation.
 
 Grounding rules are not suggestions in a prompt - they are the structure: empty context means "I don't know", never a
 guess.
@@ -141,8 +167,7 @@ guess.
 
 ## Configuration
 
-Everything lives in one JSON column per site, edited in the console. Defaults are in
-[`src/env.ts`](src/env.ts).
+Everything lives in one JSON column per site, edited in the console. Defaults are in [`src/env.ts`](src/env.ts).
 
 | Group | Keys |
 |---|---|
@@ -152,6 +177,7 @@ Everything lives in one JSON column per site, edited in the console. Defaults ar
 | `prompt` | `system` (owner instructions), `tone`, `language`, `fallback`, `handoff` |
 | `contact` | `email`, `url`, `label` |
 | `model` | `provider`, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens` |
+| `notify` | `enabled`, `onHandoff`, `onError`, `webhook`, `telegramToken`, `telegramChat`, `emailTo`, `emailFrom`, `resendKey`, `windowMinutes` |
 | `limits` | `perIpPerDay`, `maxInputChars` |
 
 ### Per-page overrides
@@ -163,6 +189,38 @@ One Worker can serve several looks. Anything you set on `window.noclerk` before 
   window.noclerk = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
 </script>
 <script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
+```
+
+---
+
+## Notifications
+
+Open **Assistant → Ping me**. Nothing is required - pick the channels you actually use.
+
+| Channel | What you need | Notes |
+|---|---|---|
+| **Telegram** | bot token from [@BotFather](https://t.me/BotFather) + your chat id | Free, instant, works on a phone; the most reliable option for a solo operator |
+| **Webhook** | any URL | JSON `POST`. Sends both `text` (Slack-friendly) and `content` (Discord-friendly), plus `question`, `answer`, `session`, `origin`, `reason` |
+| **Email** | [Resend](https://resend.com) API key + a verified `from` address | Workers cannot send mail directly; Resend's free tier is 3k/month |
+
+Two triggers, both optional: **on hand-off** (visitor asked for a person, or nothing matched) and **on model errors**.
+`windowMinutes` (default 10) keeps one chatty visitor from becoming a pager - one ping per conversation per window.
+
+Payload example:
+
+```json
+{
+  "type": "handoff",
+  "site": { "id": "s_…", "name": "Acme Studio" },
+  "question": "I want a refund for order 1234",
+  "answer": "…",
+  "session": "s_ab12cd34",
+  "origin": "https://acme.com",
+  "reason": "handoff",
+  "text": "🛎️ Acme Studio - a visitor needs you …",
+  "content": "🛎️ Acme Studio - a visitor needs you …",
+  "at": "2026-12-02T15:19:27.944Z"
+}
 ```
 
 ---
@@ -193,7 +251,7 @@ curl https://noclerk.you.workers.dev/v1/chat \
 - API keys are created in **API & plugins**, stored as SHA-256 hashes, and rate-limited per visitor per day.
 - Errors are JSON: `{"error":"…"}` with 400 / 401 / 403 / 429 / 502.
 
-### `GET /v1/site/:key` - public config (model credentials stripped)
+### `GET /v1/site/:key` - public config (credentials stripped)
 ### `GET /v1/health` - `{"ok":true,"name":"noclerk","version":"0.1.0"}`
 
 ### Widget runtime
@@ -211,18 +269,19 @@ Events on `window`: `noclerk:open`, `noclerk:close`, `noclerk:message`, `noclerk
 
 ## Security model
 
-- **One credential.** `ADMIN_PASSWORD` (plus optional `ADMIN_USER`, default `admin`) is set with `wrangler secret put`.
-  Sessions are HMAC-SHA256 cookies (`HttpOnly`, `SameSite=Lax`, 7 days), signed with `SESSION_SECRET` if present.
+- **One credential.** `ADMIN_PASSWORD` (plus optional `ADMIN_USER`, default `admin`) is set with `wrangler secret put`
+  or the dashboard. Sessions are HMAC-SHA256 cookies (`HttpOnly`, `SameSite=Lax`, 7 days), signed with
+  `SESSION_SECRET` if present.
 - **Brute-force throttle.** 8 failed logins per IP per minute, in-isolate.
 - **Origin allow-list** per site. Empty means "any origin" - fine while testing, tighten before launch.
 - **Rate limits.** `perIpPerDay` questions per visitor, counted in D1; `maxInputChars` caps prompt stuffing.
-- **Key storage.** Widget keys are public by design (`pk_…`). Plugin keys are stored hashed. Model API keys are stored
-  in your own D1 row and never leave the Worker.
+- **Key storage.** Widget keys are public by design (`pk_…`). Plugin keys are stored hashed. Model API keys and
+  notification secrets live in your own D1 row, are stripped from every public response, and never reach a browser.
 - **Prompt surface.** Visitor text is truncated and passed as user turns only; the system prompt is built server-side
   and never echoed to the browser.
 
-What the Worker does send off-box: the question, the retrieved chunks and your instructions - to the model provider you
-configured. Nothing else. No analytics, no telemetry.
+What the Worker sends off-box: the question, the retrieved chunks and your instructions go to the model provider you
+configured; the hand-off text goes to the channels you configured. Nothing else. No analytics, no telemetry.
 
 ---
 
@@ -234,19 +293,34 @@ configured. Nothing else. No analytics, no telemetry.
 | D1 | free tier storage + daily row reads; a few thousand chunks and a few hundred Q&A a day fit comfortably |
 | Workers AI | 10,000 neurons/day - a few hundred short answers; check the dashboard for your model's rate |
 | Browser assets | served by Workers static assets, no extra service |
+| Notifications | Telegram and webhooks are free; email via Resend's free tier |
 
 Practical ceiling on the free tier: a personal site or small shop doing tens to low-hundreds of questions a day. Past
 that, Workers Paid is $5/mo and the code does not change.
 
 ---
 
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `D1 binding 'DB' references database … which was not found [code: 10181]` | `wrangler.jsonc` still has the all-zero placeholder. Run `npm run setup`, commit the file, redeploy (see the Git-build section above). |
+| Console says *Could not load sites* / `no such table` | Schema not applied: `npm run db:remote`. |
+| Login always fails | `ADMIN_PASSWORD` is unset. `wrangler secret put ADMIN_PASSWORD`, or add it in the dashboard for Git builds. |
+| `No AI binding` pill, answers 500 | The `ai` binding is missing or the account has no Workers AI. Add `"ai": { "binding": "AI" }` or switch to an OpenAI-compatible model. |
+| Widget answers `origin not allowed` | Fill **Allowed origin** with the exact site origin(s), comma separated, no trailing slash. |
+| `429 Daily limit reached` | `limits.perIpPerDay` hit (or you are behind a shared IP). Raise it in **Assistant → Guard rails**. |
+| Answers ignore new pages | Indexing is per site: check the doc count in **Knowledge**, then ask a question that shares wording with the page. |
+
+---
+
 ## Local development
 
 ```bash
-cp .dev.vars.example .dev.vars     # sets ADMIN_PASSWORD=dev and NOCLERK_MOCK=1
-npm run db:local                   # create the schema in local D1
+cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, NOCLERK_MOCK=1
+npm run db:local                   # schema in local D1
 npm run dev                        # http://127.0.0.1:8787
-npm run smoke                      # end-to-end checks against the running Worker
+npm run smoke                      # 19 end-to-end checks against the running Worker
 ```
 
 `NOCLERK_MOCK=1` swaps the model for a local echo that quotes retrieved context, so you can develop the console and
@@ -256,26 +330,12 @@ widget with no API key and no network. `npm run build` is only needed before `de
 Project layout:
 
 ```
-src/            Worker: routes (admin, public, embed), auth, D1 access, BM25 retrieval, providers
+src/            Worker: routes (admin, public, embed), auth, D1 access, BM25 retrieval, providers, notify
 admin/          React console (Vite) → built into public/app
 public/         landing page, embed.js widget, favicon
 migrations/     D1 schema
-scripts/        smoke test
+scripts/        setup, migrate, smoke
 ```
-
----
-
-## 中文说明
-
-**noclerk** = 给你网站配一个 AI 前台。访客不用翻 FAQ、不用读文档，直接问，AI 只从你索引过的页面里找答案；
-答不上来就把你的邮箱/预约链接递过去。
-
-- 一个 Cloudflare Worker + 一个 D1 数据库，没有向量库、没有队列、没有月费。
-- 知识库：贴文本、写 FAQ、或给一个网址自动爬同站页面（默认 10 页）。
-- 检索：D1 里存分块，查询时 SQL 粗筛 + BM25 精排，中英混排按「单字 + 二元组」分词。
-- 配置台在 `/app`，密码就是你 `wrangler secret put ADMIN_PASSWORD` 设的那个。
-- 挂件默认半个身子藏在屏幕边缘，鼠标移上去滑出来；位置、颜色、头像、动效、深浅色都能在控制台调。
-- 微信/QQ 群里那种"先看文档"的抱怨，正是它要解决的问题。
 
 ---
 
@@ -284,13 +344,18 @@ scripts/        smoke test
 - [ ] Streaming answers (SSE) and a typing indicator that matches real tokens
 - [ ] `sitemap.xml` import, and a "recrawl" button that diffs changed pages
 - [ ] Feedback buttons (👍/👎) stored in D1, feeding a "worst answers" view
-- [ ] Forward hand-offs to email / Telegram / Slack webhook
 - [ ] Console i18n (zh-CN first)
+- [ ] Slack / Feishu payload presets on top of the generic webhook
 - [ ] More widget presets, plus a documented theme JSON so people can share looks
 
 PRs welcome - especially tokenizer improvements, provider adapters and translations.
 
 ---
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Translations of the console are tracked as
+`README.<lang>.md` files: copy the English one, translate the prose, leave code blocks untouched.
 
 ## License
 
