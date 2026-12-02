@@ -30,6 +30,20 @@ function say(msg) {
   console.log(`\n\u001b[36m${msg}\u001b[0m`);
 }
 
+// ------------------------------------------------------------- 0. auth check
+
+const who = run(['whoami'], { capture: true });
+if (!who.ok || /not logged in|not authenticated|You are not signed in|No account/i.test(who.out)) {
+  console.error(`
+\u001b[31mWrangler is not logged in.\u001b[0m
+Run this first, then retry \`npm run setup\`:
+
+  npx wrangler login
+`);
+  if (who.out.trim()) console.error(who.out.trim().split('\n').slice(0, 6).join('\n'));
+  process.exit(1);
+}
+
 // ---------------------------------------------------------------- 1. create
 
 say('1/3  Creating the D1 database (reused if it already exists)');
