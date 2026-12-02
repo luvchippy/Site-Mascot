@@ -26,7 +26,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p admin/tsconfig.json --noEmit",
     "db:local": "node scripts/migrate.mjs --local",
     "db:remote": "node scripts/migrate.mjs --remote",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "i18n": "node scripts/i18n.mjs check"
   },
   "dependencies": {
     "hono": "^4.13.23",

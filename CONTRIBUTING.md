@@ -45,6 +45,8 @@ resources.
 | `admin/src/` | React console (Vite, no CSS framework), light + dark |
 | `public/embed.js` | the widget, one dependency-free file |
 | `docs/` | GitHub Pages: landing page and deployment guides |
+| `docs/i18n/` | language switcher, one dictionary per README language |
+| `scripts/i18n.mjs` | `extract` the English keys, `check` the dictionaries |
 
 ## What a good PR looks like
 
@@ -54,6 +56,22 @@ resources.
 - Widget changes keep `public/embed.js` dependency-free, must not break when `window.siteMascot` overrides a field, and
   must keep the ASCII-only-with-escapes rule so the file survives any editor.
 - Prompt changes explain *why* in the commit message - the grounding rules are the product.
+
+## Translations
+
+The docs site is English in the markup; every other language is one dictionary
+in `docs/i18n/`, loaded by the globe button in the header. To add or fix a
+string:
+
+```bash
+# edit the HTML, add data-i18n="key", then
+node scripts/i18n.mjs extract     # regenerate docs/i18n/en.json
+node scripts/i18n.mjs check       # every language must cover every key
+```
+
+`docs/i18n/README.md` holds the rules: keep code, commands, paths, error codes,
+Cloudflare dashboard labels and console labels in English, and translate only
+the prose around them. Languages are the same set as the README badges.
 
 ## Especially welcome
 

@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Site-Mascot - a mascot concierge for your website</title>
-<meta name="description" content="Site-Mascot puts a mascot-shaped AI concierge in the corner of your site. She answers only from pages you indexed, hands off to you on Telegram, and runs on one Cloudflare Worker." />
+<title data-i18n="home.meta.title">Site-Mascot - a mascot concierge for your website</title>
+<meta name="description" data-i18n-content="home.meta.desc" content="Site-Mascot puts a mascot-shaped AI concierge in the corner of your site. She answers only from pages you indexed, hands off to you on Telegram, and runs on one Cloudflare Worker." />
 <link rel="icon" href="favicon.svg" />
-<meta property="og:title" content="Site-Mascot - a mascot concierge for your website" />
-<meta property="og:description" content="One Cloudflare Worker. Your own knowledge base. No monthly bill." />
+<meta property="og:title" data-i18n-content="home.meta.title" content="Site-Mascot - a mascot concierge for your website" />
+<meta property="og:description" data-i18n-content="home.meta.og" content="One Cloudflare Worker. Your own knowledge base. No monthly bill." />
+<link rel="stylesheet" href="i18n/lang.css" />
 <style>
   :root{
     --ink:#f6f7fb; --dim:#9aa3b5; --line:#20242d; --bg:#0a0c11; --card:#11141b;
@@ -29,7 +30,7 @@
   header{display:flex;align-items:center;gap:12px;padding:20px 0}
   .mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#f472b6,#6366f1 55%,#22d3ee);display:grid;place-items:center;font-size:14px}
   .word{font-weight:650;letter-spacing:-.02em}
-  nav{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim)}
+  nav{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim);flex-wrap:wrap;justify-content:flex-end}
   nav a{text-decoration:none}
   nav a:hover{color:#fff}
 
@@ -92,118 +93,118 @@
     <div class="mark">🎀</div>
     <div class="word">Site-Mascot</div>
     <nav>
-      <a href="#how">How it works</a>
-      <a href="#deploy">Deploy</a>
-      <a href="docs/">Docs ↗</a>
-      <a href="https://github.com/luvchippy/Site-Mascot">GitHub ↗</a>
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#deploy" data-i18n="nav.deploy">Deploy</a>
+      <a href="docs/" data-i18n="nav.docs.out">Docs ↗</a>
+      <a href="https://github.com/luvchippy/Site-Mascot" data-i18n="nav.github">GitHub ↗</a>
     </nav>
   </header>
 
   <div class="hero">
-    <div class="badge">● one Worker · your knowledge · MIT</div>
-    <h1>Your visitors don't read the manual.<br />They talk to <em>the mascot</em>.</h1>
-    <p class="lede">
+    <div class="badge" data-i18n="home.badge">● one Worker · your knowledge · MIT</div>
+    <h1 data-i18n-html="home.hero.title">Your visitors don't read the manual.<br />They talk to <em>the mascot</em>.</h1>
+    <p class="lede" data-i18n="home.hero.lede">
       Site-Mascot is a mascot-shaped concierge who lives in the corner of your site - half hidden until you hover her.
       She answers only from pages you pointed her at, has her own voice and colours, and pings you on Telegram the moment
       someone needs a human. One Cloudflare Worker, one database, no subscription.
     </p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/luvchippy/Site-Mascot">Get the code →</a>
-      <a class="btn ghost" href="https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html">Deploy guide</a>
+      <a class="btn primary" href="https://github.com/luvchippy/Site-Mascot" data-i18n="home.cta.code">Get the code →</a>
+      <a class="btn ghost" href="https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html" data-i18n="home.cta.guide">Deploy guide</a>
     </div>
   </div>
 
   <div class="term">
-    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name">three commands, then it is yours</span></div>
-<pre><span class="c"># 1. your own database (nothing is created for you)</span>
+    <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name" data-i18n="home.term.title">three commands, then it is yours</span></div>
+<pre><span class="c" data-i18n="home.term.note1"># 1. your own database (nothing is created for you)</span>
 <span class="p">$</span> npx wrangler d1 create site-mascot
 <span class="p">$</span> npm run db:remote
 
-<span class="c"># 2. the only credential in the system</span>
+<span class="c" data-i18n="home.term.note2"># 2. the only credential in the system</span>
 <span class="p">$</span> npx wrangler secret put ADMIN_PASSWORD
 
-<span class="c"># 3. ship it</span>
+<span class="c" data-i18n="home.term.note3"># 3. ship it</span>
 <span class="p">$</span> npm run deploy
 <span class="g">✓ Deployed https://site-mascot.you.workers.dev</span>
 
-<span class="c"># then one line in your site</span>
+<span class="c" data-i18n="home.term.note4"># then one line in your site</span>
 <span class="p">&lt;</span>script src="https://site-mascot.you.workers.dev/e/pk_xxx.js" async<span class="p">&gt;&lt;/</span>script<span class="p">&gt;</span></pre>
   </div>
 
   <section id="how">
-    <h2>One worker, many mascots</h2>
-    <p class="sub">The console is a stack of cards: a mascot, the site she belongs to, the brain she answers with, the one line of code that puts her there.</p>
+    <h2 data-i18n="home.how.title">One worker, many mascots</h2>
+    <p class="sub" data-i18n="home.how.sub">The console is a stack of cards: a mascot, the site she belongs to, the brain she answers with, the one line of code that puts her there.</p>
     <div class="cols">
       <div class="card">
         <div class="ico">🎭</div>
-        <h3>As many mascots as you have sites</h3>
-        <p>Each one has her own name, avatar, accent colour, voice and allowed origin. Different brands never share a personality.</p>
+        <h3 data-i18n="home.how.mascots.title">As many mascots as you have sites</h3>
+        <p data-i18n="home.how.mascots.body">Each one has her own name, avatar, accent colour, voice and allowed origin. Different brands never share a personality.</p>
       </div>
       <div class="card">
         <div class="ico">🧠</div>
-        <h3>Providers, not hard-coded keys</h3>
-        <p>Keep a list of AI endpoints - Workers AI binding, Zhipu, DeepSeek, Groq, Ollama - and point each mascot at the one she should use.</p>
+        <h3 data-i18n="home.how.providers.title">Providers, not hard-coded keys</h3>
+        <p data-i18n="home.how.providers.body">Keep a list of AI endpoints - Workers AI binding, Zhipu, DeepSeek, Groq, Ollama - and point each mascot at the one she should use.</p>
       </div>
       <div class="card">
         <div class="ico">📚</div>
-        <h3>Knowledge she is allowed to use</h3>
-        <p>Crawl pages, paste text, write FAQ pairs. Ranked with BM25 inside the Worker - no vector database, no embedding bill.</p>
+        <h3 data-i18n="home.how.knowledge.title">Knowledge she is allowed to use</h3>
+        <p data-i18n="home.how.knowledge.body">Crawl pages, paste text, write FAQ pairs. Ranked with BM25 inside the Worker - no vector database, no embedding bill.</p>
       </div>
       <div class="card">
         <div class="ico">🫥</div>
-        <h3>The half-hidden corner</h3>
-        <p>She waits half off-screen and slides out on hover. Position, size, accent, animation, light or dark: all config, no rebuild.</p>
+        <h3 data-i18n="home.how.corner.title">The half-hidden corner</h3>
+        <p data-i18n="home.how.corner.body">She waits half off-screen and slides out on hover. Position, size, accent, animation, light or dark: all config, no rebuild.</p>
       </div>
       <div class="card">
         <div class="ico">🔔</div>
-        <h3>Hand-off that reaches your phone</h3>
-        <p>Refunds, legal questions, "let me talk to a human": she skips the model and pings Telegram, a webhook or your inbox.</p>
+        <h3 data-i18n="home.how.ping.title">Hand-off that reaches your phone</h3>
+        <p data-i18n="home.how.ping.body">Refunds, legal questions, "let me talk to a human": she skips the model and pings Telegram, a webhook or your inbox.</p>
       </div>
       <div class="card">
         <div class="ico">🧩</div>
-        <h3>Built to be extended</h3>
-        <p><code>POST /v1/chat</code> with a bearer key, plus <code>siteMascot.open/ask/close</code> and <code>sitemascot:*</code> events for plugins.</p>
+        <h3 data-i18n="home.how.extend.title">Built to be extended</h3>
+        <p data-i18n-html="home.how.extend.body"><code>POST /v1/chat</code> with a bearer key, plus <code>siteMascot.open/ask/close</code> and <code>sitemascot:*</code> events for plugins.</p>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Screenshots</h2>
-    <p class="sub">The console (light and dark), a mascot card, and the widget in place.</p>
+    <h2 data-i18n="home.shots.title">Screenshots</h2>
+    <p class="sub" data-i18n="home.shots.sub">The console (light and dark), a mascot card, and the widget in place.</p>
     <div class="shots">
-      <img src="shots/console-mascots.png" alt="Mascot list" loading="lazy" />
-      <img src="shots/console-providers.png" alt="AI providers" loading="lazy" />
-      <img src="shots/widget-open.png" alt="Widget opened" loading="lazy" />
+      <img src="shots/console-mascots.png" alt="Mascot list" data-i18n-alt="home.shots.alt1" loading="lazy" />
+      <img src="shots/console-providers.png" alt="AI providers" data-i18n-alt="home.shots.alt2" loading="lazy" />
+      <img src="shots/widget-open.png" alt="Widget opened" data-i18n-alt="home.shots.alt3" loading="lazy" />
     </div>
   </section>
 
   <section id="deploy">
-    <h2>Two ways to deploy</h2>
-    <p class="sub">Both end at the same place: a console where you add a provider, a mascot and her knowledge. Neither one creates resources in your account for you.</p>
+    <h2 data-i18n="home.deploy.title">Two ways to deploy</h2>
+    <p class="sub" data-i18n="home.deploy.sub">Both end at the same place: a console where you add a provider, a mascot and her knowledge. Neither one creates resources in your account for you.</p>
     <div class="paths">
       <div class="path">
-        <h3>Terminal</h3>
-        <p>Ten minutes, copy-paste. Node 20+ and a Cloudflare account.</p>
-        <a class="btn primary" href="docs/cloudflare-cli.html">CLI guide →</a>
+        <h3 data-i18n="home.path.cli.title">Terminal</h3>
+        <p data-i18n="home.path.cli.body">Ten minutes, copy-paste. Node 20+ and a Cloudflare account.</p>
+        <a class="btn primary" href="docs/cloudflare-cli.html" data-i18n="home.path.cli.cta">CLI guide →</a>
       </div>
       <div class="path">
-        <h3>Dashboard only</h3>
-        <p>No terminal: create D1, import the repo, add the secret, run the schema from the SQL console.</p>
-        <a class="btn" href="docs/cloudflare-dashboard.html">Dashboard guide →</a>
+        <h3 data-i18n="home.path.ui.title">Dashboard only</h3>
+        <p data-i18n="home.path.ui.body">No terminal: create D1, import the repo, add the secret, run the schema from the SQL console.</p>
+        <a class="btn" href="docs/cloudflare-dashboard.html" data-i18n="home.path.ui.cta">Dashboard guide →</a>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Why not the $39/mo chatbot</h2>
+    <h2 data-i18n="home.compare.title">Why not the $39/mo chatbot</h2>
     <table>
-      <thead><tr><th></th><th>Site-Mascot</th><th>Hosted bots</th></tr></thead>
+      <thead><tr><th></th><th>Site-Mascot</th><th data-i18n="home.compare.them">Hosted bots</th></tr></thead>
       <tbody>
-        <tr><td>Monthly cost</td><td><b>$0 on free tiers</b></td><td>$19 – $99</td></tr>
-        <tr><td>Where your knowledge lives</td><td><b>your D1 database</b></td><td>their cloud</td></tr>
-        <tr><td>Mascot personality</td><td><b>per site, fully editable</b></td><td>usually one voice</td></tr>
-        <tr><td>AI provider</td><td><b>swap or share, any endpoint</b></td><td>their choice</td></tr>
-        <tr><td>Can you read every line?</td><td><b>yes, MIT</b></td><td>no</td></tr>
+        <tr><td data-i18n="home.compare.row1.l">Monthly cost</td><td><b data-i18n="home.compare.row1.self">$0 on free tiers</b></td><td data-i18n="home.compare.row1.them">$19 – $99</td></tr>
+        <tr><td data-i18n="home.compare.row2.l">Where your knowledge lives</td><td><b data-i18n="home.compare.row2.self">your D1 database</b></td><td data-i18n="home.compare.row2.them">their cloud</td></tr>
+        <tr><td data-i18n="home.compare.row3.l">Mascot personality</td><td><b data-i18n="home.compare.row3.self">per site, fully editable</b></td><td data-i18n="home.compare.row3.them">usually one voice</td></tr>
+        <tr><td data-i18n="home.compare.row4.l">AI provider</td><td><b data-i18n="home.compare.row4.self">swap or share, any endpoint</b></td><td data-i18n="home.compare.row4.them">their choice</td></tr>
+        <tr><td data-i18n="home.compare.row5.l">Can you read every line?</td><td><b data-i18n="home.compare.row5.self">yes, MIT</b></td><td data-i18n="home.compare.row5.them">no</td></tr>
       </tbody>
     </table>
   </section>
@@ -212,10 +213,11 @@
     <div>MIT © Site-Mascot</div>
     <div class="spacer"></div>
     <a href="https://github.com/luvchippy/Site-Mascot">GitHub</a>
-    <a href="docs/">Docs</a>
+    <a href="docs/" data-i18n="nav.docs">Docs</a>
     <a href="https://github.com/luvchippy/Site-Mascot/blob/main/README.zh-CN.md">简体中文</a>
     <a href="https://github.com/luvchippy/Site-Mascot#readme">README</a>
   </footer>
 </div>
+<script type="module" src="i18n/i18n.js"></script>
 </body>
 </html>

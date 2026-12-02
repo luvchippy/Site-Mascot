@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Deploy in the Cloudflare dashboard - Site-Mascot</title>
-<meta name="description" content="Click-through deployment of Site-Mascot in the Cloudflare dashboard: D1, the Worker, the binding, the admin secret, the first mascot." />
+<title data-i18n="db.meta.title">Deploy in the Cloudflare dashboard - Site-Mascot</title>
+<meta name="description" data-i18n-content="db.meta.desc" content="Click-through deployment of Site-Mascot in the Cloudflare dashboard: D1, the Worker, the binding, the admin secret, the first mascot." />
 <link rel="icon" href="../favicon.svg" />
 <link rel="stylesheet" href="docs.css" />
+<link rel="stylesheet" href="../i18n/lang.css" />
 </head>
 <body>
 <header class="top">
@@ -14,133 +15,134 @@
     <span class="mark">🎀</span>
     <a class="name" href="../index.html">Site-Mascot</a>
     <nav>
-      <a href="../index.html">Home</a>
-      <a class="on" href="index.html">Docs</a>
-      <a href="https://github.com/luvchippy/Site-Mascot">GitHub ↗</a>
+      <a href="../index.html" data-i18n="nav.home">Home</a>
+      <a class="on" href="index.html" data-i18n="nav.docs">Docs</a>
+      <a href="https://github.com/luvchippy/Site-Mascot" data-i18n="nav.github">GitHub ↗</a>
     </nav>
   </div>
 </header>
 
 <div class="layout">
   <aside class="side">
-    <h4>Start here</h4>
+    <h4 data-i18n="side.start">Start here</h4>
     <ul>
-      <li><a href="index.html">Overview</a></li>
-      <li><a href="cloudflare-cli.html">Deploy with the CLI</a></li>
-      <li><a class="on" href="cloudflare-dashboard.html">Deploy in the dashboard</a></li>
+      <li><a href="index.html" data-i18n="side.ov">Overview</a></li>
+      <li><a href="cloudflare-cli.html" data-i18n="side.cli">Deploy with the CLI</a></li>
+      <li><a class="on" href="cloudflare-dashboard.html" data-i18n="side.ui">Deploy in the dashboard</a></li>
     </ul>
-    <h4>On this page</h4>
+    <h4 data-i18n="side.onpage">On this page</h4>
     <ul>
-      <li><a href="#s1">1. Create the database</a></li>
-      <li><a href="#s2">2. Create the Worker</a></li>
-      <li><a href="#s3">3. Bind the database</a></li>
-      <li><a href="#s4">4. Apply the schema</a></li>
-      <li><a href="#s5">5. Add the secret</a></li>
-      <li><a href="#s6">6. First mascot</a></li>
+      <li><a href="#s1" data-i18n="db.toc1">1. Create the database</a></li>
+      <li><a href="#s2" data-i18n="db.toc2">2. Create the Worker</a></li>
+      <li><a href="#s3" data-i18n="db.toc3">3. Bind the database</a></li>
+      <li><a href="#s4" data-i18n="db.toc4">4. Apply the schema</a></li>
+      <li><a href="#s5" data-i18n="db.toc5">5. Add the secret</a></li>
+      <li><a href="#s6" data-i18n="db.toc6">6. First mascot</a></li>
     </ul>
   </aside>
 
   <main>
-    <h1>Deploy in the Cloudflare dashboard</h1>
-    <p class="lede">No terminal: create the database, connect the repo, add the secret, run the schema from the SQL
+    <h1 data-i18n="db.h1">Deploy in the Cloudflare dashboard</h1>
+    <p class="lede" data-i18n="db.lede">No terminal: create the database, connect the repo, add the secret, run the schema from the SQL
     console. Written for someone who has never opened a Worker before.</p>
 
-    <div class="note warn">
+    <div class="note warn" data-i18n-html="db.warn">
       <strong>This page is maintained by the project owner and is being expanded with screenshots.</strong>
       The structure, the checklist and the exact field names below are the parts that must not change. Sections marked
       <em>(screenshots to add)</em> are waiting for images.
     </div>
 
-    <h2 id="s1">1. Create the database</h2>
-    <p>Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <strong>Create</strong>.</p>
+    <h2 id="s1" data-i18n="db.s1.title">1. Create the database</h2>
+    <p data-i18n-html="db.s1.p">Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <strong>Create</strong>.</p>
     <ol>
-      <li>Name: <code>site-mascot</code></li>
-      <li>Region: pick the one closest to your visitors</li>
-      <li>Create, then copy the <strong>Database ID</strong> (a UUID) from the overview page</li>
+      <li data-i18n-html="db.s1.li1">Name: <code>site-mascot</code></li>
+      <li data-i18n="db.s1.li2">Region: pick the one closest to your visitors</li>
+      <li data-i18n-html="db.s1.li3">Create, then copy the <strong>Database ID</strong> (a UUID) from the overview page</li>
     </ol>
-    <p><em>(screenshots to add: D1 create dialog, database id location)</em></p>
+    <p><em data-i18n="db.s1.shots">(screenshots to add: D1 create dialog, database id location)</em></p>
 
-    <h2 id="s2">2. Create the Worker from your fork</h2>
-    <p><strong>Workers &amp; Pages</strong> → <strong>Create</strong> → <strong>Import a repository</strong> → pick your
+    <h2 id="s2" data-i18n="db.s2.title">2. Create the Worker from your fork</h2>
+    <p data-i18n-html="db.s2.p"><strong>Workers &amp; Pages</strong> → <strong>Create</strong> → <strong>Import a repository</strong> → pick your
     fork of <code>Site-Mascot</code>.</p>
     <ul>
-      <li>Build command: <code>npm run build</code></li>
-      <li>Deploy command: <code>npx wrangler deploy</code></li>
-      <li>Root directory: leave empty</li>
+      <li data-i18n-html="db.s2.li1">Build command: <code>npm run build</code></li>
+      <li data-i18n-html="db.s2.li2">Deploy command: <code>npx wrangler deploy</code></li>
+      <li data-i18n="db.s2.li3">Root directory: leave empty</li>
     </ul>
-    <div class="note">
+    <div class="note" data-i18n-html="db.s2.note">
       The first build will fail with error <code>10181</code> or deploy a Worker with no database. That is expected:
       the binding is commented out until you finish step 3.
     </div>
 
-    <h2 id="s3">3. Bind the database</h2>
-    <p>Two options - pick one:</p>
+    <h2 id="s3" data-i18n="db.s3.title">3. Bind the database</h2>
+    <p data-i18n="db.s3.p">Two options - pick one:</p>
     <table>
-      <thead><tr><th>Where</th><th>What to do</th></tr></thead>
+      <thead><tr><th data-i18n="db.s3.th1">Where</th><th data-i18n="db.s3.th2">What to do</th></tr></thead>
       <tbody>
         <tr>
-          <td>In the repo</td>
-          <td>Edit <code>wrangler.jsonc</code>, uncomment the <code>d1_databases</code> block, paste the id, commit, push.</td>
+          <td data-i18n="db.s3.r1.a">In the repo</td>
+          <td data-i18n-html="db.s3.r1.b">Edit <code>wrangler.jsonc</code>, uncomment the <code>d1_databases</code> block, paste the id, commit, push.</td>
         </tr>
         <tr>
-          <td>In the dashboard</td>
-          <td>Worker → <strong>Settings</strong> → <strong>Bindings</strong> → <strong>Add</strong> → <strong>D1 database</strong> →
+          <td data-i18n="db.s3.r2.a">In the dashboard</td>
+          <td data-i18n-html="db.s3.r2.b">Worker → <strong>Settings</strong> → <strong>Bindings</strong> → <strong>Add</strong> → <strong>D1 database</strong> →
             variable name <code>DB</code>, pick <code>site-mascot</code>, save. Then redeploy.</td>
         </tr>
       </tbody>
     </table>
-    <p><em>(screenshots to add: bindings screen, D1 binding dialog)</em></p>
+    <p><em data-i18n="db.s3.shots">(screenshots to add: bindings screen, D1 binding dialog)</em></p>
 
-    <h2 id="s4">4. Apply the schema</h2>
-    <p>Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <code>site-mascot</code> →
+    <h2 id="s4" data-i18n="db.s4.title">4. Apply the schema</h2>
+    <p data-i18n-html="db.s4.p">Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <code>site-mascot</code> →
     <strong>Console</strong>. Paste the contents of each file in order and run it:</p>
     <ol>
       <li><code>migrations/0001_init.sql</code></li>
       <li><code>migrations/0002_notify.sql</code></li>
       <li><code>migrations/0003_providers.sql</code></li>
     </ol>
-    <p>Expect "Query executed successfully" for each. Re-running is harmless.</p>
-    <p><em>(screenshots to add: D1 console with a query, success notice)</em></p>
+    <p data-i18n="db.s4.p2">Expect "Query executed successfully" for each. Re-running is harmless.</p>
+    <p><em data-i18n="db.s4.shots">(screenshots to add: D1 console with a query, success notice)</em></p>
 
-    <h2 id="s5">5. Add the admin secret</h2>
-    <p>Worker → <strong>Settings</strong> → <strong>Variables and Secrets</strong>:</p>
+    <h2 id="s5" data-i18n="db.s5.title">5. Add the admin secret</h2>
+    <p data-i18n-html="db.s5.p">Worker → <strong>Settings</strong> → <strong>Variables and Secrets</strong>:</p>
     <table>
-      <thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead>
+      <thead><tr><th data-i18n="db.s5.th1">Name</th><th data-i18n="db.s5.th2">Type</th><th data-i18n="db.s5.th3">Value</th></tr></thead>
       <tbody>
-        <tr><td><code>ADMIN_USER</code></td><td>Text</td><td><code>admin</code> (or your name)</td></tr>
-        <tr><td><code>ADMIN_PASSWORD</code></td><td><strong>Secret</strong></td><td>a long random string</td></tr>
+        <tr><td><code>ADMIN_USER</code></td><td data-i18n="db.s5.r1.b">Text</td><td data-i18n-html="db.s5.r1.c"><code>admin</code> (or your name)</td></tr>
+        <tr><td><code>ADMIN_PASSWORD</code></td><td data-i18n-html="db.s5.r2.b"><strong>Secret</strong></td><td data-i18n="db.s5.r2.c">a long random string</td></tr>
       </tbody>
     </table>
-    <div class="note warn">
+    <div class="note warn" data-i18n-html="db.s5.warn">
       Choose <strong>Secret</strong> for the password, not Text. Text values are visible to anyone who can open the
       settings page.
     </div>
-    <p><em>(screenshots to add: variables table, the Secret type selector)</em></p>
+    <p><em data-i18n="db.s5.shots">(screenshots to add: variables table, the Secret type selector)</em></p>
 
-    <h2 id="s6">6. First mascot</h2>
+    <h2 id="s6" data-i18n="db.s6.title">6. First mascot</h2>
     <ol>
-      <li>Open <code>https://&lt;worker-name&gt;.&lt;subdomain&gt;.workers.dev/app</code></li>
-      <li>Sign in, then <strong>AI providers → New provider</strong> (Workers AI binding, or an OpenAI-compatible URL + key)</li>
-      <li><strong>Mascots → New mascot</strong>, set your site origin</li>
-      <li><strong>Provider</strong> → assign the provider · <strong>Knowledge</strong> → index your FAQ</li>
-      <li><strong>Embed</strong> → copy the one-line script into your site</li>
+      <li data-i18n-html="db.s6.li1">Open <code>https://&lt;worker-name&gt;.&lt;subdomain&gt;.workers.dev/app</code></li>
+      <li data-i18n-html="db.s6.li2">Sign in, then <strong>AI providers → New provider</strong> (Workers AI binding, or an OpenAI-compatible URL + key)</li>
+      <li data-i18n-html="db.s6.li3"><strong>Mascots → New mascot</strong>, set your site origin</li>
+      <li data-i18n-html="db.s6.li4"><strong>Provider</strong> → assign the provider · <strong>Knowledge</strong> → index your FAQ</li>
+      <li data-i18n-html="db.s6.li5"><strong>Embed</strong> → copy the one-line script into your site</li>
     </ol>
 
     <div class="todo">
-      <strong>Owner's checklist for finishing this page</strong>
+      <strong data-i18n="db.todo.title">Owner's checklist for finishing this page</strong>
       <ul>
-        <li>Add screenshots for each step (dark and light, if you have both).</li>
-        <li>Note where the database id appears, and where the bindings live, for the current dashboard layout.</li>
-        <li>Add a section on connecting a custom domain (Settings → Domains &amp; Routes).</li>
-        <li>Add a "what a failed first build looks like" screenshot - it is the most common support question.</li>
+        <li data-i18n="db.todo.li1">Add screenshots for each step (dark and light, if you have both).</li>
+        <li data-i18n="db.todo.li2">Note where the database id appears, and where the bindings live, for the current dashboard layout.</li>
+        <li data-i18n="db.todo.li3">Add a section on connecting a custom domain (Settings → Domains &amp; Routes).</li>
+        <li data-i18n="db.todo.li4">Add a "what a failed first build looks like" screenshot - it is the most common support question.</li>
       </ul>
     </div>
 
     <div class="next">
-      <a class="btn primary" href="cloudflare-cli.html">CLI guide →</a>
+      <a class="btn primary" href="cloudflare-cli.html" data-i18n="db.next.cli">CLI guide →</a>
       <a class="btn" href="https://github.com/luvchippy/Site-Mascot">GitHub</a>
     </div>
   </main>
 </div>
+<script type="module" src="../i18n/i18n.js"></script>
 </body>
 </html>
