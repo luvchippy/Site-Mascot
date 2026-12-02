@@ -13,6 +13,27 @@ app.use('*', async (c, next) => {
   c.header('x-frame-options', 'SAMEORIGIN');
 });
 
+/**
+ * Nothing here provisions infrastructure. If the operator has not wired up a D1
+ * database yet, say exactly that - instead of throwing "D1_ERROR: no such table".
+ */
+const NEEDS_DB = /^\/(api|v1\/chat|v1\/sites?)/;
+
+app.use('*', async (c, next) => {
+  if (!c.env.DB && NEEDS_DB.test(c.req.path)) {
+    return c.json(
+      {
+        error: 'database_not_configured',
+        message:
+          'No D1 database is bound to this Worker. Create one, uncomment "d1_databases" in wrangler.jsonc with your database_id, apply migrations/*.sql, then redeploy.',
+        docs: 'https://luvchippy.github.io/Site-Mascot/docs/',
+      },
+      503,
+    );
+  }
+  await next();
+});
+
 app.route('/api', admin);
 app.route('/', pub);
 app.route('/', embed);
@@ -24,7 +45,7 @@ app.notFound((c) => {
 });
 
 app.onError((err, c) => {
-  console.error('noclerk error:', err);
+  console.error('Site-Mascot error:', err);
   const message = err instanceof Error ? err.message : 'Unexpected error';
 
   // The most common self-host mistake: a deploy that still points at the

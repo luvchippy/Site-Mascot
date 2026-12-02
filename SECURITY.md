@@ -3,7 +3,7 @@
 ## Reporting
 
 Open a private advisory at
-[github.com/luvchippy/noclerk/security/advisories/new](https://github.com/luvchippy/noclerk/security/advisories/new),
+[github.com/luvchippy/Site-Mascot/security/advisories/new](https://github.com/luvchippy/Site-Mascot/security/advisories/new),
 or email the address on the maintainer's GitHub profile. Please do not file a public issue for anything exploitable.
 
 Expect an acknowledgement within a few days. This is a small project maintained in spare time - there is no bounty,
@@ -11,7 +11,7 @@ but credit in the release notes if you want it.
 
 ## Threat model, in one page
 
-noclerk is a self-hosted widget. The operator controls the Worker, the D1 database and every secret. Two kinds of
+Site-Mascot is a self-hosted widget. The operator controls the Worker, the D1 database and every secret. Two kinds of
 people touch it:
 
 1. **Visitors** - untrusted. They send text to `/v1/chat` and can read the widget bundle and the public site key.
@@ -41,7 +41,7 @@ people touch it:
 - Model API keys are stored in your own D1 row in plaintext, because the Worker needs to send them upstream. Anyone
   with database access has them. Use a scoped, rate-limited key.
 - An empty *Allowed origin* accepts any site. That is convenient while testing and wrong in production - set it.
-- The widget renders inside a Shadow DOM but shares the page; a hostile page can still read `NoClerk.config()`.
+- The widget renders inside a Shadow DOM but shares the page; a hostile page can still read `SiteMascot.config()`.
   Nothing secret is in there.
 
 ### Data leaving the Worker

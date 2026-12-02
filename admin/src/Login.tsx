@@ -38,7 +38,7 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
           >
             🛎️
           </div>
-          <h1 style={{ fontSize: 22 }}>noclerk console</h1>
+          <h1 style={{ fontSize: 22 }}>Site-Mascot console</h1>
           <p>Sign in with the credentials from your Worker secrets.</p>
         </div>
 

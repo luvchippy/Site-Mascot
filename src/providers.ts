@@ -18,7 +18,7 @@ export class ProviderError extends Error {
  * One function, three back ends:
  *  - workers-ai : binding provided by wrangler.jsonc (free daily quota)
  *  - openai     : any OpenAI-compatible endpoint (Zhipu, DeepSeek, Groq, Ollama…)
- *  - demo       : offline stand-in for `NOCLERK_MOCK=1`, used by the smoke test
+ *  - demo       : offline stand-in for `SITEMASCOT_MOCK=1`, used by the smoke test
  */
 export async function complete(
   env: Env,
@@ -30,7 +30,7 @@ export async function complete(
   const maxTokens = Math.min(Math.max(cfg.model.maxTokens || 512, 64), 2048);
   const temperature = Math.min(Math.max(cfg.model.temperature ?? 0.3, 0), 1.5);
 
-  if (cfg.model.provider === 'demo' || env.NOCLERK_MOCK === '1') {
+  if (cfg.model.provider === 'demo' || env.SITEMASCOT_MOCK === '1') {
     const material = system.split('SOURCE MATERIAL')[1]?.replace(/"""/g, '') ?? '';
     const excerpt = material.replace(/\s+/g, ' ').trim().slice(0, 260);
     return {

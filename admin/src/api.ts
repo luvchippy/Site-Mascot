@@ -1,10 +1,12 @@
-import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site } from './types';
+import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider } from './types';
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -22,8 +24,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     data = { error: text.slice(0, 200) };
   }
   if (!res.ok) {
-    const msg = (data as { error?: string }).error || `Request failed (${res.status})`;
-    throw new ApiError(msg, res.status);
+    const body = data as { error?: string; message?: string; code?: string };
+    throw new ApiError(body.message || body.error || `Request failed (${res.status})`, res.status, body.error);
   }
   return data as T;
 }
@@ -43,8 +45,26 @@ export const api = {
 
   site: (id: string) => req<SiteBundle>(`/sites/${id}`),
 
-  saveSite: (id: string, patch: { name?: string; origin?: string; config?: SiteConfig; rotate?: boolean }) =>
-    req<{ site: Site }>(`/sites/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  saveSite: (
+    id: string,
+    patch: { name?: string; origin?: string; config?: SiteConfig; rotate?: boolean; providerId?: string },
+  ) => req<{ site: Site }>(`/sites/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  providers: () => req<{ providers: Provider[] }>('/providers'),
+
+  createProvider: (p: Partial<Provider>) =>
+    req<{ provider: Provider }>('/providers', { method: 'POST', body: JSON.stringify(p) }),
+
+  updateProvider: (id: string, p: Partial<Provider>) =>
+    req<{ provider: Provider }>(`/providers/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+
+  deleteProvider: (id: string) => req<{ ok: boolean }>(`/providers/${id}`, { method: 'DELETE' }),
+
+  testProvider: (id: string) =>
+    req<{ ok: boolean; ms?: number; model?: string; sample?: string; error?: string }>(`/providers/${id}/test`, {
+      method: 'POST',
+      body: '{}',
+    }),
 
   deleteSite: (id: string) => req<{ ok: boolean }>(`/sites/${id}`, { method: 'DELETE' }),
 

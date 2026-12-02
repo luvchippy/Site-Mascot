@@ -1,26 +1,26 @@
 /*!
- * noclerk widget - one file, zero dependencies, Shadow DOM isolated.
+ * Site-Mascot widget - one file, zero dependencies, Shadow DOM isolated.
  * Served as /e/<public_key>.js with the site config pre-injected.
  */
 (function () {
   'use strict';
 
-  var boot = window.__NOCLERK__;
+  var boot = window.__SITEMASCOT__;
   if (!boot || !boot.key) {
-    console.warn('[noclerk] missing site config - load /e/<public_key>.js instead of embed.js');
+    console.warn('[Site-Mascot] missing site config - load /e/<public_key>.js instead of embed.js');
     return;
   }
-  if (window.__NOCLERK_MOUNTED__) return;
-  window.__NOCLERK_MOUNTED__ = true;
+  if (window.__SITEMASCOT_MOUNTED__) return;
+  window.__SITEMASCOT_MOUNTED__ = true;
 
-  var overrides = window.noclerk || {};
+  var overrides = window.siteMascot || {};
   var cfg = boot.config || {};
   var brand = cfg.brand || {};
   var launch = cfg.launcher || {};
   var panel = cfg.panel || {};
   var contact = cfg.contact || {};
 
-  // window.noclerk = { side:'left', accent:'#0ea5e9' } wins over server config,
+  // window.siteMascot = { side:'left', accent:'#0ea5e9' } wins over server config,
   // so one Worker can serve several looks without touching the database.
   var side = overrides.side || launch.side || 'right';
   var bottom = num(overrides.bottom, launch.bottom, 24);
@@ -83,7 +83,7 @@
   var dark = prefersDarkTheme();
 
   var host = el('div', 'nc-host');
-  host.setAttribute('data-noclerk', boot.key);
+  host.setAttribute('data-Site-Mascot', boot.key);
   (document.body || document.documentElement).appendChild(host);
   var root = host.attachShadow({ mode: 'open' });
 
@@ -158,7 +158,7 @@
     '<textarea class="input" rows="1" placeholder="' + esc(panel.placeholder || 'Type your question…') + '" aria-label="Your message"></textarea>' +
     '<button class="send" data-act="send" aria-label="Send">' + iconSend() + '</button>' +
     '</div>' +
-    '<div class="note">Powered by <b>noclerk</b> · answers only from this site</div>' +
+    '<div class="note">Powered by <b>Site-Mascot</b> · answers only from this site</div>' +
     '</section>' +
     '<button class="launcher" data-act="toggle" aria-label="Open the site assistant" aria-expanded="false">' +
     '<span class="halo"></span>' +
@@ -190,7 +190,7 @@
   }
   function getSession() {
     try {
-      var k = 'noclerk:' + boot.key;
+      var k = 'Site-Mascot:' + boot.key;
       var v = sessionStorage.getItem(k);
       if (!v) {
         v = 's_' + Math.random().toString(36).slice(2, 10);
@@ -313,7 +313,7 @@
 
   function emit(name, detail) {
     try {
-      window.dispatchEvent(new CustomEvent('noclerk:' + name, { detail: detail || {} }));
+      window.dispatchEvent(new CustomEvent('sitemascot:' + name, { detail: detail || {} }));
     } catch (e) {}
   }
 
@@ -405,7 +405,7 @@
   }
 
   // Public hooks so other developers can build on top.
-  window.NoClerk = {
+  window.SiteMascot = {
     key: boot.key,
     open: open,
     close: close,

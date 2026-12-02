@@ -153,7 +153,7 @@ export async function deliverHandoff(
 
   for (let i = 0; i < results.length; i++) {
     if (results[i].status === 'rejected') {
-      console.warn(`noclerk notify ${channels[i].name} failed:`, (results[i] as PromiseRejectedResult).reason);
+      console.warn(`Site-Mascot notify ${channels[i].name} failed:`, (results[i] as PromiseRejectedResult).reason);
     }
   }
 }

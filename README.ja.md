@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="noclerk - あなたのウェブサイトのための AI 受付" width="100%" />
+  <img src="docs/banner.svg" alt="Site-Mascot - あなたのウェブサイトのための AI 受付" width="100%" />
 </div>
 
 <p align="center">
-  <a href="https://github.com/luvchippy/noclerk/stargazers"><img alt="スター数" src="https://img.shields.io/github/stars/luvchippy/noclerk?style=flat-square&color=111" /></a>
+  <a href="https://github.com/luvchippy/Site-Mascot/stargazers"><img alt="スター数" src="https://img.shields.io/github/stars/luvchippy/Site-Mascot?style=flat-square&color=111" /></a>
   <img alt="ライセンス" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
   <img alt="ランタイム" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
   <img alt="ランタイム依存" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
@@ -26,7 +26,7 @@
   <a href="README.ja.md"><img alt="日本語で読む" src="https://img.shields.io/badge/📖_日本語で読む-111?style=for-the-badge" height="30" /></a>
 </p>
 
-**訪問者は FAQ を読みません。質問してくるのです。** noclerk は、サイトの端に半分隠れるように置かれる小さな AI
+**訪問者は FAQ を読みません。質問してくるのです。** Site-Mascot は、サイトの端に半分隠れるように置かれる小さな AI
 受付で、指定したページから*だけ*回答し、訪問者が人を必要としたときにあなたへ通知します。
 
 Cloudflare Worker が 1 つ。D1 データベースが 1 つ。ベクトルストアもキューも cron もなし、月額請求もなし。
@@ -48,9 +48,9 @@ your site  ──<script src="/e/pk_….js">──►  Worker  ──►  D1 (pa
 なら、必要なのは 3 つだけです。*自分の*ページから答えること、*自分の*サイトに見えること、そしてアクセスが
 少ないうちはコストがかからないこと。
 
-noclerk はまさにそれで、約 4k 行、半日あれば読み切れる量です。
+Site-Mascot はまさにそれで、約 4k 行、半日あれば読み切れる量です。
 
-| | noclerk | ホステッド型チャットボット |
+| | Site-Mascot | ホステッド型チャットボット |
 |---|---|---|
 | 月額コスト | **無料枠なら $0** | $19 – $99 |
 | ナレッジの保存場所 | **あなたの D1 データベース** | ベンダーのクラウド |
@@ -90,8 +90,8 @@ noclerk はまさにそれで、約 4k 行、半日あれば読み切れる量�
   ライブプレビュー、埋め込みスニペット。
 - **実感できる引き継ぎ。** 返金・法務・「人と話したい」という質問はモデルを通さず、あなたの連絡先を表示します。
   さらに Telegram、webhook、メールでスマホに通知できるので、見込み客がタブの中で消えることはありません。
-- **プラグイン。** ベアラキー付きの `POST /v1/chat`、そして `window` 上の `NoClerk.open/ask/close` と
-  `noclerk:*` イベント。
+- **プラグイン。** ベアラキー付きの `POST /v1/chat`、そして `window` 上の `SiteMascot.open/ask/close` と
+  `Site-Mascot:*` イベント。
 
 ---
 
@@ -100,8 +100,8 @@ noclerk はまさにそれで、約 4k 行、半日あれば読み切れる量�
 必要なのは Node 20 以上、Cloudflare アカウント、そして約 5 分です。
 
 ```bash
-git clone https://github.com/luvchippy/noclerk
-cd noclerk
+git clone https://github.com/luvchippy/Site-Mascot
+cd Site-Mascot
 npm install
 npx wrangler login
 
@@ -116,13 +116,13 @@ npm run deploy
 
 次に:
 
-1. `https://noclerk.<your-subdomain>.workers.dev/app` を開いてサインインします（`admin` + いま設定したパスワード）。
+1. `https://site-mascot.<your-subdomain>.workers.dev/app` を開いてサインインします（`admin` + いま設定したパスワード）。
 2. **Websites → New website** - 名前を付け、*Allowed origin* に自分のドメインを入れます。
 3. **Knowledge** - FAQ を貼り付けるか、`https://yoursite.com/faq` を入れて 10 ページまでクロールさせます。
 4. **Embed** - 1 行のスニペットをコピーして、サイトの `</body>` の直前に置きます。
 
 ```html
-<script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
+<script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
 ```
 
 ### CLI ではなく Cloudflare の Git ビルドでデプロイする
@@ -190,14 +190,14 @@ Workers → your worker → **Settings → Domains & Routes → Add custom domai
 
 ### ページ単位の上書き
 
-1 つの Worker で複数の見た目を配信できます。スクリプトより前に `window.noclerk` に設定した値は、保存済みの
+1 つの Worker で複数の見た目を配信できます。スクリプトより前に `window.siteMascot` に設定した値は、保存済みの
 設定より優先されます:
 
 ```html
 <script>
-  window.noclerk = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
+  window.siteMascot = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
 </script>
-<script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
+<script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
 ```
 
 ---
@@ -240,9 +240,9 @@ Workers → your worker → **Settings → Domains & Routes → Add custom domai
 ### `POST /v1/chat`
 
 ```bash
-curl https://noclerk.you.workers.dev/v1/chat \
+curl https://site-mascot.you.workers.dev/v1/chat \
   -H 'content-type: application/json' \
-  -H 'authorization: Bearer nc_xxxxxxxxxxxx' \
+  -H 'authorization: Bearer sm_xxxxxxxxxxxx' \
   -d '{"messages":[{"role":"user","content":"Do you ship to Canada?"}]}'
 ```
 
@@ -264,18 +264,18 @@ curl https://noclerk.you.workers.dev/v1/chat \
 - エラーは JSON です: `{"error":"…"}` と 400 / 401 / 403 / 429 / 502。
 
 ### `GET /v1/site/:key` - 公開設定（認証情報は除去）
-### `GET /v1/health` - `{"ok":true,"name":"noclerk","version":"0.1.0"}`
+### `GET /v1/health` - `{"ok":true,"name": "site-mascot","version":"0.1.0"}`
 
 ### ウィジェットのランタイム
 
 ```js
-NoClerk.open(); NoClerk.close(); NoClerk.toggle();
-NoClerk.ask('What are your hours?');   // opens + sends
-NoClerk.reset();                       // clears the transcript
-NoClerk.config();                      // the resolved config
+SiteMascot.open(); SiteMascot.close(); SiteMascot.toggle();
+SiteMascot.ask('What are your hours?');   // opens + sends
+SiteMascot.reset();                       // clears the transcript
+SiteMascot.config();                      // the resolved config
 ```
 
-`window` 上のイベント: `noclerk:open`、`noclerk:close`、`noclerk:message`、`noclerk:reply`、`noclerk:error`。
+`window` 上のイベント: `Site-Mascot:open`、`Site-Mascot:close`、`Site-Mascot:message`、`Site-Mascot:reply`、`Site-Mascot:error`。
 
 ---
 
@@ -333,13 +333,13 @@ Workers Paid で月 $5、コードは変わりません。
 ## ローカル開発
 
 ```bash
-cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, NOCLERK_MOCK=1
+cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1
 npm run db:local                   # schema in local D1
 npm run dev                        # http://127.0.0.1:8787
 npm run smoke                      # 19 end-to-end checks against the running Worker
 ```
 
-`NOCLERK_MOCK=1` はモデルを、取得したコンテキストを引用するローカルのエコーに差し替えます。API キーも
+`SITEMASCOT_MOCK=1` はモデルを、取得したコンテキストを引用するローカルのエコーに差し替えます。API キーも
 ネットワークもなしで、コンソールとウィジェットを開発できます。`npm run build` が必要なのは `deploy` の前だけ
 です。Vite がコンソールを `public/app` に出力し、Wrangler がそれを静的アセットとしてアップロードします。
 

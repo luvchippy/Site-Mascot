@@ -6,8 +6,82 @@ export interface SiteRow {
   public_key: string;
   origin: string;
   config: string;
+  provider_id: string;
   created_at: number;
   updated_at: number;
+}
+
+export interface ProviderRow {
+  id: string;
+  name: string;
+  kind: string;
+  base_url: string;
+  api_key: string;
+  model: string;
+  temperature: number;
+  max_tokens: number;
+  created_at: number;
+  updated_at: number;
+}
+
+/* ------------------------------------------------------------- providers */
+
+export async function listProviders(env: Env): Promise<ProviderRow[]> {
+  const r = await env.DB.prepare('SELECT * FROM providers ORDER BY created_at ASC').all<ProviderRow>();
+  return r.results ?? [];
+}
+
+export async function getProvider(env: Env, id: string): Promise<ProviderRow | null> {
+  if (!id) return null;
+  return await env.DB.prepare('SELECT * FROM providers WHERE id = ?').bind(id).first<ProviderRow>();
+}
+
+export async function createProvider(env: Env, p: Omit<ProviderRow, 'created_at' | 'updated_at'>) {
+  const t = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO providers (id, name, kind, base_url, api_key, model, temperature, max_tokens, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(p.id, p.name, p.kind, p.base_url, p.api_key, p.model, p.temperature, p.max_tokens, t, t)
+    .run();
+}
+
+export async function updateProvider(
+  env: Env,
+  id: string,
+  patch: Partial<Omit<ProviderRow, 'id' | 'created_at' | 'updated_at'>>,
+) {
+  const current = await getProvider(env, id);
+  if (!current) return null;
+  await env.DB.prepare(
+    `UPDATE providers SET name = ?, kind = ?, base_url = ?, api_key = ?, model = ?, temperature = ?, max_tokens = ?, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(
+      patch.name ?? current.name,
+      patch.kind ?? current.kind,
+      patch.base_url ?? current.base_url,
+      patch.api_key ?? current.api_key,
+      patch.model ?? current.model,
+      patch.temperature ?? current.temperature,
+      patch.max_tokens ?? current.max_tokens,
+      Date.now(),
+      id,
+    )
+    .run();
+  return await getProvider(env, id);
+}
+
+export async function deleteProvider(env: Env, id: string) {
+  await env.DB.batch([
+    env.DB.prepare('UPDATE sites SET provider_id = ? WHERE provider_id = ?').bind('', id),
+    env.DB.prepare('DELETE FROM providers WHERE id = ?').bind(id),
+  ]);
+}
+
+export async function providerUsage(env: Env, id: string): Promise<number> {
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM sites WHERE provider_id = ?').bind(id).first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
 export async function listSites(env: Env) {
@@ -37,16 +111,19 @@ export async function createSite(env: Env, id: string, name: string, publicKey: 
 export async function updateSite(
   env: Env,
   id: string,
-  patch: { name?: string; origin?: string; config?: string; public_key?: string },
+  patch: { name?: string; origin?: string; config?: string; public_key?: string; provider_id?: string },
 ) {
   const current = await getSite(env, id);
   if (!current) return null;
-  await env.DB.prepare('UPDATE sites SET name = ?, origin = ?, config = ?, public_key = ?, updated_at = ? WHERE id = ?')
+  await env.DB.prepare(
+    'UPDATE sites SET name = ?, origin = ?, config = ?, public_key = ?, provider_id = ?, updated_at = ? WHERE id = ?',
+  )
     .bind(
       patch.name ?? current.name,
       patch.origin ?? current.origin,
       patch.config ?? current.config,
       patch.public_key ?? current.public_key,
+      patch.provider_id ?? current.provider_id,
       Date.now(),
       id,
     )

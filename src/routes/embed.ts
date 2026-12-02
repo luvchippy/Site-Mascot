@@ -16,7 +16,7 @@ embed.get('/e/:file', async (c) => {
   const site = await getSiteByKey(c.env, key);
 
   if (!site) {
-    return new Response('/* noclerk: unknown site key */', {
+    return new Response('/* Site-Mascot: unknown site key */', {
       status: 404,
       headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' },
     });
@@ -24,7 +24,7 @@ embed.get('/e/:file', async (c) => {
 
   const asset = await c.env.ASSETS.fetch(new URL('/embed.js', c.req.url).toString());
   const source = await asset.text();
-  const bootstrap = `window.__NOCLERK__=${JSON.stringify({
+  const bootstrap = `window.__SITEMASCOT__=${JSON.stringify({
     key: site.public_key,
     siteId: site.id,
     config: publicConfig(configOf(site)),
@@ -34,7 +34,7 @@ embed.get('/e/:file', async (c) => {
     headers: {
       'content-type': 'application/javascript; charset=utf-8',
       'cache-control': 'public, max-age=120',
-      'x-noclerk-site': site.id,
+      'x-Site-Mascot-site': site.id,
     },
   });
 });
@@ -90,7 +90,7 @@ embed.get('/preview', async (c) => {
     <div class="card"><h3>Human hand-off</h3><p>Your email, one click away, whenever a visitor asks for a person.</p></div>
   </div>
 </main>
-<footer>Stand-in page rendered by noclerk for preview purposes.</footer>
+<footer>Stand-in page rendered by Site-Mascot for preview purposes.</footer>
 ${key ? `<script src="/e/${key.replace(/[^A-Za-z0-9_-]/g, '')}.js" async></script>` : ''}
 </body>
 </html>`;

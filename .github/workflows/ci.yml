@@ -27,9 +27,9 @@ jobs:
 
       - name: End-to-end smoke test
         run: |
-          printf 'ADMIN_USER=admin\nADMIN_PASSWORD=dev\nNOCLERK_MOCK=1\n' > .dev.vars
+          printf 'ADMIN_USER=admin\nADMIN_PASSWORD=dev\nSITEMASCOT_MOCK=1\n' > .dev.vars
           npm run db:local
-          npx wrangler dev --port 8787 --local > /tmp/wrangler.log 2>&1 &
+          npx wrangler dev --config wrangler.dev.jsonc --local --port 8787 > /tmp/wrangler.log 2>&1 &
           for i in $(seq 1 45); do
             if curl -sf http://127.0.0.1:8787/v1/health > /dev/null; then break; fi
             sleep 2

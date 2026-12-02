@@ -1,9 +1,9 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="noclerk - un asistente de IA para tu sitio web" width="100%" />
+  <img src="docs/banner.svg" alt="Site-Mascot - un asistente de IA para tu sitio web" width="100%" />
 </div>
 
 <p align="center">
-  <a href="https://github.com/luvchippy/noclerk/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/luvchippy/noclerk?style=flat-square&color=111" /></a>
+  <a href="https://github.com/luvchippy/Site-Mascot/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/luvchippy/Site-Mascot?style=flat-square&color=111" /></a>
   <img alt="license" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
   <img alt="runtime" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
   <img alt="runtime deps" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
@@ -26,7 +26,7 @@
   <a href="README.ja.md"><img alt="日本語で読む" src="https://img.shields.io/badge/📖_日本語で読む-111?style=for-the-badge" height="30" /></a>
 </p>
 
-**Los visitantes no leen tu FAQ. Preguntan.** noclerk es un pequeño asistente de IA que vive medio oculto en el borde de tu
+**Los visitantes no leen tu FAQ. Preguntan.** Site-Mascot es un pequeño asistente de IA que vive medio oculto en el borde de tu
 sitio, responde *solo* a partir de las páginas que le indicaste y te avisa cuando un visitante necesita a una persona.
 
 Un Cloudflare Worker. Una base de datos D1. Sin almacén vectorial, sin colas, sin cron, sin factura mensual.
@@ -48,9 +48,9 @@ servidores, detrás de su widget, con sus decisiones de diseño. Si tienes un si
 tienda pequeña, necesitas tres cosas: que responda desde *tus* páginas, que se vea como *tu* sitio y que no cueste nada
 mientras el tráfico es bajo.
 
-noclerk es eso, en ~4k líneas que puedes leer en una tarde.
+Site-Mascot es eso, en ~4k líneas que puedes leer en una tarde.
 
-| | noclerk | Chatbots alojados |
+| | Site-Mascot | Chatbots alojados |
 |---|---|---|
 | Costo mensual | **$0 en los planes gratuitos** | $19 – $99 |
 | Dónde vive tu conocimiento | **tu base de datos D1** | su nube |
@@ -91,7 +91,7 @@ noclerk es eso, en ~4k líneas que puedes leer en una tarde.
 - **Derivación que se nota.** Las preguntas de reembolso, legales o de "hablar con una persona" saltan el modelo y muestran
   tu contacto, y opcionalmente avisan a tu teléfono por Telegram, un webhook o correo, para que ningún cliente potencial
   muera en una pestaña.
-- **Plugins.** `POST /v1/chat` con una clave bearer, además de `NoClerk.open/ask/close` y eventos `noclerk:*` en `window`.
+- **Plugins.** `POST /v1/chat` con una clave bearer, además de `SiteMascot.open/ask/close` y eventos `Site-Mascot:*` en `window`.
 
 ---
 
@@ -100,8 +100,8 @@ noclerk es eso, en ~4k líneas que puedes leer en una tarde.
 Necesitas Node 20+, una cuenta de Cloudflare y unos cinco minutos.
 
 ```bash
-git clone https://github.com/luvchippy/noclerk
-cd noclerk
+git clone https://github.com/luvchippy/Site-Mascot
+cd Site-Mascot
 npm install
 npx wrangler login
 
@@ -116,13 +116,13 @@ npm run deploy
 
 Luego:
 
-1. Abre `https://noclerk.<your-subdomain>.workers.dev/app` e inicia sesión (`admin` + la contraseña que acabas de definir).
+1. Abre `https://site-mascot.<your-subdomain>.workers.dev/app` e inicia sesión (`admin` + la contraseña que acabas de definir).
 2. **Websites → New website** - ponle nombre y coloca tu dominio en *Allowed origin*.
 3. **Knowledge** - pega tus preguntas frecuentes, o suelta `https://yoursite.com/faq` y deja que rastree 10 páginas.
 4. **Embed** - copia el fragmento de una línea en tu sitio, antes de `</body>`.
 
 ```html
-<script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
+<script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
 ```
 
 ### Desplegar con el build de Git de Cloudflare en lugar de la CLI
@@ -187,14 +187,14 @@ Todo vive en una sola columna JSON por sitio, editada en la consola. Los valores
 
 ### Sobrescrituras por página
 
-Un solo Worker puede servir varios aspectos. Lo que definas en `window.noclerk` antes del script gana sobre la configuración
+Un solo Worker puede servir varios aspectos. Lo que definas en `window.siteMascot` antes del script gana sobre la configuración
 guardada:
 
 ```html
 <script>
-  window.noclerk = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
+  window.siteMascot = { side: 'left', accent: '#0ea5e9', peek: false, theme: 'dark', avatar: '🤖' };
 </script>
-<script src="https://noclerk.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
+<script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxx.js" async></script>
 ```
 
 ---
@@ -237,9 +237,9 @@ Ejemplo de payload:
 ### `POST /v1/chat`
 
 ```bash
-curl https://noclerk.you.workers.dev/v1/chat \
+curl https://site-mascot.you.workers.dev/v1/chat \
   -H 'content-type: application/json' \
-  -H 'authorization: Bearer nc_xxxxxxxxxxxx' \
+  -H 'authorization: Bearer sm_xxxxxxxxxxxx' \
   -d '{"messages":[{"role":"user","content":"Do you ship to Canada?"}]}'
 ```
 
@@ -259,18 +259,18 @@ curl https://noclerk.you.workers.dev/v1/chat \
 - Los errores son JSON: `{"error":"…"}` con 400 / 401 / 403 / 429 / 502.
 
 ### `GET /v1/site/:key` - configuración pública (sin credenciales)
-### `GET /v1/health` - `{"ok":true,"name":"noclerk","version":"0.1.0"}`
+### `GET /v1/health` - `{"ok":true,"name": "site-mascot","version":"0.1.0"}`
 
 ### Runtime del widget
 
 ```js
-NoClerk.open(); NoClerk.close(); NoClerk.toggle();
-NoClerk.ask('What are your hours?');   // opens + sends
-NoClerk.reset();                       // clears the transcript
-NoClerk.config();                      // the resolved config
+SiteMascot.open(); SiteMascot.close(); SiteMascot.toggle();
+SiteMascot.ask('What are your hours?');   // opens + sends
+SiteMascot.reset();                       // clears the transcript
+SiteMascot.config();                      // the resolved config
 ```
 
-Eventos en `window`: `noclerk:open`, `noclerk:close`, `noclerk:message`, `noclerk:reply`, `noclerk:error`.
+Eventos en `window`: `Site-Mascot:open`, `Site-Mascot:close`, `Site-Mascot:message`, `Site-Mascot:reply`, `Site-Mascot:error`.
 
 ---
 
@@ -326,13 +326,13 @@ Más allá de eso, Workers Paid son $5/mes y el código no cambia.
 ## Desarrollo local
 
 ```bash
-cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, NOCLERK_MOCK=1
+cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1
 npm run db:local                   # schema in local D1
 npm run dev                        # http://127.0.0.1:8787
 npm run smoke                      # 19 end-to-end checks against the running Worker
 ```
 
-`NOCLERK_MOCK=1` cambia el modelo por un eco local que cita el contexto recuperado, para que puedas desarrollar la consola y
+`SITEMASCOT_MOCK=1` cambia el modelo por un eco local que cita el contexto recuperado, para que puedas desarrollar la consola y
 el widget sin clave de API y sin red. `npm run build` solo hace falta antes de `deploy` - Vite emite la consola en
 `public/app`, que Wrangler sube como assets estáticos.
 

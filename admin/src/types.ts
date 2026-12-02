@@ -57,9 +57,27 @@ export interface Site {
   name: string;
   public_key: string;
   origin: string;
+  provider_id: string;
   config: SiteConfig;
   created_at: number;
   updated_at: number;
+  provider_name?: string;
+  provider_model?: string;
+  provider_kind?: string;
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  kind: 'workers-ai' | 'openai';
+  base_url: string;
+  api_key: string;
+  model: string;
+  temperature: number;
+  max_tokens: number;
+  created_at?: number;
+  updated_at?: number;
+  in_use?: number;
 }
 
 export interface DocRow {

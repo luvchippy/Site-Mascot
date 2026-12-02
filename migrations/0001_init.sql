@@ -1,4 +1,4 @@
--- noclerk schema v1
+-- Site-Mascot schema v1
 -- Everything lives in a single D1 database. No vector store, no queue, no cron.
 
 PRAGMA foreign_keys = ON;

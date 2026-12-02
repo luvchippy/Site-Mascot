@@ -1,0 +1,32 @@
+{
+  // Local development only. `npm run dev` and `npm run db:local` use this file,
+  // so you can play with the console before you own a database.
+  //
+  // Wrangler simulates D1 on disk (.wrangler/state) - the id below is a dummy and
+  // is never sent to Cloudflare. Deploys use wrangler.jsonc, not this file.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "site-mascot-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "site-mascot",
+      "database_id": "11111111-1111-1111-1111-111111111111",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ADMIN_USER": "admin"
+  }
+}

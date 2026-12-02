@@ -11,6 +11,21 @@ const STOP_EN = new Set(
 const STOP_CJK = new Set(['的', '了', '是', '在', '我', '有', '和', '就', '不', '人', '都', '一', '上', '也', '很', '到', '说', '要', '去', '吗', '呢', '吧', '啊']);
 
 /**
+ * Crude English suffix folding. "returns" -> "return", "shipping" -> "shipp".
+ * Chinese needs none of this; it only has to make sure a question that says
+ * "return" can meet a page that says "Returns".
+ */
+function stem(word: string): string | null {
+  if (word.length < 4 || /[0-9]/.test(word)) return null;
+  if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (word.endsWith('es') && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  if (word.endsWith('ing') && word.length > 5) return word.slice(0, -3);
+  if (word.endsWith('ed') && word.length > 4) return word.slice(0, -2);
+  return null;
+}
+
+/**
  * Mixed Chinese/English tokenizer.
  * Latin words are kept whole; CJK runs become unigrams + bigrams, which gives
  * usable recall without pulling in a segmentation dependency.
@@ -20,7 +35,11 @@ export function tokenize(text: string): string[] {
   const lower = text.toLowerCase();
   for (const m of lower.matchAll(/[a-z0-9][a-z0-9_+-]*/g)) {
     const w = m[0];
-    if (w.length > 1 && !STOP_EN.has(w)) out.push(w);
+    if (w.length > 1 && !STOP_EN.has(w)) {
+      out.push(w);
+      const s = stem(w);
+      if (s && !STOP_EN.has(s)) out.push(s);
+    }
   }
   for (const m of lower.matchAll(/[\u3400-\u9fff\u3040-\u30ff]+/g)) {
     const run = m[0];
@@ -77,7 +96,9 @@ export async function search(env: Env, siteId: string, query: string, topK = 6):
   const qTokens = [...new Set(tokenize(query))].slice(0, 12);
   if (!qTokens.length) return [];
 
-  const like = qTokens.map(() => 'body LIKE ?').join(' OR ');
+  // lower() keeps the match case-insensitive: D1 ships SQLite with
+  // case_sensitive_like on, so "return" would otherwise miss "Returns".
+  const like = qTokens.map(() => 'lower(body) LIKE ?').join(' OR ');
   const bind = qTokens.map((t) => `%${t}%`);
   const rows = await env.DB.prepare(
     `SELECT id, doc_id, body FROM chunks WHERE site_id = ? AND (${like}) LIMIT 400`,
@@ -121,7 +142,12 @@ export async function search(env: Env, siteId: string, query: string, topK = 6):
   }
 
   hits.sort((x, y) => y.score - x.score);
-  return hits.slice(0, topK);
+  if (hits.length) return hits.slice(0, topK);
+
+  // Coarse match found something but no term lined up exactly (plurals, typos,
+  // a question phrased differently from the page). Better to answer from these
+  // pages than to claim the site knows nothing.
+  return candidates.slice(0, Math.min(3, topK)).map((c) => ({ docId: c.doc_id, body: c.body, score: 0.01 }));
 }
 
 /** Rough character budget so a long answer never blows the model context. */

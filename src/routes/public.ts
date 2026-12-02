@@ -23,7 +23,9 @@ function allowedOrigin(siteOrigin: string, reqOrigin: string | null): { ok: bool
   return { ok: hit, allow: hit ? reqOrigin : 'null' };
 }
 
-pub.get('/v1/health', (c) => c.json({ ok: true, name: 'noclerk', version: VERSION }));
+pub.get('/v1/health', (c) =>
+  c.json({ ok: true, name: 'Site-Mascot', version: VERSION, database: !!c.env.DB, ai: !!c.env.AI }),
+);
 
 pub.get('/v1/site/:key', async (c) => {
   const site = await getSiteByKey(c.env, c.req.param('key').replace(/\.js$/, ''));
@@ -58,7 +60,7 @@ pub.post('/v1/chat', async (c) => {
   let mode: 'widget' | 'key' = 'widget';
   let keyId = '';
 
-  if (bearer && bearer.startsWith('nc_')) {
+  if (bearer && bearer.startsWith('sm_')) {
     const rec = await siteByKeyHash(c.env, await sha256(bearer));
     if (!rec) return c.json({ error: 'invalid api key', detail: 'Revoked or mistyped key.' }, 401);
     site = await getSite(c.env, rec.site_id);

@@ -22,7 +22,7 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
   const basic = `<script src="${file}" async></script>`;
 
   const custom = `<script>
-  window.noclerk = {
+  window.siteMascot = {
     side: 'left',        // 'left' | 'right'
     accent: '#0ea5e9',   // any CSS colour
     bottom: 28,
@@ -105,7 +105,7 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
             <Btn size="sm" onClick={() => copy(custom, 'custom')}>
               {copied === 'custom' ? 'Copied' : 'Copy customized snippet'}
             </Btn>
-            <span className="help">window.noclerk wins over what is saved here.</span>
+            <span className="help">window.siteMascot wins over what is saved here.</span>
           </div>
         </div>
       </Card>

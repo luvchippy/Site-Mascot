@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { Env } from './env';
 
 const enc = new TextEncoder();
-const COOKIE = 'nc_session';
+const COOKIE = 'sm_session';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function b64url(input: string | Uint8Array): string {
@@ -22,7 +22,7 @@ function unb64url(input: string): string {
 }
 
 function secretOf(env: Env): string {
-  return env.SESSION_SECRET || env.ADMIN_PASSWORD || 'noclerk-dev-secret';
+  return env.SESSION_SECRET || env.ADMIN_PASSWORD || 'Site-Mascot-dev-secret';
 }
 
 async function hmac(data: string, secret: string): Promise<string> {

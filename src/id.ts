@@ -16,7 +16,7 @@ export function newPublicKey(): string {
 
 /** API key shown once, stored as a SHA-256 hash. */
 export function newApiKey(): string {
-  return newId('nc');
+  return newId('sm');
 }
 
 export async function sha256(input: string): Promise<string> {

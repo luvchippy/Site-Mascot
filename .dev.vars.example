@@ -9,4 +9,4 @@ ADMIN_PASSWORD=change-me-please
 # SESSION_SECRET=some-long-random-string
 
 # Only for local demos / CI - lets /v1/chat answer without any model binding.
-# NOCLERK_MOCK=1
+# SITEMASCOT_MOCK=1

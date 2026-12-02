@@ -1,61 +1,72 @@
 # Contributing
 
-Thanks for looking. noclerk is deliberately small - a Worker, a console and one widget file - so most changes stay
+Thanks for looking. Site-Mascot is deliberately small - a Worker, a console, one widget file - so most changes stay
 readable in a single sitting. Here is how to work on it without fighting the setup.
 
 ## Setup
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, NOCLERK_MOCK=1
-npm run db:local                   # schema in local D1
-npm run dev                        # worker + assets on :8787
+cp .dev.vars.example .dev.vars     # ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1
+npm run db:local                   # schema into the simulated D1 (wrangler.dev.jsonc)
+npm run dev                        # http://127.0.0.1:8787/app
 ```
 
 In another terminal:
 
 ```bash
-npm run smoke                      # 16 end-to-end checks against the running Worker
+npm run smoke                      # 29 end-to-end checks against the running Worker
 npm run typecheck                  # Worker + console (tsc, no emit)
 npm run build                      # console → public/app
 ```
 
-`NOCLERK_MOCK=1` replaces the model with a local stand-in that quotes retrieved context, so you never need an API key
-to develop. `npm run deploy` builds first and then ships.
+There are two Wrangler configs on purpose:
+
+| File | Used by | Database |
+|---|---|---|
+| `wrangler.dev.jsonc` | `npm run dev`, `npm run db:local`, CI | simulated local D1, dummy id, `SITEMASCOT_MOCK` model |
+| `wrangler.jsonc` | `npm run deploy` | your own D1 - the binding ships commented out |
+
+That is what lets contributors run the whole thing with no Cloudflare account, while operators wire up their own
+resources.
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `src/index.ts` | Hono app, security headers, static fallback |
-| `src/routes/admin.ts` | console API: auth, sites, docs, FAQ, keys, test bench |
-| `src/routes/public.ts` | `/v1/*`: the public chat API and its CORS/rate limits |
+| `src/index.ts` | Hono app, security headers, "no database" guard, static fallback |
+| `src/routes/admin.ts` | console API: auth, mascots (sites), providers, docs, FAQ, keys, test bench |
+| `src/routes/public.ts` | `/v1/*`: the public chat API, CORS and rate limits |
 | `src/routes/embed.ts` | `/e/<key>.js` (config-baked widget) and `/preview` |
-| `src/retrieval.ts` | tokenizer, chunker, BM25 ranking, context packing |
-| `src/prompt.ts` | system prompt assembly - the grounding rules |
+| `src/retrieval.ts` | tokenizer (CJK unigrams/bigrams + English stemming), chunker, BM25 |
+| `src/chat.ts` | `resolveModel` (provider lookup) and the answer pipeline |
 | `src/providers.ts` | Workers AI / OpenAI-compatible / demo |
-| `admin/src/` | React console (Vite, no CSS framework) |
-| `public/embed.js` | the widget itself, one dependency-free file |
+| `src/notify.ts` | Telegram, webhook, Resend fan-out with per-conversation cooldown |
+| `admin/src/` | React console (Vite, no CSS framework), light + dark |
+| `public/embed.js` | the widget, one dependency-free file |
+| `docs/` | GitHub Pages: landing page and deployment guides |
 
 ## What a good PR looks like
 
 - Worker changes come with a line in `scripts/smoke.mjs` that would have failed before.
-- UI changes keep the console dependency-light (no component library, no CSS-in-JS runtime) and work at 380px wide.
-- Widget changes keep `public/embed.js` dependency-free and under ~30 kB unminified, and must not break when
-  `window.noclerk` overrides a field.
+- UI changes keep the console dependency-light (no component library, no CSS-in-JS runtime), work in both themes, and
+  stay usable at 380px wide.
+- Widget changes keep `public/embed.js` dependency-free, must not break when `window.siteMascot` overrides a field, and
+  must keep the ASCII-only-with-escapes rule so the file survives any editor.
 - Prompt changes explain *why* in the commit message - the grounding rules are the product.
 
 ## Especially welcome
 
-- Tokenizer improvements (CJK segmentation, stemming, synonyms).
+- Tokenizer improvements (CJK segmentation, synonyms, better stemming).
 - Provider adapters that fit the existing OpenAI-compatible path.
-- Translations of the console and README.
-- Widget presets shared as JSON, so people can copy a look.
+- Translations of the console and the docs.
+- Mascot presets shared as JSON (palettes, avatars, greetings).
 
 ## Not welcome
 
 - Telemetry, analytics, third-party fonts or CDNs in the widget.
 - Anything that ships user data to a service the operator did not configure.
+- Auto-provisioning: no PR may create Cloudflare resources, bindings, variables or secrets on the operator's behalf.
 - New runtime dependencies without a strong reason.
 
 ## Security

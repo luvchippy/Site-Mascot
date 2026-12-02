@@ -49,7 +49,7 @@ export async function fetchPage(url: string, timeoutMs = 12000): Promise<{ html:
       redirect: 'follow',
       signal: ctrl.signal,
       headers: {
-        'user-agent': 'noclerk/0.1 (+https://github.com/luvchippy/noclerk)',
+        'user-agent': 'Site-Mascot/0.1 (+https://github.com/luvchippy/Site-Mascot)',
         accept: 'text/html,text/plain;q=0.9,*/*;q=0.5',
       },
     });

@@ -3,11 +3,13 @@ import type { Context } from 'hono';
 import type { Env, SiteConfig } from '../env';
 import { mergeConfig, DEFAULT_CONFIG } from '../env';
 import { checkCredentials, clearCookie, isAdmin, sessionCookie, signSession } from '../auth';
-import { newApiKey, newId, newPublicKey, now, sha256 } from '../id';
+import { newApiKey, newId, newPublicKey, sha256 } from '../id';
 import {
   createSite, deleteApiKey, deleteDoc, deleteSite, getSite, insertApiKey, insertChunks, insertDoc,
   listApiKeys, listDocs, listFaqs, listSites, replaceFaqs, stats, updateSite,
+  createProvider, deleteProvider, getProvider, listProviders, providerUsage, updateProvider,
 } from '../db';
+import { complete } from '../providers';
 import { chunkText, tokenize } from '../retrieval';
 import { extractLinks, fetchPage, htmlToText, pageTitle } from '../html';
 import { answer, configOf } from '../chat';
@@ -81,14 +83,22 @@ api.get('/me', (c) =>
     ok: true,
     configured: !!c.env.ADMIN_PASSWORD,
     adminUser: c.env.ADMIN_USER || 'admin',
-    mock: c.env.NOCLERK_MOCK === '1',
+    mock: c.env.SITEMASCOT_MOCK === '1',
     ai: !!c.env.AI,
   }),
 );
 
-/* -------------------------------------------------------------- sites */
+/* ------------------------------------------------------------ sites */
 
-api.get('/sites', async (c) => c.json({ sites: await listSites(c.env) }));
+api.get('/sites', async (c) => {
+  const rows = await c.env.DB.prepare(
+    `SELECT s.id, s.name, s.public_key, s.origin, s.provider_id, s.created_at, s.updated_at,
+            p.name AS provider_name, p.model AS provider_model, p.kind AS provider_kind
+       FROM sites s LEFT JOIN providers p ON p.id = s.provider_id
+      ORDER BY s.created_at ASC`,
+  ).all();
+  return c.json({ sites: rows.results ?? [] });
+});
 
 api.post('/sites', async (c) => {
   const body = await readBody<{ name?: string; origin?: string }>(c);
@@ -117,6 +127,7 @@ api.patch('/sites/:id', async (c) => {
   const body = await readBody<{
     name?: string;
     origin?: string;
+    providerId?: string;
     config?: Partial<SiteConfig>;
     rotate?: boolean;
   }>(c);
@@ -127,6 +138,7 @@ api.patch('/sites/:id', async (c) => {
     origin: body.origin?.trim(),
     config: config ? JSON.stringify(config) : undefined,
     public_key: body.rotate ? newPublicKey() : undefined,
+    provider_id: body.providerId,
   });
   return c.json({ site: updated ? { ...updated, config: configOf(updated) } : null });
 });
@@ -134,6 +146,112 @@ api.patch('/sites/:id', async (c) => {
 api.delete('/sites/:id', async (c) => {
   await deleteSite(c.env, c.req.param('id'));
   return c.json({ ok: true });
+});
+
+/* ---------------------------------------------------------- providers */
+
+api.get('/providers', async (c) => {
+  const rows = await listProviders(c.env);
+  const withUsage = await Promise.all(
+    rows.map(async (p) => ({ ...p, api_key: p.api_key ? '••••••' : '', in_use: await providerUsage(c.env, p.id) })),
+  );
+  return c.json({ providers: withUsage });
+});
+
+api.post('/providers', async (c) => {
+  const body = await readBody<{
+    name?: string;
+    kind?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+  }>(c);
+
+  const name = (body.name || '').trim();
+  if (!name) return c.json({ error: 'Give the provider a name.' }, 400);
+  const kind = body.kind === 'workers-ai' ? 'workers-ai' : 'openai';
+  const model = (body.model || '').trim();
+  if (kind === 'workers-ai' && !model) {
+    return c.json({ error: 'Workers AI needs a model id, e.g. @cf/qwen/qwen2.5-7b-instruct.' }, 400);
+  }
+  if (kind === 'openai' && (!body.baseUrl || !model)) {
+    return c.json({ error: 'An OpenAI-compatible provider needs a base URL and a model id.' }, 400);
+  }
+
+  const id = newId('p');
+  await createProvider(c.env, {
+    id,
+    name,
+    kind,
+    base_url: (body.baseUrl || '').trim(),
+    api_key: (body.apiKey || '').trim(),
+    model,
+    temperature: Math.min(Math.max(Number(body.temperature ?? 0.3), 0), 1.5),
+    max_tokens: Math.min(Math.max(Number(body.maxTokens ?? 512), 64), 2048),
+  });
+  return c.json({ provider: { ...(await getProvider(c.env, id)), api_key: '••••••' } });
+});
+
+api.patch('/providers/:id', async (c) => {
+  const body = await readBody<{
+    name?: string;
+    kind?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+  }>(c);
+
+  // An empty apiKey means "keep the stored one" - the UI never sees it back.
+  const patch: Parameters<typeof updateProvider>[2] = {
+    name: body.name?.trim(),
+    kind: body.kind === 'workers-ai' ? 'workers-ai' : body.kind === 'openai' ? 'openai' : undefined,
+    base_url: body.baseUrl?.trim(),
+    model: body.model?.trim(),
+  };
+  if (typeof body.apiKey === 'string' && body.apiKey.trim() && !body.apiKey.includes('•')) {
+    patch.api_key = body.apiKey.trim();
+  }
+  if (typeof body.temperature === 'number') patch.temperature = Math.min(Math.max(body.temperature, 0), 1.5);
+  if (typeof body.maxTokens === 'number') patch.max_tokens = Math.min(Math.max(body.maxTokens, 64), 2048);
+
+  const updated = await updateProvider(c.env, c.req.param('id'), patch);
+  if (!updated) return c.json({ error: 'not found' }, 404);
+  return c.json({ provider: { ...updated, api_key: updated.api_key ? '••••••' : '' } });
+});
+
+api.delete('/providers/:id', async (c) => {
+  await deleteProvider(c.env, c.req.param('id'));
+  return c.json({ ok: true });
+});
+
+/** One tiny round-trip so the operator can see whether the key works. */
+api.post('/providers/:id/test', async (c) => {
+  const provider = await getProvider(c.env, c.req.param('id'));
+  if (!provider) return c.json({ error: 'not found' }, 404);
+
+  const cfg = mergeConfig({});
+  cfg.model = {
+    provider: provider.kind === 'workers-ai' ? 'workers-ai' : 'openai',
+    baseUrl: provider.base_url,
+    apiKey: provider.api_key,
+    model: provider.model,
+    temperature: provider.temperature,
+    maxTokens: Math.min(provider.max_tokens, 64),
+  };
+
+  try {
+    const started = Date.now();
+    const out = await complete(c.env, cfg, 'You are a connectivity probe. Reply with exactly: OK', [
+      { role: 'user', content: 'ping' },
+    ]);
+    return c.json({ ok: true, ms: Date.now() - started, model: out.model, sample: out.text.slice(0, 120) });
+  } catch (err) {
+    return c.json({ ok: false, error: (err as Error).message }, 400);
+  }
 });
 
 /* ------------------------------------------------------------ knowledge */

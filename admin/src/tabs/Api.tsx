@@ -43,7 +43,7 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
 
   const curl = `curl -s ${location.origin}/v1/chat \\
   -H 'content-type: application/json' \\
-  -H 'authorization: Bearer ${fresh || 'nc_xxxxxxxxxxxx'}' \\
+  -H 'authorization: Bearer ${fresh || 'sm_xxxxxxxxxxxx'}' \\
   -d '{"messages":[{"role":"user","content":"Do you ship to Canada?"}]}'`;
 
   const daily = stats?.daily ?? [];
@@ -145,12 +145,12 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
       <Card title="For plugin authors">
         <div className="grid" style={{ gap: 6 }}>
           <div className="help">
-            The widget exposes a small runtime: <code>NoClerk.open()</code>, <code>NoClerk.close()</code>,{' '}
-            <code>NoClerk.ask(text)</code>, <code>NoClerk.reset()</code>, <code>NoClerk.config()</code>.
+            The widget exposes a small runtime: <code>SiteMascot.open()</code>, <code>SiteMascot.close()</code>,{' '}
+            <code>SiteMascot.ask(text)</code>, <code>SiteMascot.reset()</code>, <code>SiteMascot.config()</code>.
           </div>
           <div className="help">
-            Events: <code>noclerk:open</code>, <code>noclerk:close</code>, <code>noclerk:message</code>,{' '}
-            <code>noclerk:reply</code>, <code>noclerk:error</code> on <code>window</code>.
+            Events: <code>Site-Mascot:open</code>, <code>Site-Mascot:close</code>, <code>Site-Mascot:message</code>,{' '}
+            <code>Site-Mascot:reply</code>, <code>Site-Mascot:error</code> on <code>window</code>.
           </div>
         </div>
       </Card>

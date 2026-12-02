@@ -5,7 +5,7 @@ export interface Env {
   ADMIN_USER?: string;
   ADMIN_PASSWORD?: string;
   SESSION_SECRET?: string;
-  NOCLERK_MOCK?: string;
+  SITEMASCOT_MOCK?: string;
 }
 
 export interface SiteConfig {

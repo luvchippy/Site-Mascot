@@ -1,30 +1,78 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "noclerk",
+  "name": "site-mascot",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+
+  // Observability: free, keeps `wrangler tail` and the dashboard logs readable.
   "observability": {
     "enabled": true
   },
+
+  // The landing page, the console (built into public/app) and embed.js are served
+  // from here as static assets. Nothing to configure.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
-  // Run `npm run setup` once: it creates the D1 database and writes the real
-  // database_id here. A deploy with the all-zero placeholder fails with
-  // "D1 binding 'DB' references database ... which was not found" (code 10181).
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "noclerk",
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "ai": {
-    "binding": "AI"
-  },
-  "vars": {
-    "ADMIN_USER": "admin"
-  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // DATABASE - you create it, you own it
+  // ───────────────────────────────────────────────────────────────────────────
+  // Site-Mascot needs a D1 database. This repository intentionally does not
+  // create one for you: nothing here touches your Cloudflare account.
+  //
+  // Step 1. Create the database (CLI)
+  //     npx wrangler d1 create site-mascot
+  //   Dashboard alternative: Storage & Databases -> D1 SQL Database -> Create
+  //   Copy the `database_id` it prints.
+  //
+  // Step 2. Paste that id below and REMOVE the leading "// " from the block.
+  //
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "site-mascot",
+  //     "database_id": "<paste-your-database-id-here>",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+  //
+  // Step 3. Apply the schema (one command per file, in filename order)
+  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0001_init.sql
+  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0002_notify.sql
+  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0003_providers.sql
+  //   Or just: npm run db:remote
+  //
+  // Step 4. Redeploy. Until this block is uncommented the Worker still boots and
+  // serves the landing page, but /app explains what is missing instead of
+  // pretending to work.
+  //
+  // Full walkthrough: https://luvchippy.github.io/Site-Mascot/docs/
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // WORKERS AI - optional
+  // ───────────────────────────────────────────────────────────────────────────
+  // One of the two ways to answer questions. Free daily neuron allowance, no key
+  // needed. If you only plan to use an OpenAI-compatible provider (Zhipu,
+  // DeepSeek, Groq, Ollama, …) leave this commented out.
+  //
+  // "ai": {
+  //   "binding": "AI"
+  // },
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // RUNTIME VARIABLES - set these yourself
+  // ───────────────────────────────────────────────────────────────────────────
+  // ADMIN_USER is a plain variable. ADMIN_PASSWORD must be a SECRET - never put
+  // a password in this file, it would be committed.
+  //
+  //     npx wrangler secret put ADMIN_PASSWORD
+  //
+  // Dashboard alternative: Workers -> your worker -> Settings -> Variables and
+  // Secrets -> Add -> type "Secret", name ADMIN_PASSWORD.
+  //
+  // "vars": {
+  //   "ADMIN_USER": "admin"
+  // }
 }

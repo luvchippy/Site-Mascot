@@ -7,7 +7,7 @@ import AssistantTab from './tabs/Assistant';
 import LookTab from './tabs/Look';
 import KnowledgeTab from './tabs/Knowledge';
 import FaqTab from './tabs/Faq';
-import ModelTab from './tabs/Model';
+import ProviderTab from './tabs/ProviderTab';
 import EmbedTab from './tabs/Embed';
 import ApiTab from './tabs/Api';
 
@@ -28,7 +28,7 @@ const TABS: { key: string; label: string; render: (p: TabProps) => ReactNode }[]
   { key: 'look', label: 'Look & feel', render: (p) => <LookTab {...p} /> },
   { key: 'knowledge', label: 'Knowledge', render: (p) => <KnowledgeTab {...p} /> },
   { key: 'faqs', label: 'FAQ', render: (p) => <FaqTab {...p} /> },
-  { key: 'model', label: 'Model', render: (p) => <ModelTab {...p} /> },
+  { key: 'provider', label: 'Provider', render: (p) => <ProviderTab {...p} /> },
   { key: 'embed', label: 'Embed', render: (p) => <EmbedTab {...p} /> },
   { key: 'api', label: 'API', render: (p) => <ApiTab {...p} /> },
 ];
