@@ -1,0 +1,96 @@
+export interface SiteConfig {
+  brand: { name: string; avatar: string; accent: string; theme: 'auto' | 'light' | 'dark' };
+  launcher: {
+    side: 'right' | 'left';
+    bottom: number;
+    size: number;
+    peek: boolean;
+    animation: 'slide' | 'fade' | 'scale';
+    speed: number;
+  };
+  panel: {
+    width: number;
+    radius: number;
+    title: string;
+    subtitle: string;
+    greeting: string;
+    placeholder: string;
+    sound: boolean;
+    notify: boolean;
+    sources: boolean;
+    autoOpen: boolean;
+    autoOpenDelay: number;
+  };
+  prompt: {
+    system: string;
+    tone: 'warm' | 'neutral' | 'concise';
+    language: 'auto' | 'zh' | 'en';
+    fallback: string;
+    handoff: string;
+  };
+  contact: { email: string; url: string; label: string };
+  model: {
+    provider: 'workers-ai' | 'openai' | 'demo';
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+    temperature: number;
+    maxTokens: number;
+  };
+  limits: { perIpPerDay: number; maxInputChars: number };
+}
+
+export interface Site {
+  id: string;
+  name: string;
+  public_key: string;
+  origin: string;
+  config: SiteConfig;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface DocRow {
+  id: string;
+  title: string;
+  source: string;
+  kind: string;
+  chars: number;
+  created_at: number;
+}
+
+export interface FaqRow {
+  id: string;
+  q: string;
+  a: string;
+  ord: number;
+}
+
+export interface KeyRow {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: number;
+  last_used: number | null;
+}
+
+export interface SiteBundle {
+  site: Site;
+  docs: DocRow[];
+  faqs: FaqRow[];
+  keys: KeyRow[];
+}
+
+export interface Stats {
+  daily: { day: string; chats: number; visitors: number }[];
+  totalAnswers: number;
+}
+
+export interface AnswerResponse {
+  reply: string;
+  model: string;
+  provider: string;
+  sources: { title: string; score: number }[];
+  handoff: boolean;
+  error?: string;
+}

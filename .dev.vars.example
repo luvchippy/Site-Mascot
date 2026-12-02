@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development (`npm run dev`).
+# On Cloudflare use: wrangler secret put ADMIN_PASSWORD
+
+ADMIN_USER=admin
+ADMIN_PASSWORD=change-me-please
+
+# Optional: extra entropy for the session cookie signature.
+# If omitted, ADMIN_PASSWORD is used as the signing key.
+# SESSION_SECRET=some-long-random-string
+
+# Only for local demos / CI - lets /v1/chat answer without any model binding.
+# NOCLERK_MOCK=1

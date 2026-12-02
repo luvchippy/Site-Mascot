@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck the Worker
+        run: npm run typecheck
+
+      - name: Build the console
+        run: npm run build
+
+      - name: End-to-end smoke test
+        run: |
+          printf 'ADMIN_USER=admin\nADMIN_PASSWORD=dev\nNOCLERK_MOCK=1\n' > .dev.vars
+          npx wrangler d1 execute noclerk --local --file=./migrations/0001_init.sql
+          npx wrangler dev --port 8787 --local > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:8787/v1/health > /dev/null; then break; fi
+            sleep 2
+          done
+          ADMIN_PASSWORD=dev npm run smoke || (tail -50 /tmp/wrangler.log && exit 1)

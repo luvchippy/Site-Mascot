@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+public/app/
+dist/
+.shots/
+*.log
+.DS_Store
+Thumbs.db
