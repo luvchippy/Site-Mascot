@@ -26,6 +26,19 @@ app.notFound((c) => {
 app.onError((err, c) => {
   console.error('noclerk error:', err);
   const message = err instanceof Error ? err.message : 'Unexpected error';
+
+  // The most common self-host mistake: a deploy that still points at the
+  // placeholder database id. Say so instead of leaking a D1 stack trace.
+  if (/D1_ERROR|no such table|not found|does not exist/i.test(message)) {
+    return c.json(
+      {
+        error: 'Database not reachable. Run `npm run setup` (creates D1 + writes database_id into wrangler.jsonc) or apply migrations/0001_init.sql, then redeploy.',
+        detail: message,
+      },
+      503,
+    );
+  }
+
   return c.json({ error: message }, 500);
 });
 

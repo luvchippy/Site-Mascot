@@ -37,6 +37,18 @@ export interface SiteConfig {
     temperature: number;
     maxTokens: number;
   };
+  notify: {
+    enabled: boolean;
+    onHandoff: boolean;
+    onError: boolean;
+    webhook: string;
+    telegramToken: string;
+    telegramChat: string;
+    emailTo: string;
+    emailFrom: string;
+    resendKey: string;
+    windowMinutes: number;
+  };
   limits: { perIpPerDay: number; maxInputChars: number };
 }
 

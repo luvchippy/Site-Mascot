@@ -1,5 +1,5 @@
 import type { TabProps } from '../SiteView';
-import { Area, Card, Field, Select, Slider, Text } from '../ui';
+import { Area, Card, Check, Field, Select, Slider, Text } from '../ui';
 
 export default function AssistantTab({ cfg, set }: TabProps) {
   return (
@@ -96,6 +96,58 @@ export default function AssistantTab({ cfg, set }: TabProps) {
               suffix="s"
               onChange={(v) => set('panel', { autoOpenDelay: v, autoOpen: v > 0 })}
             />
+          </Field>
+        </div>
+      </Card>
+
+      <Card title="Ping me" hint="forward hand-offs to your phone or inbox - no extra service">
+        <div className="grid two">
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Check
+              checked={cfg.notify.enabled}
+              onChange={(v) => set('notify', { enabled: v })}
+              label="Enable notifications"
+              help="Sends a message when the clerk hands off, or (optionally) when the model call fails."
+            />
+          </div>
+          <Check
+            checked={cfg.notify.onHandoff}
+            onChange={(v) => set('notify', { onHandoff: v })}
+            label="On hand-off"
+            help="Visitor asked for a human, or nothing in the knowledge base matched."
+          />
+          <Check
+            checked={cfg.notify.onError}
+            onChange={(v) => set('notify', { onError: v })}
+            label="On model errors"
+            help="Upstream provider returned an error."
+          />
+          <Field label="Telegram bot token" help="From @BotFather. Leave empty to skip Telegram.">
+            <Text type="password" value={cfg.notify.telegramToken} onChange={(v) => set('notify', { telegramToken: v })} />
+          </Field>
+          <Field label="Telegram chat id" help="Send /start to your bot, then use @userinfobot to read your id.">
+            <Text value={cfg.notify.telegramChat} onChange={(v) => set('notify', { telegramChat: v })} placeholder="123456789" />
+          </Field>
+          <Field label="Webhook URL" help="Any endpoint. Gets a JSON POST with text (Slack-friendly) and content (Discord-friendly).">
+            <Text value={cfg.notify.webhook} onChange={(v) => set('notify', { webhook: v })} placeholder="https://hooks.slack.com/services/…" />
+          </Field>
+          <Field label="Cooldown" help="Minutes per conversation, so one chatty visitor is not a pager.">
+            <Slider
+              value={cfg.notify.windowMinutes}
+              min={1}
+              max={120}
+              suffix=" min"
+              onChange={(v) => set('notify', { windowMinutes: v })}
+            />
+          </Field>
+          <Field label="Resend API key" help="Email needs an HTTP sender - resend.com free tier is 3k/month.">
+            <Text type="password" value={cfg.notify.resendKey} onChange={(v) => set('notify', { resendKey: v })} />
+          </Field>
+          <Field label="From address" help="Must be verified in Resend.">
+            <Text value={cfg.notify.emailFrom} onChange={(v) => set('notify', { emailFrom: v })} placeholder="clerk@yoursite.com" />
+          </Field>
+          <Field label="Send the email to" wide>
+            <Text value={cfg.notify.emailTo} onChange={(v) => set('notify', { emailTo: v })} placeholder="you@yoursite.com" />
           </Field>
         </div>
       </Card>

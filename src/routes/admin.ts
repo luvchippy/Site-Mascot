@@ -25,6 +25,19 @@ async function readBody<T extends object>(c: Context<{ Bindings: Env }>): Promis
   }
 }
 
+/** One level of merging per config group, so a partial PATCH cannot wipe a group. */
+function deepMerge<T extends object>(base: T, patch: Record<string, unknown>): T {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(patch)) {
+    const current = out[key];
+    const bothObjects =
+      value && typeof value === 'object' && !Array.isArray(value) &&
+      current && typeof current === 'object' && !Array.isArray(current);
+    out[key] = bothObjects ? { ...(current as object), ...(value as object) } : value;
+  }
+  return out as T;
+}
+
 /* --------------------------------------------------------------- auth */
 
 const attempts = new Map<string, { n: number; until: number }>();
@@ -108,7 +121,7 @@ api.patch('/sites/:id', async (c) => {
     rotate?: boolean;
   }>(c);
 
-  const config = body.config ? mergeConfig({ ...configOf(site), ...body.config }) : undefined;
+  const config = body.config ? mergeConfig(deepMerge(configOf(site), body.config as Record<string, unknown>)) : undefined;
   const updated = await updateSite(c.env, id, {
     name: body.name?.trim(),
     origin: body.origin?.trim(),

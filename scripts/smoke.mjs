@@ -6,6 +6,8 @@
  *   npm run db:local       # once, first run
  *   npm run smoke          # terminal 2
  */
+import http from 'node:http';
+
 const BASE = process.env.NOCLERK_URL || 'http://127.0.0.1:8787';
 const PASS = process.env.ADMIN_PASSWORD || 'dev';
 
@@ -112,6 +114,71 @@ async function main() {
     body: JSON.stringify({ key: site.public_key, messages: [{ role: 'user', content: 'What is your return window?' }] }),
   });
   ok('origin allow-list accepts the configured site', allowed.status === 200 && !!allowed.data.reply, allowed.data);
+
+  // ---- hand-off notifications: a local HTTP server stands in for Telegram/Slack
+  const received = [];
+  const hook = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        received.push(JSON.parse(body));
+      } catch {
+        received.push({ raw: body });
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+  });
+  await new Promise((r) => hook.listen(8788, '127.0.0.1', r));
+
+  await call(`/api/sites/${site.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      config: {
+        notify: {
+          enabled: true,
+          onHandoff: true,
+          onError: false,
+          webhook: 'http://127.0.0.1:8788/hook',
+          telegramToken: '',
+          telegramChat: '',
+          emailTo: '',
+          emailFrom: '',
+          resendKey: '',
+          windowMinutes: 10,
+        },
+      },
+    }),
+  });
+
+  await call('/v1/chat', {
+    method: 'POST',
+    headers: { origin: 'https://allowed.test' },
+    body: JSON.stringify({
+      key: site.public_key,
+      session: 'sess_notify_1',
+      messages: [{ role: 'user', content: 'I want to talk to a human about a refund' }],
+    }),
+  });
+
+  await new Promise((r) => setTimeout(r, 700));
+  ok('hand-off pings the webhook', received.length === 1 && String(received[0].text).includes('refund'), received[0]?.text?.slice(0, 80));
+  ok('webhook payload is Discord-compatible too', typeof received[0]?.content === 'string', Object.keys(received[0] || {}));
+
+  await call('/v1/chat', {
+    method: 'POST',
+    headers: { origin: 'https://allowed.test' },
+    body: JSON.stringify({
+      key: site.public_key,
+      session: 'sess_notify_1',
+      messages: [{ role: 'user', content: 'still want a human' }],
+    }),
+  });
+  await new Promise((r) => setTimeout(r, 700));
+  ok('cooldown stops a second ping in the same conversation', received.length === 1, received.length);
+
+  hook.close();
 
   const viaKey = await call('/v1/chat', {
     method: 'POST',

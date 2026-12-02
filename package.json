@@ -19,12 +19,13 @@
   },
   "scripts": {
     "dev": "wrangler dev",
+    "setup": "node scripts/setup.mjs",
     "dev:ui": "vite",
     "build": "vite build",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p admin/tsconfig.json --noEmit",
-    "db:local": "wrangler d1 execute noclerk --local --file=./migrations/0001_init.sql",
-    "db:remote": "wrangler d1 execute noclerk --remote --file=./migrations/0001_init.sql",
+    "db:local": "node scripts/migrate.mjs --local",
+    "db:remote": "node scripts/migrate.mjs --remote",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {

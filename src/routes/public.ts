@@ -6,6 +6,7 @@ import { bumpUsage, getSite, getSiteByKey, saveMessage, siteByKeyHash, touchApiK
 import { sha256, dayKey, newId } from '../id';
 import { normalizeTurns } from '../prompt';
 import { answer, configOf } from '../chat';
+import { deliverHandoff } from '../notify';
 
 const pub = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
@@ -108,11 +109,49 @@ async function handleChat(
     sources: '',
   });
 
+  const question = turns[turns.length - 1].content;
+
   try {
     const out = await answer(c.env, site, cfg, turns, session);
+
+    if (out.handoff) {
+      const base = new URL(c.req.url).origin;
+      c.executionCtx.waitUntil(
+        deliverHandoff(
+          c.env,
+          { id: site.id, name: site.name },
+          cfg,
+          {
+            question,
+            answer: out.reply,
+            session,
+            origin: c.req.header('origin') || '',
+            reason: 'handoff',
+          },
+          base,
+        ),
+      );
+    }
+
     return c.json({ ...out, session });
   } catch (err) {
     const status = (err as { status?: number }).status ?? 500;
+    const base = new URL(c.req.url).origin;
+    c.executionCtx.waitUntil(
+      deliverHandoff(
+        c.env,
+        { id: site.id, name: site.name },
+        cfg,
+        {
+          question,
+          answer: (err as Error).message,
+          session,
+          origin: c.req.header('origin') || '',
+          reason: 'error',
+        },
+        base,
+      ),
+    );
     return c.json({ error: (err as Error).message }, status as 400);
   }
 }

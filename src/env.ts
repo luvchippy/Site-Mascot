@@ -56,6 +56,18 @@ export interface SiteConfig {
     temperature: number;
     maxTokens: number;
   };
+  notify: {
+    enabled: boolean;        // master switch
+    onHandoff: boolean;      // ping me when a visitor asks for a human / nothing was found
+    onError: boolean;        // ping me when the model call fails
+    webhook: string;         // any URL, gets a JSON POST (Slack/Discord/Feishu/n8n)
+    telegramToken: string;   // bot token from @BotFather
+    telegramChat: string;    // chat id
+    emailTo: string;
+    emailFrom: string;       // must be verified in Resend
+    resendKey: string;       // https://resend.com API key
+    windowMinutes: number;   // per-conversation cooldown
+  };
   limits: {
     perIpPerDay: number;
     maxInputChars: number;
@@ -111,6 +123,18 @@ export const DEFAULT_CONFIG: SiteConfig = {
     temperature: 0.3,
     maxTokens: 512,
   },
+  notify: {
+    enabled: false,
+    onHandoff: true,
+    onError: false,
+    webhook: '',
+    telegramToken: '',
+    telegramChat: '',
+    emailTo: '',
+    emailFrom: '',
+    resendKey: '',
+    windowMinutes: 10,
+  },
   limits: {
     perIpPerDay: 300,
     maxInputChars: 1500,
@@ -131,9 +155,19 @@ export function mergeConfig(raw: unknown): SiteConfig {
   return base;
 }
 
-/** Config safe to hand to a browser: model credentials are stripped. */
+/** Config safe to hand to a browser: model and notification credentials are stripped. */
 export function publicConfig(cfg: SiteConfig): SiteConfig {
   const copy = structuredClone(cfg);
   copy.model.apiKey = '';
+  copy.notify = {
+    ...copy.notify,
+    enabled: false,
+    webhook: '',
+    telegramToken: '',
+    telegramChat: '',
+    emailTo: '',
+    emailFrom: '',
+    resendKey: '',
+  };
   return copy;
 }

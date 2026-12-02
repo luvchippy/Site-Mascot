@@ -10,6 +10,9 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
+  // Run `npm run setup` once: it creates the D1 database and writes the real
+  // database_id here. A deploy with the all-zero placeholder fails with
+  // "D1 binding 'DB' references database ... which was not found" (code 10181).
   "d1_databases": [
     {
       "binding": "DB",
