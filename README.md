@@ -81,6 +81,7 @@ You need Node 20+, a Cloudflare account, and about five minutes.
 git clone https://github.com/luvchippy/noclerk
 cd noclerk
 npm install
+npx wrangler login
 
 # 2. database (copy the printed id into wrangler.jsonc → database_id)
 npx wrangler d1 create noclerk
