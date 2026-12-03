@@ -3,6 +3,7 @@ import { api, ApiError } from './api';
 import type { SiteBundle, SiteConfig } from './types';
 import type { Me } from './App';
 import { Btn } from './ui';
+import { useI18n } from './i18n';
 import AssistantTab from './tabs/Assistant';
 import LookTab from './tabs/Look';
 import KnowledgeTab from './tabs/Knowledge';
@@ -42,6 +43,7 @@ export default function SiteView(props: {
   notify: (m: string, err?: boolean) => void;
 }) {
   const [bundle, setBundle] = useState<SiteBundle | null>(null);
+  const { t } = useI18n();
   const [cfg, setCfg] = useState<SiteConfig | null>(null);
   const [name, setName] = useState('');
   const [origin, setOrigin] = useState('');
@@ -121,7 +123,7 @@ export default function SiteView(props: {
           </div>
         </div>
         <div className="spacer" />
-        {dirty ? <span className="pill warn">unsaved</span> : <span className="pill ok">saved</span>}
+        {dirty ? <span className="pill warn">{t('unsaved')}</span> : <span className="pill ok">{t('saved')}</span>}
         <Btn kind="primary" onClick={save} disabled={saving || !dirty}>
           {saving ? 'Saving…' : 'Save changes'}
         </Btn>
@@ -142,7 +144,7 @@ export default function SiteView(props: {
 
         <div className="preview-wrap">
           <div className="preview-bar">
-            <span>Live preview</span>
+            <span>{t('Live preview')}</span>
             <span className="right" style={{ display: 'flex', gap: 6 }}>
               <Btn size="sm" onClick={() => setPreviewNonce((n) => n + 1)}>
                 Reload
@@ -151,7 +153,7 @@ export default function SiteView(props: {
           </div>
           <iframe key={previewUrl} className="preview-frame" src={previewUrl} title="preview" />
           <div className="help" style={{ marginTop: 8 }}>
-            Hover the edge of the frame - the clerk peeks out. Save to see config changes.
+            {t('Hover the edge of the frame - the clerk peeks out. Save to see config changes.')}
           </div>
         </div>
       </div>

@@ -116,6 +116,11 @@ All 3 migration(s) applied (remote).</code></pre>
 <pre><code>npx wrangler d1 execute site-mascot --remote --file=./migrations/0001_init.sql
 npx wrangler d1 execute site-mascot --remote --file=./migrations/0002_notify.sql
 npx wrangler d1 execute site-mascot --remote --file=./migrations/0003_providers.sql</code></pre>
+    <div class="note warn">
+      <strong>Using the dashboard SQL editor instead?</strong> It can answer <em>"No SQL statements detected."</em> for
+      these files (a paste/parsing quirk). Paste <code>migrations/all.sql</code> - the same statements in one file with
+      the comments removed - or just use <code>npm run db:remote</code> above.
+    </div>
 
     <h2 id="s6" data-i18n="cli.s6.title">6. Set the admin secret</h2>
 <pre><code>npx wrangler secret put ADMIN_PASSWORD</code></pre>

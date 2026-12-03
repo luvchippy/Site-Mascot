@@ -27,16 +27,16 @@
   //   Dashboard alternative: Storage & Databases -> D1 SQL Database -> Create
   //   Copy the `database_id` it prints.
   //
-  // Step 2. Paste that id below and REMOVE the leading "// " from the block.
-  //
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "site-mascot",
-  //     "database_id": "<paste-your-database-id-here>",
-  //     "migrations_dir": "migrations"
-  //   }
-  // ],
+  // Step 2. Paste that id below. The block is live in this repo - replace the id
+  //   and the name with your own if you forked it.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "site_mascot",
+      "database_id": "3a109c6b-c041-41a9-b35d-f83b856e77da",
+      "migrations_dir": "migrations"
+    }
+  ],
   //
   // Step 3. Apply the schema (one command per file, in filename order)
   //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0001_init.sql
@@ -71,8 +71,7 @@
   //
   // Dashboard alternative: Workers -> your worker -> Settings -> Variables and
   // Secrets -> Add -> type "Secret", name ADMIN_PASSWORD.
-  //
-  // "vars": {
-  //   "ADMIN_USER": "admin"
-  // }
+  "vars": {
+    "ADMIN_USER": "admin"
+  }
 }

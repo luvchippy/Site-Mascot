@@ -35,6 +35,14 @@ app.use('*', async (c, next) => {
 });
 
 app.route('/api', admin);
+
+/**
+ * The console is the product. `/` used to serve the landing page, which made a
+ * freshly deployed Worker look like it was a readme; now it goes straight to the
+ * console. The marketing page still exists at /welcome.html.
+ */
+app.get('/', (c) => c.redirect('/app/', 302));
+
 app.route('/', pub);
 app.route('/', embed);
 

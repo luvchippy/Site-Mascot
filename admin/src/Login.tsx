@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
+import { useI18n } from './i18n';
+import { useTheme } from './theme';
 
 export default function Login(props: { onDone: () => void | Promise<void> }) {
+  const { t, lang, setLang } = useI18n();
+  const { theme, toggle } = useTheme();
   const [user, setUser] = useState('admin');
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,6 +27,14 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
 
   return (
     <div className="login-shell">
+      <div className="login-controls">
+        <button className="theme-toggle" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}>
+          🌏 {lang === 'zh' ? '中文' : 'EN'}
+        </button>
+        <button className="theme-toggle" onClick={toggle}>
+          {theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
+        </button>
+      </div>
       <form className="card login-card" onSubmit={submit}>
         <div style={{ display: 'grid', gap: 8 }}>
           <div
@@ -36,18 +48,18 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
               fontSize: 18,
             }}
           >
-            🛎️
+            🎀
           </div>
-          <h1 style={{ fontSize: 22 }}>Site-Mascot console</h1>
-          <p>Sign in with the credentials from your Worker secrets.</p>
+          <h1 style={{ fontSize: 22 }}>{t('Site-Mascot console')}</h1>
+          <p>{t('Sign in with the credentials from your Worker secrets.')}</p>
         </div>
 
         <div className="field">
-          <label>Username</label>
+          <label>{t('Username')}</label>
           <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" />
         </div>
         <div className="field">
-          <label>Password</label>
+          <label>{t('Password')}</label>
           <input
             type="password"
             value={pass}
@@ -56,14 +68,14 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
             autoFocus
           />
           <div className="help">
-            Set with <span className="kbd">wrangler secret put ADMIN_PASSWORD</span>
+            {t('Set with')} <span className="kbd">wrangler secret put ADMIN_PASSWORD</span>
           </div>
         </div>
 
         {err ? <div style={{ color: 'var(--err)', fontSize: 13 }}>{err}</div> : null}
 
         <button className="btn primary" type="submit" disabled={busy || !pass}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? t('Signing in…') : t('Sign in')}
         </button>
       </form>
     </div>

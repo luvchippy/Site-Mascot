@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
 import { Area, Btn, Card, Check, Field, Slider, Text } from '../ui';
+import { useI18n } from '../i18n';
 
 export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
@@ -67,7 +69,9 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
       >
         {docs.length === 0 ? (
           <div className="empty">
-            Nothing indexed yet. Paste your FAQ below, or point the clerk at a page - it only answers from what is here.
+            {t(
+              'Nothing indexed yet. Paste your FAQ below, or point the clerk at a page - it only answers from what is here.',
+            )}
           </div>
         ) : (
           <div className="list">

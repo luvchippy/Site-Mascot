@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
 import { Area, Btn, Card, Text } from '../ui';
+import { useI18n } from '../i18n';
 
 interface Row {
   q: string;
@@ -10,6 +11,7 @@ interface Row {
 
 export default function FaqTab({ site, bundle, reload, notify }: TabProps) {
   const [rows, setRows] = useState<Row[]>(bundle.faqs.map((f) => ({ q: f.q, a: f.a })));
+  const { t } = useI18n();
   const [saving, setSaving] = useState(false);
 
   function update(i: number, patch: Partial<Row>) {
@@ -46,7 +48,9 @@ export default function FaqTab({ site, bundle, reload, notify }: TabProps) {
     >
       {rows.length === 0 ? (
         <div className="empty">
-          No FAQ yet. Anything here is preferred over the crawled pages when it matches - use it for prices, hours and policies.
+          {t(
+            'No FAQ yet. Anything here is preferred over the crawled pages when it matches - use it for prices, hours and policies.',
+          )}
         </div>
       ) : (
         <div className="grid" style={{ gap: 12 }}>

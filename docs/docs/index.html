@@ -107,6 +107,11 @@
       </tbody>
     </table>
     <p style="font-size:14px;color:var(--muted)" data-i18n="ov.data.note">Knowledge is chunked and ranked with BM25 inside the Worker - there is no vector database to set up.</p>
+    <div class="note warn">
+      <strong>Dashboard SQL editor answers "No SQL statements detected."?</strong>
+      Paste <code>migrations/all.sql</code> instead - the same statements in one comment-free file - or run
+      <code>npm run db:remote</code> from the CLI.
+    </div>
 
     <h2 id="local" data-i18n="ov.local.title">Local development (no Cloudflare account needed)</h2>
     <p data-i18n-html="ov.local.p">The repo ships a second config, <code>wrangler.dev.jsonc</code>, which points at a simulated local D1 and a mocked model. Use it to click around before you deploy anything.</p>

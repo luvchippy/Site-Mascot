@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import type { Provider } from './types';
 import { Btn, Card, Field, Select, Slider, Text } from './ui';
+import { useI18n } from './i18n';
 
 const BLANK = {
   name: '',
@@ -20,6 +21,7 @@ export default function Providers(props: {
   onToggleTheme: () => void;
 }) {
   const [list, setList] = useState<Provider[] | null>(null);
+  const { t } = useI18n();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState({ ...BLANK });
   const [busy, setBusy] = useState(false);
@@ -159,8 +161,10 @@ export default function Providers(props: {
     <>
       <div className="topbar">
         <div>
-          <h1>AI providers</h1>
-          <div className="sub">Where the words come from. Assign one per mascot - or share one key across several.</div>
+          <h1>{t('AI providers')}</h1>
+          <div className="sub">
+            {t('Where the words come from. Assign one per mascot - or share one key across several.')}
+          </div>
         </div>
         <div className="spacer" />
         <button className="theme-toggle" onClick={props.onToggleTheme} title="Toggle light / dark">
@@ -174,8 +178,9 @@ export default function Providers(props: {
             <div className="empty">Loading…</div>
           ) : list.length === 0 ? (
             <div className="card empty">
-              No providers yet. Add one on the right - Workers AI needs no key at all, Zhipu&apos;s{' '}
-              <code>glm-4-flash</code> is free with a key.
+              {t(
+                'No providers yet. Add one on the right - Workers AI needs no key at all, Zhipu’s glm-4-flash is free with a key.',
+              )}
             </div>
           ) : (
             list.map((p) => (
@@ -193,11 +198,11 @@ export default function Providers(props: {
                 </div>
 
                 <dl className="kv">
-                  <dt>Base</dt>
-                  <dd className="mono">{p.base_url || '(binding, no URL)'}</dd>
-                  <dt>Key</dt>
+                  <dt>{t('Base')}</dt>
+                  <dd className="mono">{p.base_url || t('binding, no URL')}</dd>
+                  <dt>{t('Key')}</dt>
                   <dd className="mono">{p.api_key || '(none)'}</dd>
-                  <dt>Params</dt>
+                  <dt>{t('Params')}</dt>
                   <dd className="mono">
                     temp {p.temperature} · max {p.max_tokens}
                   </dd>

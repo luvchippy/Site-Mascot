@@ -42,9 +42,18 @@ Guide: https://luvchippy.github.io/Site-Mascot/docs/
   }
 }
 
+// The database name in wrangler.jsonc is whatever the operator created, so read
+// it instead of assuming "site-mascot".
+const configText = fs.readFileSync(configPath, 'utf8');
+const dbName =
+  (configText.match(/"database_name"\s*:\s*"([^"]+)"/) || [])[1] ||
+  (remote ? 'site-mascot' : 'site-mascot');
+
 const files = fs
   .readdirSync(dir)
   .filter((f) => f.endsWith('.sql'))
+  // all.sql is the hand-paste version of the same statements - never replay it.
+  .filter((f) => f !== 'all.sql')
   .sort();
 
 if (!files.length) {
@@ -58,7 +67,7 @@ for (const file of files) {
   process.stdout.write(`\u001b[36m→\u001b[0m ${file}\n`);
   const res = spawnSync(
     process.execPath,
-    [wrangler, 'd1', 'execute', 'site-mascot', remote ? '--remote' : '--local', `--file=./migrations/${file}`, ...configArgs],
+    [wrangler, 'd1', 'execute', dbName, remote ? '--remote' : '--local', `--file=./migrations/${file}`, ...configArgs],
     { cwd: root, encoding: 'utf8' },
   );
   const out = `${res.stdout || ''}${res.stderr || ''}`;

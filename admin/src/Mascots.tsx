@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Site } from './types';
 import { Btn, Card, Field, Text } from './ui';
+import { useI18n } from './i18n';
 
 type Row = Omit<Site, 'config'> & {
   provider_name?: string;
@@ -16,6 +17,7 @@ export default function Mascots(props: {
   onToggleTheme: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [origin, setOrigin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,8 +68,8 @@ export default function Mascots(props: {
     <>
       <div className="topbar">
         <div>
-          <h1>Mascots</h1>
-          <div className="sub">One mascot per website. Each has its own knowledge, look and provider.</div>
+          <h1>{t('Mascots')}</h1>
+          <div className="sub">{t('One mascot per website. Each has its own knowledge, look and provider.')}</div>
         </div>
         <div className="spacer" />
         <button className="theme-toggle" onClick={props.onToggleTheme} title="Toggle light / dark">
@@ -80,7 +82,9 @@ export default function Mascots(props: {
           {rows === null ? (
             <div className="empty">Loading…</div>
           ) : rows.length === 0 ? (
-            <div className="card empty">No mascots yet. Create the first one on the right - ten seconds, no build step.</div>
+            <div className="card empty">
+              {t('No mascots yet. Create the first one on the right - ten seconds, no build step.')}
+            </div>
           ) : (
             rows.map((s) => (
               <article key={s.id} className="card mascot-card">
@@ -89,16 +93,16 @@ export default function Mascots(props: {
                   <div style={{ minWidth: 0 }}>
                     <div className="mascot-name">{s.name}</div>
                     <div className="mascot-sub">
-                      {s.origin ? s.origin.replace(/^https?:\/\//, '') : 'any origin (tighten before launch)'}
+                      {s.origin ? s.origin.replace(/^https?:\/\//, '') : t('any origin (tighten before launch)')}
                     </div>
                   </div>
                   <div className="right row" style={{ gap: 8 }}>
-                    <span className="pill ok">live</span>
+                    <span className="pill ok">{t('live')}</span>
                   </div>
                 </div>
 
                 <dl className="kv">
-                  <dt>Brain</dt>
+                  <dt>{t('Brain')}</dt>
                   <dd>
                     {s.provider_id ? (
                       <>
@@ -106,10 +110,10 @@ export default function Mascots(props: {
                         <span className="mono" style={{ color: 'var(--muted)' }}>{s.provider_model}</span>
                       </>
                     ) : (
-                      <span className="pill warn">no provider assigned</span>
+                      <span className="pill warn">{t('no provider assigned')}</span>
                     )}
                   </dd>
-                  <dt>Key</dt>
+                  <dt>{t('Key')}</dt>
                   <dd className="mono">{s.public_key}</dd>
                 </dl>
 
@@ -145,8 +149,9 @@ export default function Mascots(props: {
               {busy ? 'Creating…' : 'Create mascot'}
             </Btn>
             <div className="help">
-              You can add knowledge, pick a provider and restyle her afterwards. Nothing is published until you paste
-              the embed code.
+              {t(
+                'You can add knowledge, pick a provider and restyle her afterwards. Nothing is published until you paste the embed code.',
+              )}
             </div>
           </div>
         </Card>

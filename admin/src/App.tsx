@@ -5,6 +5,8 @@ import Mascots from './Mascots';
 import Providers from './Providers';
 import SiteView from './SiteView';
 import { Toast } from './ui';
+import { useI18n } from './i18n';
+import { useTheme } from './theme';
 
 export interface Me {
   configured: boolean;
@@ -25,44 +27,31 @@ function parseHash(): Route {
   return { name: 'mascots' };
 }
 
-function useTheme() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('sm-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  });
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('sm-theme', theme);
-  }, [theme]);
-  return { theme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) };
-}
-
 function SetupNotice(props: { message: string }) {
+  const { t } = useI18n();
   return (
     <div className="main" style={{ maxWidth: 720, margin: '60px auto' }}>
       <div className="notice">
-        <h3>Almost there - this Worker has no database yet</h3>
+        <h3>{t('Almost there - this Worker has no database yet')}</h3>
         <p>{props.message}</p>
         <ol>
           <li>
-            Create a D1 database: <code>npx wrangler d1 create site-mascot</code> (or Storage &amp; Databases → D1 in the
-            dashboard)
+            <code>npx wrangler d1 create site-mascot</code> · or Storage &amp; Databases → D1 in the dashboard
           </li>
           <li>
-            Paste the id into <code>wrangler.jsonc</code> and uncomment the <code>d1_databases</code> block
+            paste the id into <code>wrangler.jsonc</code> and uncomment <code>d1_databases</code>
           </li>
           <li>
-            Apply the schema: <code>npm run db:remote</code>
+            <code>npm run db:remote</code>
           </li>
-          <li>Redeploy, then reload this page</li>
+          <li>redeploy, then reload this page</li>
         </ol>
         <div className="row" style={{ marginTop: 6 }}>
           <a className="btn primary" href={DOCS} target="_blank" rel="noreferrer">
-            Read the deployment guide
+            {t('Read the deployment guide')}
           </a>
           <button className="btn" onClick={() => location.reload()}>
-            Reload
+            {t('Reload')}
           </button>
         </div>
       </div>
@@ -71,6 +60,7 @@ function SetupNotice(props: { message: string }) {
 }
 
 export default function App() {
+  const { lang, setLang, t } = useI18n();
   const [me, setMe] = useState<Me | null>(null);
   const [booting, setBooting] = useState(true);
   const [setupIssue, setSetupIssue] = useState<string | null>(null);
@@ -107,15 +97,11 @@ export default function App() {
 
   const go = (next: Route) => {
     location.hash =
-      next.name === 'mascots'
-        ? '#/'
-        : next.name === 'providers'
-          ? '#/providers'
-          : `#/s/${next.id}/${next.tab}`;
+      next.name === 'mascots' ? '#/' : next.name === 'providers' ? '#/providers' : `#/s/${next.id}/${next.tab}`;
     setRoute(next);
   };
 
-  if (booting) return <div className="empty">Loading console…</div>;
+  if (booting) return <div className="empty">{t('Loading console…')}</div>;
   if (setupIssue) return <SetupNotice message={setupIssue} />;
 
   if (!me) {
@@ -124,13 +110,23 @@ export default function App() {
         <Login
           onDone={async () => {
             await refreshMe();
-            notify('Signed in');
+            notify(t('Signed in'));
           }}
         />
         <Toast msg={toast?.msg ?? null} err={toast?.err} />
       </>
     );
   }
+
+  const tabs: [string, string][] = [
+    ['assistant', 'Assistant'],
+    ['look', 'Look & feel'],
+    ['provider', 'Provider'],
+    ['knowledge', 'Knowledge'],
+    ['faqs', 'FAQ'],
+    ['embed', 'Embed'],
+    ['api', 'API & plugins'],
+  ];
 
   return (
     <div className="shell">
@@ -140,37 +136,38 @@ export default function App() {
           <div>
             <div className="word">Site-Mascot</div>
           </div>
-          <div className="ver">v0.1</div>
+          <div className="ver">v0.2</div>
+        </div>
+
+        <div className="side-controls">
+          <button className="side-chip" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} title={t('Language')}>
+            🌏 {lang === 'zh' ? '中文' : 'EN'}
+          </button>
+          <button className="side-chip" onClick={toggle} title={t('Theme')}>
+            {theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
+          </button>
         </div>
 
         <nav className="sidenav">
-          <div className="label">Workspace</div>
+          <div className="label">{t('Workspace')}</div>
           <button className={route.name === 'mascots' ? 'on' : ''} onClick={() => go({ name: 'mascots' })}>
-            <span>🎭</span> Mascots
+            <span>🎭</span> {t('Mascots')}
           </button>
           <button className={route.name === 'providers' ? 'on' : ''} onClick={() => go({ name: 'providers' })}>
-            <span>🧠</span> AI providers
+            <span>🧠</span> {t('AI providers')}
           </button>
 
           {route.name === 'site' ? (
             <>
               <div className="sep" />
-              <div className="label">This mascot</div>
-              {[
-                ['assistant', 'Assistant'],
-                ['look', 'Look & feel'],
-                ['provider', 'Provider'],
-                ['knowledge', 'Knowledge'],
-                ['faqs', 'FAQ'],
-                ['embed', 'Embed'],
-                ['api', 'API & plugins'],
-              ].map(([key, label]) => (
+              <div className="label">{t('This mascot')}</div>
+              {tabs.map(([key, label]) => (
                 <button
                   key={key}
                   className={route.tab === key ? 'on' : ''}
                   onClick={() => go({ name: 'site', id: route.id, tab: key })}
                 >
-                  <span>·</span> {label}
+                  <span>·</span> {t(label)}
                 </button>
               ))}
             </>
@@ -183,7 +180,7 @@ export default function App() {
             {me.mock ? <span className="pill mute">mock</span> : null}
           </div>
           <a href={DOCS} target="_blank" rel="noreferrer">
-            Deployment docs ↗
+            {t('Deployment docs ↗')}
           </a>
           <a href="https://github.com/luvchippy/Site-Mascot" target="_blank" rel="noreferrer">
             GitHub ↗
@@ -196,16 +193,26 @@ export default function App() {
               setMe(null);
             }}
           >
-            Sign out
+            {t('Sign out')}
           </a>
         </div>
       </aside>
 
       <main className="main">
         {route.name === 'mascots' ? (
-          <Mascots onOpen={(id) => go({ name: 'site', id, tab: 'assistant' })} notify={notify} theme={theme} onToggleTheme={toggle} />
+          <Mascots
+            onOpen={(id) => go({ name: 'site', id, tab: 'assistant' })}
+            notify={notify}
+            theme={theme}
+            onToggleTheme={toggle}
+          />
         ) : route.name === 'providers' ? (
-          <Providers notify={notify} onOpenMascots={() => go({ name: 'mascots' })} theme={theme} onToggleTheme={toggle} />
+          <Providers
+            notify={notify}
+            onOpenMascots={() => go({ name: 'mascots' })}
+            theme={theme}
+            onToggleTheme={toggle}
+          />
         ) : (
           <SiteView
             key={route.id}

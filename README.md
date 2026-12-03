@@ -89,7 +89,8 @@ things: answers from *your* pages, a mascot that looks like *yours*, and no invo
   animation, panel width, corner radius, chime, unread badge: all config, no rebuild.
 - **Auto theme that reads the page, not the OS.** On `auto` the widget samples your page background brightness, so a
   dark panel never lands on a white site (or the reverse).
-- **A real console** at `/app`, light and dark, password-gated with a Worker secret.
+- **A real console** at `/app`, light and dark, English and 简体中文 (🌏 switch), password-gated with a Worker secret.
+  The Worker root redirects there; the landing page is at `/welcome.html`.
 - **Hand-off you can feel.** Refunds, legal questions, "let me talk to a human": she skips the model, shows your
   contact, and pings Telegram, a webhook or your inbox - de-duplicated per conversation.
 - **Plugins.** `POST /v1/chat` with a bearer key, plus `siteMascot.open/ask/close` and `sitemascot:*` events.
@@ -122,8 +123,9 @@ npx wrangler secret put ADMIN_PASSWORD
 npm run deploy
 ```
 
-Then open `https://site-mascot.<your-subdomain>.workers.dev/app`, sign in, add an **AI provider**, create a
-**mascot**, index her **knowledge**, and copy the embed snippet.
+Then open `https://site-mascot.<your-subdomain>.workers.dev/`. **The root path redirects straight to the console at
+`/app`** - the marketing page lives at `/welcome.html`. Sign in, add an **AI provider**, create a **mascot**, index her
+**knowledge**, and copy the embed snippet.
 
 ```html
 <script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>

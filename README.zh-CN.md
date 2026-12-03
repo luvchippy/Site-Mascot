@@ -81,7 +81,8 @@
 - **半个身子藏在边缘。** 平时露一半，鼠标移上去滑出来。左右、尺寸、距底、主色、头像、动效、面板宽度、圆角、
   提示音、未读红点，全是配置，不用重新构建。
 - **跟随站点背景的深浅色。** `auto` 会采样宿主页面背景亮度，深色面板不会落到白站上（反过来也不会）。
-- **一个真正的控制台** `/app`，深色浅色都好看，密码门禁走 Worker 密钥。
+- **一个真正的控制台** `/app`：深浅色 + 中英双语（🌏 切换），密码门禁走 Worker 密钥。Worker 根路径直接跳控制台，
+  介绍页在 `/welcome.html`。
 - **能落地的交接。** 退款、法律、「我要人工」这类问题直接跳过模型，亮出你的联系方式，同时推一条到 Telegram、
   webhook 或邮箱，同一会话只提醒一次。
 - **插件化。** `POST /v1/chat`（Bearer key）+ `siteMascot.open/ask/close` + `sitemascot:*` 事件。
@@ -114,8 +115,8 @@ npx wrangler secret put ADMIN_PASSWORD
 npm run deploy
 ```
 
-然后打开 `https://site-mascot.<你的子域>.workers.dev/app`，登录 → 加一个 **AI 提供商** → 建一位**客服娘** →
-喂**知识库** → 复制嵌入代码。
+然后打开 `https://site-mascot.<你的子域>.workers.dev/`——**根路径会直接跳到控制台 `/app`**，介绍页在
+`/welcome.html`。登录 → 加一个 **AI 提供商** → 建一位**客服娘** → 喂**知识库** → 复制嵌入代码。
 
 ```html
 <script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
