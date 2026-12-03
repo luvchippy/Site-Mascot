@@ -27,7 +27,15 @@ export async function resolveModel(env: Env, site: SiteRow, cfg: SiteConfig): Pr
     const p = await getProvider(env, site.provider_id);
     if (p) {
       return {
-        provider: p.kind === 'workers-ai' ? 'workers-ai' : 'openai',
+        // Pass the dialect straight through: providers.ts knows how to speak
+        // chat/completions, messages and responses.
+        // 原样传协议类型：providers.ts 认识 chat/completions、messages、responses 三种。
+        provider:
+          p.kind === 'workers-ai'
+            ? 'workers-ai'
+            : p.kind === 'anthropic' || p.kind === 'responses'
+              ? p.kind
+              : 'openai',
         baseUrl: p.base_url,
         apiKey: p.api_key,
         model: p.model,

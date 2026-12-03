@@ -66,15 +66,23 @@ export interface Site {
   provider_kind?: string;
 }
 
+/** Wire format the endpoint speaks. / 端点使用的协议。 */
+export type ProviderKind = 'openai' | 'anthropic' | 'responses' | 'workers-ai';
+
+/** Declared capability. / 声明的能力。 */
+export type ProviderCap = 'text' | 'image';
+
 export interface Provider {
   id: string;
   name: string;
-  kind: 'workers-ai' | 'openai';
+  kind: ProviderKind;
   base_url: string;
   api_key: string;
   model: string;
   temperature: number;
   max_tokens: number;
+  /** Stored as CSV server-side, always an array here. / 服务端存 CSV，这里始终是数组。 */
+  caps?: ProviderCap[];
   created_at?: number;
   updated_at?: number;
   in_use?: number;

@@ -43,6 +43,11 @@ const COLUMN_PATCHES: { table: string; column: string; sql: string }[] = [
     column: 'provider_id',
     sql: "ALTER TABLE sites ADD COLUMN provider_id TEXT NOT NULL DEFAULT ''",
   },
+  {
+    table: 'providers',
+    column: 'caps',
+    sql: "ALTER TABLE providers ADD COLUMN caps TEXT NOT NULL DEFAULT 'text'",
+  },
 ];
 
 /** One cheap round trip that answers "is this database usable?". */
@@ -50,13 +55,15 @@ const PROBE_SQL = `SELECT
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sites')     AS sites,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'providers') AS providers,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'messages')  AS messages,
-  (SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'provider_id')     AS provider_id`;
+  (SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'provider_id')     AS provider_id,
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps`;
 
 interface Probe {
   sites: number;
   providers: number;
   messages: number;
   provider_id: number;
+  provider_caps: number;
 }
 
 async function probe(env: Env): Promise<Probe | null> {
@@ -70,7 +77,9 @@ async function probe(env: Env): Promise<Probe | null> {
 }
 
 function isReady(p: Probe | null): boolean {
-  return !!p && p.sites > 0 && p.providers > 0 && p.messages > 0 && p.provider_id > 0;
+  return (
+    !!p && p.sites > 0 && p.providers > 0 && p.messages > 0 && p.provider_id > 0 && p.provider_caps > 0
+  );
 }
 
 /**

@@ -150,6 +150,22 @@ const DICT: Record<string, string> = {
   'fast and free-tier': '快，有免费额度',
   'no key, runs on your machine': '不用 Key，跑在你自己机器上',
 
+  /* ------------------------------------------ provider dialects / 协议与能力 */
+  'what the endpoint speaks': '端点说的是什么协议',
+  'no URL, no key - the binding is enough': '不用填地址和 Key，有绑定就够了',
+  'requests go to': '请求路径：',
+  Needs: '需要',
+  'in wrangler.jsonc - uncomment it and redeploy.': '（在 wrangler.jsonc 里取消注释后重新部署）',
+  'What can this model handle?': '这个模型能处理什么？',
+  'always on - a provider that cannot write is useless here': '默认开启——写不出文字的提供商在这儿没用',
+  'the model accepts screenshots or pictures': '模型能接收截图或图片',
+  'Get a key here:': 'Key 在这里拿：',
+  'testing…': '测试中…',
+  'chat/completions compatible': 'chat/completions 兼容端点',
+  'Anthropic messages': 'Anthropic messages 端点',
+  'OpenAI responses': 'OpenAI responses 端点',
+  'Cloudflare Workers AI': 'Cloudflare Workers AI 绑定',
+  'messages endpoint': 'messages 协议',
   /* ---------------------------------------------- next steps / 下一步 */
   'What to do next': '接下来做什么',
   'three clicks from a live concierge': '三步就能让她上线',

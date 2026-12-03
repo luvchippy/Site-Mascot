@@ -1,80 +1,168 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
-import type { Provider } from './types';
-import { Btn, Card, Field, Select, Slider, Text } from './ui';
+import type { Provider, ProviderCap, ProviderKind } from './types';
+import { Btn, Card, Check, Field, Select, Slider, Text } from './ui';
 import { useI18n } from './i18n';
 
 /**
- * Well-known OpenAI-compatible endpoints.
+ * Well-known endpoints, one click away.
  *
- * 常见 OpenAI 兼容端点。
+ * 常见端点，一键预填。
  *
- * A first-time user should not have to know a base URL and an exact model id
- * before their mascot can say a word. One click on a preset fills both in; the
- * key still has to come from that provider's own console, and each preset links
- * straight there.
+ * A first-time user should not have to know a base URL, a model id and a wire
+ * format before their mascot can say a word. A preset fills all three in; the
+ * key still has to come from that platform's own console, and the form links
+ * straight to it.
  *
- * 第一次用的人不该在自家客服娘开口之前先背下 base URL 和模型 id。点一下就填好，
- * Key 仍然要去那家平台自己拿，每个预设都直接链到对应的 Key 页面。
+ * 第一次用的人不该在自家客服娘开口之前先背下 base URL、模型 id 和协议。
+ * 预设把这三样都填好；Key 仍然要去那家平台自己拿，表单里直接给链接。
  */
-const PRESETS: { label: string; name: string; baseUrl: string; model: string; keyUrl: string; note: string }[] = [
+interface Preset {
+  label: string;
+  name: string;
+  kind: ProviderKind;
+  baseUrl: string;
+  model: string;
+  caps: ProviderCap[];
+  keyUrl: string;
+  note: string;
+}
+
+const PRESETS: Preset[] = [
   {
     label: 'Zhipu GLM-4-Flash',
     name: 'Zhipu GLM-4-Flash',
+    kind: 'openai',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
     model: 'glm-4-flash',
+    caps: ['text'],
     keyUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
     note: 'has a free tier',
   },
   {
     label: 'DeepSeek',
     name: 'DeepSeek',
+    kind: 'openai',
     baseUrl: 'https://api.deepseek.com/v1',
     model: 'deepseek-chat',
+    caps: ['text'],
     keyUrl: 'https://platform.deepseek.com/api_keys',
     note: 'cheap, strong Chinese',
   },
   {
     label: 'OpenAI',
     name: 'OpenAI',
+    kind: 'openai',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini',
+    caps: ['text'],
     keyUrl: 'https://platform.openai.com/api-keys',
     note: 'widest compatibility',
   },
   {
+    label: 'Anthropic Claude',
+    name: 'Anthropic Claude',
+    kind: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-3-5-haiku-latest',
+    caps: ['text', 'image'],
+    keyUrl: 'https://console.anthropic.com/settings/keys',
+    note: 'messages endpoint',
+  },
+  {
     label: 'Groq',
     name: 'Groq',
+    kind: 'openai',
     baseUrl: 'https://api.groq.com/openai/v1',
     model: 'llama-3.3-70b-versatile',
+    caps: ['text'],
     keyUrl: 'https://console.groq.com/keys',
     note: 'fast and free-tier',
   },
   {
     label: 'Ollama (local)',
     name: 'Ollama (local)',
+    kind: 'openai',
     baseUrl: 'http://localhost:11434/v1',
     model: 'qwen2.5:7b',
+    caps: ['text'],
     keyUrl: 'https://ollama.com/download',
     note: 'no key, runs on your machine',
   },
 ];
 
-const BLANK = {
+/**
+ * Wire format -> how to describe it, and what an example base URL looks like.
+ * Adding another dialect here plus a branch in src/providers.ts is the whole job.
+ *
+ * 协议 -> 展示文案与示例 base URL。新增一种协议只要在这里加一条、
+ * 再在 src/providers.ts 加一个分支。
+ */
+const KIND_META: Record<ProviderKind, { label: string; path: string; baseHint: string; modelHint: string }> = {
+  openai: {
+    label: 'chat/completions compatible',
+    path: '/chat/completions',
+    baseHint: 'https://api.deepseek.com/v1',
+    modelHint: 'glm-4-flash · deepseek-chat · llama-3.3-70b-versatile',
+  },
+  anthropic: {
+    label: 'Anthropic messages',
+    path: '/messages',
+    baseHint: 'https://api.anthropic.com/v1',
+    modelHint: 'claude-3-5-haiku-latest',
+  },
+  responses: {
+    label: 'OpenAI responses',
+    path: '/responses',
+    baseHint: 'https://api.openai.com/v1',
+    modelHint: 'gpt-4.1-mini',
+  },
+  'workers-ai': {
+    label: 'Cloudflare Workers AI',
+    path: 'binding',
+    baseHint: '',
+    modelHint: '@cf/qwen/qwen2.5-7b-instruct',
+  },
+};
+
+const CAPS: { key: ProviderCap; label: string; help: string }[] = [
+  { key: 'text', label: 'Text', help: 'always on - a provider that cannot write is useless here' },
+  { key: 'image', label: 'Image input', help: 'the model accepts screenshots or pictures' },
+];
+
+interface FormState {
+  name: string;
+  kind: ProviderKind;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  temperature: number;
+  maxTokens: number;
+  caps: ProviderCap[];
+  /** Key page of the chosen preset; '' for a custom endpoint. / 预设对应的 Key 页面。 */
+  keyUrl: string;
+}
+
+const BLANK: FormState = {
   name: '',
-  kind: 'openai' as 'openai' | 'workers-ai',
-  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+  kind: 'openai',
+  // A custom endpoint starts empty on purpose: prefilling one vendor's URL and
+  // model id made everyone else's endpoint look "wrong" even after editing.
+  // 自定义端点刻意留空：以前预填某家的 URL 和模型 ID，导致别人家的端点怎么看都不对。
+  baseUrl: '',
   apiKey: '',
-  model: 'glm-4-flash',
+  model: '',
   temperature: 0.3,
   maxTokens: 512,
+  caps: ['text'],
+  keyUrl: '',
 };
 
 export default function Providers(props: { notify: (m: string, err?: boolean) => void; onOpenMascots: () => void }) {
   const [list, setList] = useState<Provider[] | null>(null);
   const { t } = useI18n();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
-  const [form, setForm] = useState({ ...BLANK });
+  const [form, setForm] = useState<FormState>({ ...BLANK });
   const [busy, setBusy] = useState(false);
   // Per-provider test result line, keyed by provider id: "testing…", then either
   // "ok · <latency> · <sample>" or "failed · <reason>".
@@ -100,13 +188,15 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
     setEditing('new');
   }
 
-  function startPreset(preset: (typeof PRESETS)[number]) {
+  function startPreset(preset: Preset) {
     setForm({
       ...BLANK,
       name: preset.name,
-      kind: 'openai',
+      kind: preset.kind,
       baseUrl: preset.baseUrl,
       model: preset.model,
+      caps: preset.caps,
+      keyUrl: preset.keyUrl,
     });
     setEditing('new');
   }
@@ -120,18 +210,40 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       model: p.model,
       temperature: p.temperature,
       maxTokens: p.max_tokens,
+      caps: p.caps && p.caps.length ? p.caps : ['text'],
+      keyUrl: '',
     });
     setEditing(p.id);
+  }
+
+  function toggleCap(cap: ProviderCap) {
+    // "text" is not optional: everything in this app is text in, text out.
+    // 「text」不可取消：这个应用本身就是文本进、文本出。
+    if (cap === 'text') return;
+    setForm((f) => ({
+      ...f,
+      caps: f.caps.includes(cap) ? f.caps.filter((c) => c !== cap) : [...f.caps, cap],
+    }));
   }
 
   async function save() {
     if (!form.name.trim()) return;
     setBusy(true);
     try {
+      const payload = {
+        name: form.name,
+        kind: form.kind,
+        baseUrl: form.baseUrl,
+        apiKey: form.apiKey,
+        model: form.model,
+        temperature: form.temperature,
+        maxTokens: form.maxTokens,
+        caps: form.caps,
+      };
       if (editing === 'new') {
-        await api.createProvider(form);
+        await api.createProvider(payload);
       } else if (editing) {
-        await api.updateProvider(editing, form);
+        await api.updateProvider(editing, payload);
       }
       setEditing(null);
       await load();
@@ -144,15 +256,15 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
   }
 
   async function test(id: string) {
-    setTested((t) => ({ ...t, [id]: 'testing…' }));
+    setTested((prev) => ({ ...prev, [id]: t('testing…') }));
     try {
       const res = await api.testProvider(id);
-      setTested((t) => ({
-        ...t,
+      setTested((prev) => ({
+        ...prev,
         [id]: res.ok ? `ok · ${res.ms}ms · ${String(res.sample || '').slice(0, 40)}` : `failed · ${res.error}`,
       }));
     } catch (err) {
-      setTested((t) => ({ ...t, [id]: err instanceof ApiError ? err.message : 'failed' }));
+      setTested((prev) => ({ ...prev, [id]: err instanceof ApiError ? err.message : 'failed' }));
     }
   }
 
@@ -168,42 +280,52 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
     }
   }
 
+  const meta = KIND_META[form.kind];
+  const isBinding = form.kind === 'workers-ai';
+
   const formCard = (
     <Card title={editing === 'new' ? t('New provider') : t('Edit provider')} hint={t('one key can serve many mascots')}>
       <div className="grid two">
         <Field label={t('Name')}>
           <Text value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="Zhipu GLM-4-Flash" />
         </Field>
-        <Field label={t('Kind')}>
+        <Field label={t('Kind')} help={isBinding ? t('no URL, no key - the binding is enough') : t('what the endpoint speaks')}>
           <Select
             value={form.kind}
-            onChange={(v) => setForm({ ...form, kind: v })}
-            options={[
-              { value: 'openai', label: t('OpenAI-compatible endpoint') },
-              { value: 'workers-ai', label: t('Cloudflare Workers AI binding') },
-            ]}
+            onChange={(v) => setForm({ ...form, kind: v as ProviderKind })}
+            options={(Object.keys(KIND_META) as ProviderKind[]).map((kind) => ({
+              value: kind,
+              label: KIND_META[kind].label,
+            }))}
           />
         </Field>
 
-        {form.kind === 'openai' ? (
+        {!isBinding ? (
           <>
-            <Field label={t('Base URL')} help={t('Zhipu: https://open.bigmodel.cn/api/paas/v4 · DeepSeek: https://api.deepseek.com/v1')}>
-              <Text value={form.baseUrl} onChange={(v) => setForm({ ...form, baseUrl: v })} />
+            <Field
+              label={t('Base URL')}
+              help={`${t('requests go to')} ${form.baseUrl.replace(/\/+$/, '') || meta.baseHint}${meta.path.startsWith('/') ? meta.path : ''}`}
+            >
+              <Text value={form.baseUrl} onChange={(v) => setForm({ ...form, baseUrl: v })} placeholder={meta.baseHint} />
             </Field>
-            <Field label={t('API key')} help={editing === 'new' ? t('Stored in your D1 database.') : t('Leave empty to keep the current key.')}>
+            <Field
+              label={t('API key')}
+              help={editing === 'new' ? t('Stored in your D1 database.') : t('Leave empty to keep the current key.')}
+            >
               <Text type="password" value={form.apiKey} onChange={(v) => setForm({ ...form, apiKey: v })} />
             </Field>
           </>
         ) : (
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <span className="pill warn">
-              Needs `"ai": {'{ "binding": "AI" }'}` in wrangler.jsonc - uncomment it and redeploy.
+              {t('Needs')} <code>"ai": {'{ "binding": "AI" }'}</code>{' '}
+              {t('in wrangler.jsonc - uncomment it and redeploy.')}
             </span>
           </div>
         )}
 
-        <Field label={t('Model id')} help={t('e.g. glm-4-flash, deepseek-chat, @cf/qwen/qwen2.5-7b-instruct')}>
-          <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
+        <Field label={t('Model id')} help={meta.modelHint}>
+          <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder={meta.modelHint} />
         </Field>
         <Field label={t('Temperature')}>
           <Slider value={form.temperature} min={0} max={1} step={0.05} onChange={(v) => setForm({ ...form, temperature: v })} />
@@ -211,6 +333,31 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
         <Field label={t('Max answer tokens')}>
           <Slider value={form.maxTokens} min={128} max={1200} step={32} onChange={(v) => setForm({ ...form, maxTokens: v })} />
         </Field>
+
+        <div className="field" style={{ gridColumn: '1 / -1' }}>
+          <label>{t('What can this model handle?')}</label>
+          <div className="caps">
+            {CAPS.map((cap) => (
+              <Check
+                key={cap.key}
+                checked={form.caps.includes(cap.key)}
+                onChange={() => toggleCap(cap.key)}
+                label={cap.label}
+                help={cap.help}
+              />
+            ))}
+          </div>
+        </div>
+
+        {form.keyUrl ? (
+          <div style={{ gridColumn: '1 / -1' }} className="help">
+            {t('Get a key here:')}{' '}
+            <a href={form.keyUrl} target="_blank" rel="noreferrer">
+              {form.keyUrl.replace(/^https?:\/\//, '')} ↗
+            </a>
+          </div>
+        ) : null}
+
         <div style={{ gridColumn: '1 / -1' }} className="row">
           <Btn kind="primary" onClick={save} disabled={busy || !form.name.trim()}>
             {busy ? t('Saving…') : t('Save provider')}
@@ -237,7 +384,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       <div className="grid split split-340">
         <div className="stack">
           {list === null ? (
-            <div className="empty">Loading…</div>
+            <div className="empty">{t('Loading…')}</div>
           ) : list.length === 0 ? (
             <div className="card empty">
               <div style={{ display: 'grid', gap: 8, maxWidth: '62ch', margin: '0 auto', textAlign: 'left' }}>
@@ -262,7 +409,8 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                     <div className="mascot-sub mono">{p.model}</div>
                   </div>
                   <div className="right row" style={{ gap: 6 }}>
-                    <span className="pill">{p.kind === 'workers-ai' ? 'Workers AI' : 'OpenAI-compatible'}</span>
+                    <span className="pill">{KIND_META[p.kind]?.label ?? p.kind}</span>
+                    {(p.caps ?? ['text']).includes('image') ? <span className="pill">🖼</span> : null}
                     {p.in_use ? <span className="pill ok">{p.in_use} mascot{p.in_use > 1 ? 's' : ''}</span> : null}
                   </div>
                 </div>
@@ -314,7 +462,13 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                 </p>
                 <div className="preset-list">
                   {PRESETS.map((preset) => (
-                    <button key={preset.label} type="button" className="preset" onClick={() => startPreset(preset)} title={preset.keyUrl}>
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="preset"
+                      onClick={() => startPreset(preset)}
+                      title={preset.keyUrl}
+                    >
                       <span className="preset-name">{preset.label}</span>
                       <span className="preset-note">{t(preset.note)}</span>
                       <span className="preset-go">→</span>

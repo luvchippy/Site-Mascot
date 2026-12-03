@@ -51,8 +51,23 @@ export interface SiteConfig {
     label: string;
   };
   model: {
-    provider: 'workers-ai' | 'openai' | 'demo';
-    baseUrl: string; // OpenAI compatible endpoint / OpenAI 兼容端点
+    /**
+     * Which wire format the endpoint speaks:
+     *  - openai    : POST {base}/chat/completions  (Zhipu, DeepSeek, Groq, Ollama…)
+     *  - anthropic : POST {base}/messages          (Claude and Claude-compatible)
+     *  - responses : POST {base}/responses         (OpenAI Responses API)
+     *  - workers-ai: the AI binding from wrangler.jsonc
+     *  - demo      : offline stand-in for SITEMASCOT_MOCK=1
+     *
+     * 端点说哪种协议：
+     *  - openai    ：POST {base}/chat/completions（智谱、DeepSeek、Groq、Ollama……）
+     *  - anthropic ：POST {base}/messages（Claude 及兼容实现）
+     *  - responses ：POST {base}/responses（OpenAI Responses API）
+     *  - workers-ai：wrangler.jsonc 里的 AI 绑定
+     *  - demo      ：SITEMASCOT_MOCK=1 时的离线替身
+     */
+    provider: 'workers-ai' | 'openai' | 'anthropic' | 'responses' | 'demo';
+    baseUrl: string; // endpoint root, without the trailing path / 端点根地址，不带具体路径
     apiKey: string; // stored server-side, never sent to browsers / 只存服务端，绝不下发浏览器
     model: string;
     temperature: number;

@@ -106,6 +106,8 @@ CREATE TABLE IF NOT EXISTS providers (
   model       TEXT NOT NULL DEFAULT '',
   temperature REAL NOT NULL DEFAULT 0.3,
   max_tokens  INTEGER NOT NULL DEFAULT 512,
+  -- CSV of declared capabilities: "text", "text,image" / 声明的能力，逗号分隔
+  caps        TEXT NOT NULL DEFAULT 'text',
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );

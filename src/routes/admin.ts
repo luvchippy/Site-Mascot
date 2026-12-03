@@ -168,18 +168,54 @@ api.delete('/sites/:id', async (c) => {
 
 /* ----------------------------------------- providers / 模型提供商 */
 
+/**
+ * One provider row as the console sees it: key masked, capabilities as an array.
+ * caps is stored as CSV because SQLite has no array type.
+ *
+ * 控制台看到的提供商结构：key 打码，能力转成数组。caps 以 CSV 存库，因为 SQLite 没有数组类型。
+ */
+function providerOut<T extends { api_key: string; caps?: string }>(p: T) {
+  return {
+    ...p,
+    api_key: p.api_key ? '••••••' : '',
+    caps: (p.caps || 'text').split(',').map((s) => s.trim()).filter(Boolean),
+  };
+}
+
 api.get('/providers', async (c) => {
   const rows = await listProviders(c.env);
   const withUsage = await Promise.all(
-    rows.map(async (p) => ({ ...p, api_key: p.api_key ? '••••••' : '', in_use: await providerUsage(c.env, p.id) })),
+    rows.map(async (p) => ({ ...providerOut(p), in_use: await providerUsage(c.env, p.id) })),
   );
   return c.json({ providers: withUsage });
 });
+
+/** Every wire format the worker can speak. / Worker 支持的协议列表。 */
+const KINDS = ['openai', 'anthropic', 'responses', 'workers-ai'] as const;
+type ProviderKind = (typeof KINDS)[number];
+
+function normalizeKind(value: unknown): ProviderKind | undefined {
+  return typeof value === 'string' && (KINDS as readonly string[]).includes(value) ? (value as ProviderKind) : undefined;
+}
+
+/**
+ * Capability declaration, stored as CSV. Always keeps "text" - a provider that
+ * cannot produce text is not usable here.
+ *
+ * 能力声明，存成 CSV。「text」永远保留——不会产出文本的提供商在这儿没用。
+ */
+function normalizeCaps(value: unknown): string {
+  const list = Array.isArray(value) ? value.map(String) : [];
+  const caps = new Set(['text']);
+  if (list.includes('image')) caps.add('image');
+  return [...caps].join(',');
+}
 
 api.post('/providers', async (c) => {
   const body = await readBody<{
     name?: string;
     kind?: string;
+    caps?: string[];
     baseUrl?: string;
     apiKey?: string;
     model?: string;
@@ -189,13 +225,13 @@ api.post('/providers', async (c) => {
 
   const name = (body.name || '').trim();
   if (!name) return c.json({ error: 'Give the provider a name.' }, 400);
-  const kind = body.kind === 'workers-ai' ? 'workers-ai' : 'openai';
+  const kind = normalizeKind(body.kind) ?? 'openai';
   const model = (body.model || '').trim();
-  if (kind === 'workers-ai' && !model) {
-    return c.json({ error: 'Workers AI needs a model id, e.g. @cf/qwen/qwen2.5-7b-instruct.' }, 400);
+  if (!model) {
+    return c.json({ error: 'A provider needs a model id - check the provider\'s docs for the exact name.' }, 400);
   }
-  if (kind === 'openai' && (!body.baseUrl || !model)) {
-    return c.json({ error: 'An OpenAI-compatible provider needs a base URL and a model id.' }, 400);
+  if (kind !== 'workers-ai' && !(body.baseUrl || '').trim()) {
+    return c.json({ error: 'An HTTP provider needs a base URL, e.g. https://api.deepseek.com/v1' }, 400);
   }
 
   const id = newId('p');
@@ -208,14 +244,17 @@ api.post('/providers', async (c) => {
     model,
     temperature: Math.min(Math.max(Number(body.temperature ?? 0.3), 0), 1.5),
     max_tokens: Math.min(Math.max(Number(body.maxTokens ?? 512), 64), 2048),
+    caps: normalizeCaps(body.caps),
   });
-  return c.json({ provider: { ...(await getProvider(c.env, id)), api_key: '••••••' } });
+  const created = await getProvider(c.env, id);
+  return c.json({ provider: created ? providerOut(created) : null });
 });
 
 api.patch('/providers/:id', async (c) => {
   const body = await readBody<{
     name?: string;
     kind?: string;
+    caps?: string[];
     baseUrl?: string;
     apiKey?: string;
     model?: string;
@@ -227,10 +266,11 @@ api.patch('/providers/:id', async (c) => {
   // apiKey 为空表示「保留库里那把」，因为前端从来拿不到明文 key。
   const patch: Parameters<typeof updateProvider>[2] = {
     name: body.name?.trim(),
-    kind: body.kind === 'workers-ai' ? 'workers-ai' : body.kind === 'openai' ? 'openai' : undefined,
+    kind: normalizeKind(body.kind),
     base_url: body.baseUrl?.trim(),
     model: body.model?.trim(),
   };
+  if (Array.isArray(body.caps)) patch.caps = normalizeCaps(body.caps);
   if (typeof body.apiKey === 'string' && body.apiKey.trim() && !body.apiKey.includes('•')) {
     patch.api_key = body.apiKey.trim();
   }
@@ -239,7 +279,7 @@ api.patch('/providers/:id', async (c) => {
 
   const updated = await updateProvider(c.env, c.req.param('id'), patch);
   if (!updated) return c.json({ error: 'not found' }, 404);
-  return c.json({ provider: { ...updated, api_key: updated.api_key ? '••••••' : '' } });
+  return c.json({ provider: providerOut(updated) });
 });
 
 api.delete('/providers/:id', async (c) => {
@@ -257,7 +297,12 @@ api.post('/providers/:id/test', async (c) => {
 
   const cfg = mergeConfig({});
   cfg.model = {
-    provider: provider.kind === 'workers-ai' ? 'workers-ai' : 'openai',
+    provider:
+      provider.kind === 'workers-ai'
+        ? 'workers-ai'
+        : provider.kind === 'anthropic' || provider.kind === 'responses'
+          ? provider.kind
+          : 'openai',
     baseUrl: provider.base_url,
     apiKey: provider.api_key,
     model: provider.model,

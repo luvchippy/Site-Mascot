@@ -767,6 +767,8 @@ input, textarea {
   .card-list > .span-all { grid-column: 1 / -1; }
 }
 
+.caps { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 4px; }
+
 .next-steps { display: grid; gap: 8px; }
 .next-step {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
