@@ -14,7 +14,7 @@ export default {
   "home.deployButton.alt": "Deploy to Cloudflare",
   "home.cta.code": "拿代码 →",
   "home.cta.guide": "部署指南",
-  "home.cta.demo": "线上介绍页",
+  "home.cta.demo": "控制台实拍",
   "home.cta.console": "线上控制台",
   "home.mock.role": "接待员 · 认识你的站点",
   "home.mock.q": "你们发货到加拿大吗？",
