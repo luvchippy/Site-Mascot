@@ -719,6 +719,20 @@ input, textarea {
   .kv { grid-template-columns: 64px 1fr; }
 }
 
+.next-steps { display: grid; gap: 8px; }
+.next-step {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  cursor: pointer; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 11px;
+  background: color-mix(in srgb, var(--ink) 2%, var(--card));
+}
+.next-step:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+.next-step-ic { font-size: 17px; line-height: 1; }
+.next-step-body { display: grid; gap: 1px; min-width: 0; }
+.next-step-body b { font-size: 13.5px; }
+.next-step-body span { color: var(--muted); font-size: 12.5px; }
+.next-step-go { margin-left: auto; color: var(--accent); font-weight: 700; }
+
 .preset-list { display: grid; gap: 8px; }
 .preset {
   display: flex; align-items: center; gap: 10px; width: 100%;

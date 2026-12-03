@@ -302,6 +302,7 @@ export default function App() {
         {route.name === 'mascots' ? (
           <Mascots
             onOpen={(id) => go({ name: 'site', id, tab: 'assistant' })}
+            onOpenTab={(id, tab) => go({ name: 'site', id, tab })}
             notify={notify}
             theme={theme}
             onToggleTheme={toggle}

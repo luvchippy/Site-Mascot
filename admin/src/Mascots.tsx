@@ -12,6 +12,8 @@ type Row = Omit<Site, 'config'> & {
 
 export default function Mascots(props: {
   onOpen: (id: string) => void;
+  /** Jump straight to one of a mascot's tabs. / 直接跳到某位站娘的某个标签页。 */
+  onOpenTab: (id: string, tab: string) => void;
   notify: (m: string, err?: boolean) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -196,6 +198,36 @@ export default function Mascots(props: {
               </article>
             ))
           )}
+
+          {/* With one or two mascots the left column ends well above the fold,
+            * which reads as "empty page". Fill it with the next real actions
+            * instead of decoration. / 只有一两位站娘时左栏很早就结束了，看上去
+            * 像「空页面」。用下一步真正要做的事把它填起来，而不是塞装饰。 */}
+          {rows && rows.length > 0 ? (
+            <Card title={t('What to do next')} hint={t('three clicks from a live concierge')}>
+              <div className="next-steps">
+                {[
+                  ['knowledge', '📚', t('Feed her knowledge'), t('Crawl a URL, paste text or write FAQ pairs.')],
+                  ['provider', '🧠', t('Pick her brain'), t('Assign an AI provider - one key can serve several mascots.')],
+                  ['embed', '🔌', t('Put her on your site'), t('Copy one line of HTML. That is the whole install.')],
+                ].map(([tab, icon, title, body]) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    className="next-step"
+                    onClick={() => props.onOpenTab(rows[0].id, tab)}
+                  >
+                    <span className="next-step-ic">{icon}</span>
+                    <span className="next-step-body">
+                      <b>{title}</b>
+                      <span>{body}</span>
+                    </span>
+                    <span className="next-step-go">→</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          ) : null}
         </div>
 
         <Card title={t('New mascot')} hint={t('name it, then teach it')}>

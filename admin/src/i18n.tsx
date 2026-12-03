@@ -150,6 +150,15 @@ const DICT: Record<string, string> = {
   'fast and free-tier': '快，有免费额度',
   'no key, runs on your machine': '不用 Key，跑在你自己机器上',
 
+  /* ---------------------------------------------- next steps / 下一步 */
+  'What to do next': '接下来做什么',
+  'three clicks from a live concierge': '三步就能让她上线',
+  'Feed her knowledge': '喂她知识',
+  'Crawl a URL, paste text or write FAQ pairs.': '抓一个网址、贴一段文本，或写几条常见问答。',
+  'Pick her brain': '给她挑个大脑',
+  'Assign an AI provider - one key can serve several mascots.': '分配一个 AI 提供商——一个 Key 可以服务好几位站娘。',
+  'Put her on your site': '把她放到你的网站上',
+  'Copy one line of HTML. That is the whole install.': '复制一行 HTML，安装就这么多。',
   /* ------------------------------------------------ setup / 部署自检页 */
   'Deployment check': '部署自检',
   'You are one password away from your mascot': '离你的客服娘上线，只差一个密码',
