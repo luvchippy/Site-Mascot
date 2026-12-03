@@ -218,7 +218,12 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 }
 .btn:hover { background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
 .btn:active { transform: translateY(1px); }
+/* Dark theme's accent is light, so white-on-accent is ~3:1; use the page ink
+ * color instead (AAA-ish) and keep white for the light theme.
+ * 深色主题的 accent 偏亮，白字对比度只有约 3:1；深色下改用页面墨色（接近 AAA），
+ * 浅色主题仍用白字。 */
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme='dark'] .btn.primary { color: #0b0e13; }
 .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.ghost:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
