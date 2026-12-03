@@ -66,6 +66,14 @@ export function buildSystem(cfg: SiteConfig, siteName: string, context: string, 
 export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
+  /**
+   * Optional image attached to this turn (visitor shows the mascot a picture).
+   * `data` is raw base64 without the `data:` prefix; `mime` says what it is.
+   *
+   * 这一轮附带的图片（访客给站娘看图）。`data` 是不带 `data:` 前缀的 base64，
+   * `mime` 说明类型。
+   */
+  image?: { mime: string; data: string };
 }
 
 export function normalizeTurns(input: unknown, maxChars: number): ChatTurn[] {

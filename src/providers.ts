@@ -41,6 +41,19 @@ export async function complete(
   const maxTokens = Math.min(Math.max(cfg.model.maxTokens || 512, 64), 2048);
   const temperature = Math.min(Math.max(cfg.model.temperature ?? 0.3, 0), 1.5);
 
+  // A visitor can attach one picture. Only a provider that declares the image
+  // capability may receive it: guessing is how you get a 400 from a text-only
+  // model halfway through a conversation.
+  // 访客可以带一张图。只有声明了 image 能力的提供商才会收到它——靠猜的下场
+  // 就是对话进行到一半被纯文本模型 400。
+  const attached = turns.find((turn) => turn.image)?.image;
+  if (attached && !(cfg.model.caps ?? ['text']).includes('image')) {
+    throw new ProviderError(
+      'This mascot cannot look at pictures: its model is not declared image-capable. Use a vision model in AI providers, or send text only.',
+      400,
+    );
+  }
+
   if (cfg.model.provider === 'demo' || env.SITEMASCOT_MOCK === '1') {
     const material = system.split('SOURCE MATERIAL')[1]?.replace(/"""/g, '') ?? '';
     const excerpt = material.replace(/\s+/g, ' ').trim().slice(0, 260);
@@ -53,6 +66,12 @@ export async function complete(
   }
 
   if (cfg.model.provider === 'workers-ai') {
+    if (attached) {
+      throw new ProviderError(
+        'The Workers AI binding is text-only in this app. Pick an HTTP vision model (OpenAI, Claude, Gemini-compatible) to accept pictures.',
+        400,
+      );
+    }
     if (!env.AI) throw new ProviderError('Workers AI binding is missing. Add `"ai": { "binding": "AI" }` to wrangler.jsonc or switch the model provider to OpenAI-compatible.', 500);
     try {
       const res = (await env.AI.run(model as never, {
@@ -89,7 +108,7 @@ export async function complete(
       },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'system', content: system }, ...turns],
+        messages: openAiMessages(system, turns),
         temperature,
         max_tokens: maxTokens,
         stream: false,
@@ -141,7 +160,7 @@ async function callAnthropic(
       body: JSON.stringify({
         model,
         system,
-        messages: turns.map((turn) => ({ role: turn.role, content: turn.content })),
+        messages: anthropicMessages(turns),
         temperature,
         max_tokens: maxTokens,
       }),
@@ -190,7 +209,7 @@ async function callResponses(
       body: JSON.stringify({
         model,
         instructions: system,
-        input: turns.map((turn) => ({ role: turn.role, content: turn.content })),
+        input: responsesInput(turns),
         temperature,
         max_output_tokens: maxTokens,
         stream: false,
@@ -218,4 +237,61 @@ async function callResponses(
   const trimmed = text.trim();
   if (!trimmed) throw new ProviderError('The model returned an empty answer.');
   return { text: trimmed, model };
+}
+
+/**
+ * Message shapes for the three HTTP dialects.
+ *
+ * 三种 HTTP 协议的报文形状。
+ *
+ * Text-only turns stay exactly as before (a plain string), so a provider that
+ * does not understand content arrays never sees one. Only a turn that actually
+ * carries a picture switches to the array form.
+ *
+ * 纯文本轮次保持原样（就是字符串），不认识 content 数组的服务商永远收不到数组；
+ * 只有真的带了图片的那一轮才切到数组形式。
+ */
+function openAiMessages(system: string, turns: ChatTurn[]) {
+  return [
+    { role: 'system', content: system },
+    ...turns.map((turn) =>
+      turn.image
+        ? {
+            role: turn.role,
+            content: [
+              { type: 'text', text: turn.content },
+              { type: 'image_url', image_url: { url: `data:${turn.image.mime};base64,${turn.image.data}` } },
+            ],
+          }
+        : { role: turn.role, content: turn.content },
+    ),
+  ];
+}
+
+function anthropicMessages(turns: ChatTurn[]) {
+  return turns.map((turn) =>
+    turn.image
+      ? {
+          role: turn.role,
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: turn.image.mime, data: turn.image.data } },
+            { type: 'text', text: turn.content },
+          ],
+        }
+      : { role: turn.role, content: turn.content },
+  );
+}
+
+function responsesInput(turns: ChatTurn[]) {
+  return turns.map((turn) =>
+    turn.image
+      ? {
+          role: turn.role,
+          content: [
+            { type: 'input_text', text: turn.content },
+            { type: 'input_image', image_url: `data:${turn.image.mime};base64,${turn.image.data}` },
+          ],
+        }
+      : { role: turn.role, content: turn.content },
+  );
 }

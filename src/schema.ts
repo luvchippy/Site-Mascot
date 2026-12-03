@@ -55,6 +55,7 @@ const PROBE_SQL = `SELECT
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'sites')     AS sites,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'providers') AS providers,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'messages')  AS messages,
+  (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'uploads')   AS uploads,
   (SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'provider_id')     AS provider_id,
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps`;
 
@@ -64,6 +65,7 @@ interface Probe {
   messages: number;
   provider_id: number;
   provider_caps: number;
+  uploads: number;
 }
 
 async function probe(env: Env): Promise<Probe | null> {
@@ -78,7 +80,13 @@ async function probe(env: Env): Promise<Probe | null> {
 
 function isReady(p: Probe | null): boolean {
   return (
-    !!p && p.sites > 0 && p.providers > 0 && p.messages > 0 && p.provider_id > 0 && p.provider_caps > 0
+    !!p &&
+    p.sites > 0 &&
+    p.providers > 0 &&
+    p.messages > 0 &&
+    p.uploads > 0 &&
+    p.provider_id > 0 &&
+    p.provider_caps > 0
   );
 }
 

@@ -85,6 +85,18 @@ npm run deploy
 `npm run deploy` is exactly `npm run build && wrangler deploy` - the `prebuild` hook runs
 `scripts/setup-cloudflare.mjs` first, so the database exists before Wrangler looks for it.
 
+### Visitors can show her a picture
+
+Assign a provider that declares the **Image input** capability (Claude, GPT-4o/4.1, any vision
+model) and the widget grows a camera button. A visitor attaches a screenshot, asks "why does this
+error appear?", and the mascot answers with the page content *and* the picture in view.
+
+Storage is deliberately boring: the image is base64 in **D1**, capped at ~450 KB after the widget
+downscales it, and it is **deleted when the conversation closes**, or swept 30 minutes later at the
+latest. No R2 bucket to enable, no KV namespace to create, nothing extra to bind - the whole point
+is that a one-click deploy stays a one-click deploy. If you outgrow that (big photos, long
+retention), R2 is the upgrade path: swap `src/db.ts`'s upload helpers for R2 calls.
+
 ### Or connect the repo in the Cloudflare dashboard (Workers Builds)
 
 If you would rather push to GitHub and let Cloudflare build, connect the repository in

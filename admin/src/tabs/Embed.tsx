@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
 import { Btn, Card, Field, Text } from '../ui';
+import { useI18n } from '../i18n';
 
 export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabProps) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The snippet has to point at the origin the console is served from, which is
@@ -19,7 +21,7 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
         setCopied(tag);
         window.setTimeout(() => setCopied(null), 1500);
       })
-      .catch(() => notify('Clipboard blocked by the browser', true));
+      .catch(() => notify(t('Clipboard blocked by the browser'), true));
   }
 
   const basic = `<script src="${file}" async></script>`;
@@ -47,32 +49,34 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
     try {
       await api.saveSite(site.id, { name: meta.name, origin: meta.origin });
       await reload();
-      notify('Saved');
+      notify(t('Saved'));
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Save failed', true);
+      notify(err instanceof ApiError ? err.message : t('Save failed'), true);
     } finally {
       setBusy(false);
     }
   }
 
   async function rotate() {
-    if (!confirm('Rotate the public key? The old embed code stops working immediately.')) return;
+    if (!confirm(t('Rotate the public key? The old embed code stops working immediately.'))) return;
     try {
       await api.saveSite(site.id, { rotate: true });
       await reload();
-      notify('Key rotated - update your embed code');
+      notify(t('Key rotated - update your embed code'));
     } catch {
-      notify('Could not rotate', true);
+      notify(t('Could not rotate'), true);
     }
   }
 
   async function removeSite() {
-    if (!confirm(`Delete “${meta.name}” with all documents and history?`)) return;
+    // The name is filled into the placeholder after the sentence is translated.
+    // 先把整句翻好，再把名字填进 {name}。
+    if (!confirm(t('Delete “{name}” with all documents and history?').replace('{name}', meta.name))) return;
     try {
       await api.deleteSite(site.id);
       onDeleted?.();
     } catch {
-      notify('Could not delete', true);
+      notify(t('Could not delete'), true);
     }
   }
 
@@ -112,7 +116,7 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
             <Btn size="sm" onClick={() => copy(custom, 'custom')}>
               {copied === 'custom' ? 'Copied' : 'Copy customized snippet'}
             </Btn>
-            <span className="help">window.siteMascot wins over what is saved here.</span>
+            <span className="help">{t('window.siteMascot wins over what is saved here.')}</span>
           </div>
         </div>
       </Card>

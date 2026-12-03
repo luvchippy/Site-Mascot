@@ -41,6 +41,10 @@ export async function resolveModel(env: Env, site: SiteRow, cfg: SiteConfig): Pr
         model: p.model,
         temperature: p.temperature,
         maxTokens: p.max_tokens,
+        // Capabilities travel with the resolved model so providers.ts can refuse
+        // an image before the vendor does.
+        // 能力跟着解析出的模型走，providers.ts 就能在厂商之前先拒绝图片。
+        caps: (p.caps || 'text').split(',').map((s) => s.trim()),
       };
     }
   }

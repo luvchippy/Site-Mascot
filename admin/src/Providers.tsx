@@ -175,7 +175,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       const res = await api.providers();
       setList(res.providers);
     } catch {
-      props.notify('Could not load providers', true);
+      props.notify(t('Could not load providers'), true);
     }
   }
 
@@ -247,9 +247,9 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       }
       setEditing(null);
       await load();
-      props.notify('Provider saved');
+      props.notify(t('Provider saved'));
     } catch (err) {
-      props.notify(err instanceof ApiError ? err.message : 'Save failed', true);
+      props.notify(err instanceof ApiError ? err.message : t('Save failed'), true);
     } finally {
       setBusy(false);
     }
@@ -261,22 +261,22 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       const res = await api.testProvider(id);
       setTested((prev) => ({
         ...prev,
-        [id]: res.ok ? `ok · ${res.ms}ms · ${String(res.sample || '').slice(0, 40)}` : `failed · ${res.error}`,
+        [id]: res.ok ? `${t('ok')} · ${res.ms}ms · ${String(res.sample || '').slice(0, 40)}` : `${t('failed')} · ${res.error}`,
       }));
     } catch (err) {
-      setTested((prev) => ({ ...prev, [id]: err instanceof ApiError ? err.message : 'failed' }));
+      setTested((prev) => ({ ...prev, [id]: err instanceof ApiError ? err.message : t('failed') }));
     }
   }
 
   async function remove(p: Provider) {
-    const warn = p.in_use ? `\n\n${p.in_use} mascot(s) use it and will fall back to their inline model settings.` : '';
-    if (!confirm(`Delete provider “${p.name}”?${warn}`)) return;
+    const warn = p.in_use ? `\n\n${t('mascots use it and will fall back to their inline settings')}` : '';
+    if (!confirm(`${t('Delete provider?')} “${p.name}”${warn}`)) return;
     try {
       await api.deleteProvider(p.id);
       await load();
-      props.notify('Provider deleted');
+      props.notify(t('Provider deleted'));
     } catch {
-      props.notify('Could not delete', true);
+      props.notify(t('Could not delete'), true);
     }
   }
 
@@ -306,7 +306,12 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
               label={t('Base URL')}
               help={`${t('requests go to')} ${form.baseUrl.replace(/\/+$/, '') || meta.baseHint}${meta.path.startsWith('/') ? meta.path : ''}`}
             >
-              <Text value={form.baseUrl} onChange={(v) => setForm({ ...form, baseUrl: v })} placeholder={meta.baseHint} />
+              {/* No placeholder: a grey example inside the box looks like a
+                * prefilled value and users tried to edit it. The hint under the
+                * field already shows the exact request path.
+                * 不加 placeholder：框里的灰色示例会被当成已填好的值，反而让人去改它。
+                * 字段下方的提示已经把最终请求路径写清楚了。 */}
+              <Text value={form.baseUrl} onChange={(v) => setForm({ ...form, baseUrl: v })} placeholder="" />
             </Field>
             <Field
               label={t('API key')}
@@ -325,7 +330,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
         )}
 
         <Field label={t('Model id')} help={meta.modelHint}>
-          <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder={meta.modelHint} />
+          <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder="" />
         </Field>
         <Field label={t('Temperature')}>
           <Slider value={form.temperature} min={0} max={1} step={0.05} onChange={(v) => setForm({ ...form, temperature: v })} />

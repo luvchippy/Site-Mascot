@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
 import { publicConfig } from '../env';
-import { getSiteByKey } from '../db';
+import { getProvider, getSiteByKey } from '../db';
 import { configOf } from '../chat';
 
 const embed = new Hono<{ Bindings: Env }>();
@@ -27,9 +27,18 @@ embed.get('/e/:file', async (c) => {
 
   const asset = await c.env.ASSETS.fetch(new URL('/embed.js', c.req.url).toString());
   const source = await asset.text();
+
+  // The widget only offers the photo button when the assigned model declared
+  // image support. Capabilities are not secret, so they ride along with the
+  // public config. / 只有分配到的模型声明了图像能力，挂件才显示拍照按钮。能力不是
+  // 秘密，跟公开配置一起下发即可。
+  const provider = site.provider_id ? await getProvider(c.env, site.provider_id) : null;
+  const caps = (provider?.caps || 'text').split(',').map((s) => s.trim());
+
   const bootstrap = `window.__SITEMASCOT__=${JSON.stringify({
     key: site.public_key,
     siteId: site.id,
+    caps,
     config: publicConfig(configOf(site)),
   })};\n`;
 

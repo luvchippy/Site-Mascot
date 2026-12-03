@@ -1,7 +1,9 @@
 import type { TabProps } from '../SiteView';
 import { Card, Check, Color, Field, Select, Slider } from '../ui';
+import { useI18n } from '../i18n';
 
 export default function LookTab({ cfg, set }: TabProps) {
+  const { t } = useI18n();
   // Pure presentation settings: everything here is read by public/embed.js on the
   // visitor's page, so changes only show up after Save + a preview reload.
   // 纯外观设置：这些值最终由访客页面里的 public/embed.js 读取，
@@ -69,7 +71,7 @@ export default function LookTab({ cfg, set }: TabProps) {
             {/* A checkbox still gets a field label, so it lines up with the
                 sliders above instead of jumping to the left edge. */}
             {/* 复选框也套一层 field 标签，这样它和上面的滑块对齐，不会突然贴到左边缘。 */}
-            <label>Edge peek</label>
+            <label>{t('Edge peek')}</label>
             <Check
               checked={cfg.launcher.peek}
               onChange={(v) => set('launcher', { peek: v })}

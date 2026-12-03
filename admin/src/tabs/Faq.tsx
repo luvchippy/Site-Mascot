@@ -27,9 +27,9 @@ export default function FaqTab({ site, bundle, reload, notify }: TabProps) {
     try {
       await api.saveFaqs(site.id, rows);
       await reload();
-      notify('FAQ saved');
+      notify(t('FAQ saved'));
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Could not save', true);
+      notify(err instanceof ApiError ? err.message : t('Save failed'), true);
     } finally {
       setSaving(false);
     }

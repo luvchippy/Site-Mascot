@@ -28,7 +28,7 @@ export default function Mascots(props: {
       const res = await api.sites();
       setRows(res.sites as Row[]);
     } catch {
-      props.notify('Could not load mascots', true);
+      props.notify(t('Could not load mascots'), true);
     }
   }
 
@@ -46,7 +46,7 @@ export default function Mascots(props: {
       await load();
       props.onOpen(res.site.id);
     } catch {
-      props.notify('Could not create the mascot', true);
+      props.notify(t('Could not create the mascot'), true);
     } finally {
       setBusy(false);
     }
@@ -59,7 +59,7 @@ export default function Mascots(props: {
         setCopied(id);
         window.setTimeout(() => setCopied(null), 1400);
       })
-      .catch(() => props.notify('Clipboard blocked by the browser', true));
+      .catch(() => props.notify(t('Clipboard blocked by the browser'), true));
   }
 
   // The loader is served by the Worker itself, so the snippet only needs the

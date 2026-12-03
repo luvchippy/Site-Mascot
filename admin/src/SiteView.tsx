@@ -31,7 +31,7 @@ const TABS: { key: string; label: string; render: (p: TabProps) => ReactNode }[]
   { key: 'faqs', label: 'FAQ', render: (p) => <FaqTab {...p} /> },
   { key: 'provider', label: 'Provider', render: (p) => <ProviderTab {...p} /> },
   { key: 'embed', label: 'Embed', render: (p) => <EmbedTab {...p} /> },
-  { key: 'api', label: 'API', render: (p) => <ApiTab {...p} /> },
+  { key: 'api', label: 'API & plugins', render: (p) => <ApiTab {...p} /> },
 ];
 
 export default function SiteView(props: {
@@ -64,7 +64,7 @@ export default function SiteView(props: {
       setOrigin(res.site.origin);
       setDirty(false);
     } catch (err) {
-      props.notify(err instanceof ApiError ? err.message : 'Could not load this site', true);
+      props.notify(err instanceof ApiError ? err.message : t('Could not load this site'), true);
     }
   }, [props.id]);
 
@@ -85,9 +85,9 @@ export default function SiteView(props: {
       setDirty(false);
       setPreviewNonce((n) => n + 1);
       await reload();
-      props.notify('Saved');
+      props.notify(t('Saved'));
     } catch (err) {
-      props.notify(err instanceof ApiError ? err.message : 'Save failed', true);
+      props.notify(err instanceof ApiError ? err.message : t('Save failed'), true);
     } finally {
       setSaving(false);
     }
@@ -99,7 +99,7 @@ export default function SiteView(props: {
     return `/preview?key=${encodeURIComponent(bundle.site.public_key)}&theme=${theme}&v=${previewNonce}`;
   }, [bundle, cfg?.brand.theme, previewNonce]);
 
-  if (!bundle || !cfg) return <div className="empty">Loading…</div>;
+  if (!bundle || !cfg) return <div className="empty">{t('Loading…')}</div>;
 
   const current = TABS.find((t) => t.key === props.tab) ?? TABS[0];
   const tabProps: TabProps = {

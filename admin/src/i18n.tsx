@@ -263,6 +263,8 @@ const DICT: Record<string, string> = {
   Brain: '大脑',
   Key: '公钥',
   'no provider assigned': '还没指定模型',
+  'needs a model': '还缺模型',
+  "Acme's mascot": 'Acme 的客服娘',
   'any origin (tighten before launch)': '任意来源（上线前请收紧）',
   live: '运行中',
   Configure: '进入配置',
@@ -300,6 +302,7 @@ const DICT: Record<string, string> = {
   Greeting: '欢迎语',
   'Shown when the panel is first opened.': '面板第一次打开时显示。',
   'Input placeholder': '输入框提示',
+  'Clerk': '小助手',
   Behaviour: '行为规则',
   'the rules the clerk follows': '她遵守的规则',
   Tone: '语气',
@@ -313,6 +316,8 @@ const DICT: Record<string, string> = {
   'Owner instructions': '站长附加指令',
   'Appended to the built-in rules. Say what to do, not what to be: e.g. “Never quote delivery times.”':
     '追加在内置规则之后。写"要做什么"，别写"要成为谁"，例如"绝不给出发货时间"。',
+  'Example:\n- We only ship within the EU.\n- If someone asks about refunds, ask for their order number first.\n- Never promise a delivery date.':
+    '示例：\n- 我们只发欧盟境内。\n- 有人问退款，先要订单号。\n- 绝不给出发货日期。',
   "When it can't find an answer": '查不到答案时',
   'Human hand-off': '转人工',
   'your inbox, one click away': '一键把人交给你',
@@ -320,6 +325,7 @@ const DICT: Record<string, string> = {
   'Or a link': '或链接',
   'Calendly, contact form, WhatsApp…': 'Calendly、联系表单、WhatsApp…',
   'Button label': '按钮文字',
+  'Email the owner': '给站长发邮件',
   'Line before the button': '按钮前的一句话',
   'Auto-open after': '自动打开',
   'Seconds. 0 disables automatic opening.': '秒。填 0 表示不自动打开。',
@@ -327,6 +333,31 @@ const DICT: Record<string, string> = {
   'cheap protection for a public endpoint': '公开接口的基本保护',
   'Questions per visitor per day': '每位访客每天提问上限',
   'Max characters per message': '单条消息字数上限',
+
+  /* ---------------------------------------------- ping me / 通知方式 */
+  'Ping me': '有事通知我',
+  'forward hand-offs to your phone or inbox - no extra service':
+    '把转人工的消息推到你手机或邮箱——不用再接别的服务',
+  'Enable notifications': '开启通知',
+  'Sends a message when the clerk hands off, or (optionally) when the model call fails.':
+    '她转人工时给你发条消息；模型调用失败时也可以发。',
+  'On hand-off': '转人工时',
+  'Visitor asked for a human, or nothing in the knowledge base matched.': '访客要求找真人，或知识库里什么都没匹配上。',
+  'On model errors': '模型报错时',
+  'Upstream provider returned an error.': '上游提供商返回了错误。',
+  'Telegram chat id': 'Telegram 会话 ID',
+  'From @BotFather. Leave empty to skip Telegram.': '从 @BotFather 那里拿。留空就不发 Telegram。',
+  'Send /start to your bot, then use @userinfobot to read your id.': '先给 bot 发 /start，再用 @userinfobot 查自己的 id。',
+  'Any endpoint. Gets a JSON POST with text (Slack-friendly) and content (Discord-friendly).':
+    '填任意端点。会收到一个 JSON POST：text 字段适合 Slack，content 字段适合 Discord。',
+  'Cooldown': '冷却时间',
+  'Minutes per conversation, so one chatty visitor is not a pager.':
+    '同一个会话多少分钟内只提醒一次，免得一位话痨访客把你变成 BP 机。',
+  'Email needs an HTTP sender - resend.com free tier is 3k/month.':
+    '发邮件得有个 HTTP 发信服务——resend.com 免费额度每月 3000 封。',
+  'From address': '发件人地址',
+  'Must be verified in Resend.': '必须先在 Resend 里验证过。',
+  'Send the email to': '收件邮箱',
 
   'Colour & theme': '配色与主题',
   'Accent colour': '主色',
@@ -368,6 +399,7 @@ const DICT: Record<string, string> = {
   'The clerk strips navigation and scripts, keeps the readable text.': '会去掉导航和脚本，只保留正文。',
   'Follow same-site links': '跟同站链接',
   'Paste text': '粘贴文本',
+  'Pasted text': '粘贴的文本',
   'FAQ, policies, price list - plain text or markdown': '常见问题、政策、价目表——纯文本或 markdown 都行',
   Title: '标题',
   Content: '内容',
@@ -375,8 +407,29 @@ const DICT: Record<string, string> = {
   'Approved answers': '已审核答案',
   'short, exact pairs beat long documents': '简短精准的问答胜过长篇文档',
   'Save FAQ': '保存问答',
+  '+ Add': '+ 添加',
+  'Yes - 3 to 5 business days, tracked.': '发的，3 到 5 个工作日，带单号。',
   'Do you ship to Canada?': '发货到加拿大吗？',
   'Yes - 5 to 7 business days, tracked.': '发的，5 到 7 个工作日，带单号。',
+
+  /* ------------------------------------------ knowledge / 知识库导入 */
+  'documents': '个文档',
+  'document': '个文档',
+  'characters': '字符',
+  'chars': '字符',
+  'pages': '个页面',
+  'Index up to': '最多索引',
+  'Indexed {n} chunks': '已索引 {n} 个分块',
+  'Indexed {n} page': '已索引 {n} 个页面',
+  'Indexed {n} pages': '已索引 {n} 个页面',
+  'skipped': '个已跳过',
+  'Crawling…': '抓取中…',
+  'Indexing…': '索引中…',
+  'Index this page': '索引这个页面',
+  'Index this text': '索引这段文本',
+  'Shipping & returns': '配送与退换',
+  'Shipping takes 3–5 business days within the EU.\nReturns accepted within 30 days, unused, with the original packaging.':
+    '欧盟境内 3–5 个工作日送到。30 天内可退，需未使用并保留原包装。',
 
   'Which brain answers': '用哪个大脑回答',
   'shared across mascots, assigned per mascot': '跨客服娘共享，按客服娘分配',
@@ -392,6 +445,17 @@ const DICT: Record<string, string> = {
   'Thinking…': '思考中…',
   Clear: '清空',
   'Ask something a visitor would ask. Uses whatever is saved for this mascot.': '问一句访客会问的话，用的是这位客服娘已保存的配置。',
+  'What can you help me with?': '你能帮我做什么？',
+  '(empty)': '（空回复）',
+  'Test failed': '测试失败',
+  '(binding)': '（绑定）',
+  'temp': '温度',
+  'max': '最大',
+  'tokens': 'tokens',
+  'No shared provider selected. This mascot falls back to its own model fields, which you can still edit in the config JSON.':
+    '没有指定共享提供商，这位客服娘会退回自己的内联模型字段（还能在配置 JSON 里改）。',
+  'Providers are managed on the': '提供商统一在',
+  'page.': '页面管理。',
 
   'Site settings': '站点设置',
   'Display name': '显示名称',
@@ -406,6 +470,10 @@ const DICT: Record<string, string> = {
   'same Worker, different look - no rebuild': '同一个 Worker，不同长相——不用重新构建',
   'Copy customized snippet': '复制定制版',
   'window.siteMascot wins over what is saved here.': 'window.siteMascot 的优先级高于这里保存的配置。',
+  'Rotate the public key? The old embed code stops working immediately.': '轮换公钥吗？旧嵌入代码会立刻失效。',
+  'Key rotated - update your embed code': '公钥已轮换——记得同步更新嵌入代码',
+  'Could not rotate': '轮换失败',
+  'Delete “{name}” with all documents and history?': '删掉「{name}」，连同它全部文档和聊天记录一起？',
   'Danger zone': '危险操作',
   'Rotate public key': '轮换公钥',
   'Delete this website': '删除这个站点',
@@ -430,6 +498,17 @@ const DICT: Record<string, string> = {
   'never used': '未使用过',
   'last used': '最近使用',
   'Provider test bench answers': '提供商测试台可用',
+  'Plugin key': '插件 Key',
+  '{n} questions': '{n} 次提问',
+  'Response:': '返回：',
+  '. Keys are rate-limited per visitor per day, same as the widget.': '。密钥同样按访客每日限流，和挂件一样。',
+  'The widget exposes a small runtime:': '挂件暴露了一小组运行时方法：',
+  'Events:': '事件：',
+  'fired on': '都触发在',
+  // A bare sentence period, so translated paragraphs that end after an inline
+  // <code> can still close with a full-width stop. / 单独的句末句号：段落最后是
+  // 内联 <code> 时，靠它把句号换成中文全角。
+  '.': '。',
 
   /* --------------------------------------- notices / 提示、报错与空态 */
   'Almost there - this Worker has no database yet': '就差最后一步——这个 Worker 还没接数据库',
@@ -447,10 +526,12 @@ const DICT: Record<string, string> = {
   'Signed in': '已登录',
   'Could not load mascots': '加载客服娘失败',
   'Could not load providers': '加载提供商失败',
+  'Could not load this site': '加载这个站点失败',
   'Could not create the mascot': '创建客服娘失败',
   'Could not create the site': '创建站点失败',
   'Clipboard blocked by the browser': '浏览器拦截了剪贴板',
   'Save failed': '保存失败',
+  'Saved': '已保存',
   'Could not delete': '删除失败',
   'Provider saved': '提供商已保存',
   'Provider deleted': '提供商已删除',

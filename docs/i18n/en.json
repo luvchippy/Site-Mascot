@@ -169,7 +169,7 @@
   "ov.data.r2.b": "<code>notify_log</code> - per-conversation cooldown for hand-off pings",
   "ov.data.r3.b": "<code>providers</code> (shared AI keys) and <code>sites.provider_id</code>",
   "ov.data.r4.b": "all of the above in one file, applied automatically by the deploy",
-  "ov.data.note": "Knowledge is chunked and ranked with BM25 inside the Worker - there is no vector database to set up. Re-running a migration is harmless.",
+  "ov.data.note": "Visitor pictures are not part of the knowledge base: they live in the uploads table for one conversation only (deleted on close, swept after 30 minutes). No R2 or KV binding is required - D1 is enough.",
   "ov.local.title": "Local development (no Cloudflare account needed)",
   "ov.local.p": "The repo ships a second config, <code>wrangler.dev.jsonc</code>, which points at a simulated local D1 and a mocked model. Use it to click around before you deploy anything.",
   "ov.local.c1": "# ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1",

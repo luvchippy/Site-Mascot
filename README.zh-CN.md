@@ -82,6 +82,16 @@ npm run deploy
 `npm run deploy` 等价于 `npm run build && wrangler deploy`——`prebuild` 钩子会先跑
 `scripts/setup-cloudflare.mjs`，所以在 Wrangler 去找数据库之前，它已经被创建好了。
 
+### 访客可以给她看图
+
+给站娘分配一个声明了 **图像** 能力的提供商（Claude、GPT-4o/4.1，或任意视觉模型），挂件里就会多出一个相机按钮。
+访客发一张截图问「这个报错是怎么回事？」，她会把**页面内容 + 这张图**一起看，再回答。
+
+存储上刻意选了最省事的路子：图片以 base64 存在 **D1** 里（挂件会先把图压到 ~450 KB 以内），
+**会话关闭就删除**，最迟 30 分钟后也会被扫掉。不用开通 R2、不用建 KV、不用多绑任何东西——
+一键部署就该是一键部署。哪天真的不够用（大图、长保留），再换 R2：把 `src/db.ts` 里那几个
+upload 辅助函数换成 R2 调用即可。
+
 ### 或者在 Cloudflare 控制台里连仓库（Workers Builds）
 
 如果你更想「推到 GitHub，让 Cloudflare 构建」，在 **Workers & Pages → Create → Connect to Git** 里连上仓库，然后填：

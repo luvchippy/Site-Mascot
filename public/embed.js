@@ -41,6 +41,9 @@
   var sound = overrides.sound === undefined ? panel.sound !== false : !!overrides.sound;
   var notify = overrides.notify === undefined ? panel.notify !== false : !!overrides.notify;
   var showSources = overrides.sources === undefined ? panel.sources !== false : !!overrides.sources;
+  // Only offer the photo button when the assigned model declared vision.
+  // 只有分配到的模型声明了视觉能力，才显示拍照按钮。
+  var canSeeImages = (boot.caps || []).indexOf('image') !== -1;
   var endpoint = (overrides.endpoint || '').replace(/\/+$/, '');
   var apiBase = endpoint || '';
 
@@ -135,7 +138,12 @@
     '.input::placeholder{color:var(--muted);opacity:.8}' +
     '.send{border:0;background:var(--accent);color:#fff;width:40px;height:40px;border-radius:12px;cursor:pointer;display:grid;place-items:center;flex:none;transition:transform .12s ease,opacity .2s ease}' +
     '.send:hover{transform:translateY(-1px)}.send:disabled{opacity:.45;cursor:default;transform:none}' +
-    '.note{font-size:10.5px;color:var(--muted);text-align:center;padding:0 12px 10px;background:var(--bg)}' +
+    '.pending{display:flex;align-items:center;gap:8px;padding:6px 12px 0;font-size:12px;color:var(--muted)}' +
+  '.pending[hidden]{display:none}' +
+  '.pending img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}' +
+  '.pending button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}' +
+  '.foot .shot{margin-right:2px}' +
+  '.note{font-size:10.5px;color:var(--muted);text-align:center;padding:0 12px 10px;background:var(--bg)}' +
     '.note b{font-weight:600;color:color-mix(in srgb,var(--ink) 75%,var(--muted))}' +
     '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}' +
     '@keyframes nc-pulse{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.12);opacity:.06}}' +
@@ -162,7 +170,10 @@
     '<button class="icon" data-act="close" aria-label="Close">✕</button>' +
     '</header>' +
     '<div class="body" role="log" aria-live="polite"></div>' +
+    '<div class="pending" hidden></div>' +
     '<div class="foot">' +
+    (canSeeImages ? '<button class="icon shot" data-act="pick" aria-label="Send a picture" title="Send a picture">' + iconCamera() + '</button>' +
+      '<input class="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' : '') +
     '<textarea class="input" rows="1" placeholder="' + esc(panel.placeholder || 'Type your question…') + '" aria-label="Your message"></textarea>' +
     '<button class="send" data-act="send" aria-label="Send">' + iconSend() + '</button>' +
     '</div>' +
@@ -183,6 +194,10 @@
   var dotEl = root.querySelector('.dot');
 
   var history = [];
+  /** { id, url } of the picture waiting to be sent with the next message. */
+  /** 等下一条消息一起发出去的那张图片：{ id, url }。 */
+  var pending = null;
+  var objectUrls = [];
   var busy = false;
   var unread = 0;
   var session = getSession();
@@ -195,6 +210,9 @@
   }
   function iconSend() {
     return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>';
+  }
+  function iconCamera() {
+    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
   }
   function getSession() {
     try {
@@ -235,9 +253,16 @@
     }
   }
 
-  function addRow(role, text) {
+  function addRow(role, text, imageUrl) {
     var row = el('div', 'row ' + (role === 'user' ? 'me' : 'bot'));
     var bubble = el('div', 'bubble', text);
+    if (imageUrl) {
+      var im = document.createElement('img');
+      im.src = imageUrl;
+      im.alt = '';
+      im.style.cssText = 'max-width:160px;border-radius:10px;display:block;margin-bottom:6px';
+      bubble.appendChild(im);
+    }
     row.appendChild(bubble);
     bodyEl.appendChild(row);
     bodyEl.scrollTop = bodyEl.scrollHeight;
@@ -280,6 +305,91 @@
     return row;
   }
 
+  function renderPending() {
+    var strip = root.querySelector('.pending');
+    if (!strip) return;
+    strip.innerHTML = '';
+    if (!pending) {
+      strip.hidden = true;
+      return;
+    }
+    strip.hidden = false;
+    var im = document.createElement('img');
+    im.src = pending.url;
+    im.alt = '';
+    strip.appendChild(im);
+    var label = document.createElement('span');
+    label.textContent = 'Picture ready to send';
+    strip.appendChild(label);
+    var drop = document.createElement('button');
+    drop.type = 'button';
+    drop.setAttribute('data-act', 'drop-image');
+    drop.setAttribute('aria-label', 'Remove picture');
+    drop.textContent = '✕';
+    strip.appendChild(drop);
+  }
+
+  /**
+   * Upload the picked file, keep only its id and a local blob URL. The bytes are
+   * deleted when the panel closes or the conversation is cleared, and swept from
+   * D1 after 30 minutes anyway.
+   *
+   * 上传选中的文件，本地只留 id 和 blob URL。图片在面板关闭或清空会话时删除，
+   * 就算没删，30 分钟后也会从 D1 扫掉。
+   */
+  function pickImage(file) {
+    if (!file) return;
+    if (file.size > 450 * 1024) {
+      addRow('assistant', 'That image is a bit large - please pick one under 450 KB.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var result = String(reader.result || '');
+      var comma = result.indexOf(',');
+      var base64 = comma >= 0 ? result.slice(comma + 1) : result;
+      fetch((apiBase || '') + '/v1/uploads', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ key: boot.key, session: session, mime: file.type, data: base64 }),
+      })
+        .then(function (r) {
+          return r.json().then(function (j) {
+            return { ok: r.ok, body: j };
+          });
+        })
+        .then(function (res) {
+          if (!res.ok) {
+            addRow('assistant', (res.body && (res.body.errorZh || res.body.error)) || 'Could not attach that picture.');
+            return;
+          }
+          if (pending && pending.url) URL.revokeObjectURL(pending.url);
+          pending = { id: res.body.id, url: URL.createObjectURL(file) };
+          renderPending();
+        })
+        .catch(function () {
+          addRow('assistant', 'Could not upload the picture. Please try again.');
+        });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function dropPending() {
+    if (pending && pending.url) URL.revokeObjectURL(pending.url);
+    pending = null;
+    renderPending();
+  }
+
+  /** Tell the Worker to forget this conversation's pictures. / 通知 Worker 忘掉本会话的图片。 */
+  function clearSessionImages() {
+    if (!pending) return;
+    fetch((apiBase || '') + '/v1/uploads/clear', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key: boot.key, session: session }),
+    }).catch(function () {});
+  }
+
   function setBusy(v) {
     busy = v;
     sendEl.disabled = v;
@@ -312,6 +422,13 @@
     opened = false;
     panelEl.classList.remove('open');
     launcherEl.setAttribute('aria-expanded', 'false');
+    // "When the conversation ends, delete the pictures." / 「会话结束就把图片删掉。」
+    clearSessionImages();
+    dropPending();
+    objectUrls.forEach(function (url) {
+      URL.revokeObjectURL(url);
+    });
+    objectUrls = [];
     emit('close');
   }
 
@@ -327,18 +444,28 @@
 
   function ask(text) {
     text = (text || '').trim();
-    if (!text || busy) return;
+    // A picture on its own is a valid message: "what is this?" is implied.
+    // 只发一张图也算一条消息：问什么默认就是「这是什么」。
+    if ((!text && !pending) || busy) return;
+    var sent = pending;
+    var say = text || 'What is in this picture?';
     inputEl.value = '';
     inputEl.style.height = 'auto';
-    history.push({ role: 'user', content: text });
-    addRow('user', text);
+    history.push({ role: 'user', content: say });
+    if (sent && sent.url) objectUrls.push(sent.url);
+    addRow('user', say, sent ? sent.url : '');
+    pending = null;
+    renderPending();
     var t = typing();
     setBusy(true);
-    emit('message', { role: 'user', content: text });
+    emit('message', { role: 'user', content: say, image: !!sent });
 
     var msgs = history.slice(-12).map(function (m) {
       return { role: m.role, content: m.content };
     });
+    // Only the newest turn carries the picture id; older turns stay text.
+    // 只有最新一轮带图片 id，更早的轮次保持纯文本。
+    if (sent) msgs[msgs.length - 1].imageId = sent.id;
 
     fetch((apiBase || '') + '/v1/chat', {
       method: 'POST',
@@ -388,7 +515,20 @@
     if (act === 'toggle') toggle();
     if (act === 'close') close();
     if (act === 'send') ask(inputEl.value);
+    if (act === 'pick') {
+      var fileEl = root.querySelector('.file');
+      if (fileEl) fileEl.click();
+    }
+    if (act === 'drop-image') dropPending();
   });
+
+  var fileInput = root.querySelector('.file');
+  if (fileInput) {
+    fileInput.addEventListener('change', function () {
+      pickImage(fileInput.files && fileInput.files[0]);
+      fileInput.value = '';
+    });
+  }
 
   inputEl.addEventListener('input', function () {
     inputEl.style.height = 'auto';

@@ -87,6 +87,18 @@ CREATE TABLE IF NOT EXISTS usage (
   PRIMARY KEY (site_id, day, ip)
 );
 
+CREATE TABLE IF NOT EXISTS uploads (
+  id         TEXT PRIMARY KEY,
+  site_id    TEXT NOT NULL,
+  session    TEXT NOT NULL DEFAULT '',
+  mime       TEXT NOT NULL DEFAULT 'image/jpeg',
+  bytes      INTEGER NOT NULL DEFAULT 0,
+  data       TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_uploads_site ON uploads(site_id, expires_at);
+
 CREATE TABLE IF NOT EXISTS notify_log (
   id         TEXT PRIMARY KEY,
   site_id    TEXT NOT NULL,

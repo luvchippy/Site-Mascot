@@ -25,12 +25,12 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
   async function create() {
     setBusy(true);
     try {
-      const res = await api.createKey(site.id, name.trim() || 'Plugin key');
+      const res = await api.createKey(site.id, name.trim() || t('Plugin key'));
       setFresh(res.key);
       setName('');
       await reload();
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Could not create a key', true);
+      notify(err instanceof ApiError ? err.message : t('Could not create a key'), true);
     } finally {
       setBusy(false);
     }
@@ -40,9 +40,9 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
     try {
       await api.deleteKey(site.id, id);
       await reload();
-      notify('Key revoked');
+      notify(t('Key revoked'));
     } catch {
-      notify('Could not revoke', true);
+      notify(t('Could not revoke'), true);
     }
   }
 
@@ -81,7 +81,7 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
             daily.map((d) => (
               <div key={d.day} style={{ flex: 1, textAlign: 'center' }}>
                 <div
-                  title={`${d.chats} questions`}
+                  title={t('{n} questions').replace('{n}', String(d.chats))}
                   style={{
                     height: Math.max(3, (d.chats / peak) * 58),
                     background: 'var(--accent)',
@@ -150,20 +150,26 @@ export default function ApiTab({ site, bundle, reload, notify }: TabProps) {
       <Card title="Call it from anywhere" hint="POST /v1/chat, OpenAI-shaped JSON in, plain JSON out">
         <pre className="code">{curl}</pre>
         <div className="help" style={{ marginTop: 8 }}>
-          Response: <code>{'{ "reply": "…", "sources": [...], "handoff": false }'}</code>. Keys are rate-limited per visitor per
-          day, same as the widget.
+          {t('Response:')} <code>{'{ "reply": "…", "sources": [...], "handoff": false }'}</code>
+          {t('. Keys are rate-limited per visitor per day, same as the widget.')}
         </div>
       </Card>
 
       <Card title="For plugin authors">
         <div className="grid" style={{ gap: 6 }}>
+          {/* Only the prose around the inline <code> tags is translated; the API names stay as they are. */}
+          {/* 只翻 <code> 里那些 API 名周围的说明文字，标识符原样保留。 */}
           <div className="help">
-            The widget exposes a small runtime: <code>SiteMascot.open()</code>, <code>SiteMascot.close()</code>,{' '}
-            <code>SiteMascot.ask(text)</code>, <code>SiteMascot.reset()</code>, <code>SiteMascot.config()</code>.
+            {t('The widget exposes a small runtime:')} <code>SiteMascot.open()</code>,{' '}
+            <code>SiteMascot.close()</code>, <code>SiteMascot.ask(text)</code>,{' '}
+            <code>SiteMascot.reset()</code>, <code>SiteMascot.config()</code>
+            {t('.')}
           </div>
           <div className="help">
-            Events: <code>Site-Mascot:open</code>, <code>Site-Mascot:close</code>, <code>Site-Mascot:message</code>,{' '}
-            <code>Site-Mascot:reply</code>, <code>Site-Mascot:error</code> on <code>window</code>.
+            {t('Events:')} <code>Site-Mascot:open</code>, <code>Site-Mascot:close</code>,{' '}
+            <code>Site-Mascot:message</code>, <code>Site-Mascot:reply</code>, <code>Site-Mascot:error</code>{' '}
+            {t('fired on')} <code>window</code>
+            {t('.')}
           </div>
         </div>
       </Card>

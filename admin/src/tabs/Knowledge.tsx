@@ -27,13 +27,19 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
     if (!body.trim()) return;
     setBusy('text');
     try {
-      const res = await api.addText(site.id, title.trim() || 'Pasted text', body);
+      const res = await api.addText(site.id, title.trim() || t('Pasted text'), body);
       setTitle('');
       setBody('');
       await reload();
-      notify(res.doc ? `Indexed ${res.doc.chunks} chunks` : 'Nothing to index');
+      // `{n}` is filled in after the lookup, so the sentence can be translated as a whole.
+      // 先查整句译文，再把 `{n}` 填进去，这样整句都能翻。
+      notify(
+        res.doc
+          ? t('Indexed {n} chunks').replace('{n}', String(res.doc.chunks))
+          : t('Nothing to index'),
+      );
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Indexing failed', true);
+      notify(err instanceof ApiError ? err.message : t('Indexing failed'), true);
     } finally {
       setBusy(null);
     }
@@ -41,7 +47,7 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
 
   async function addUrl() {
     if (!/^https?:\/\//i.test(url)) {
-      notify('Enter a full URL, including https://', true);
+      notify(t('Enter a full URL, including https://'), true);
       return;
     }
     setBusy('url');
@@ -49,10 +55,15 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
       const res = await api.addUrl(site.id, url.trim(), crawl, max);
       await reload();
       const failed = res.failed.length;
-      notify(`Indexed ${res.pages} page${res.pages === 1 ? '' : 's'}${failed ? `, ${failed} skipped` : ''}`);
+      // Pick the singular/plural key first, then fill the number in. / 先按单复数挑 key，再把数字填进去。
+      const indexed = t(res.pages === 1 ? 'Indexed {n} page' : 'Indexed {n} pages').replace(
+        '{n}',
+        String(res.pages),
+      );
+      notify(failed ? `${indexed} · ${failed} ${t('skipped')}` : indexed);
       if (!failed) setUrl('');
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : 'Crawl failed', true);
+      notify(err instanceof ApiError ? err.message : t('Crawl failed'), true);
     } finally {
       setBusy(null);
     }
@@ -62,9 +73,9 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
     try {
       await api.deleteDoc(site.id, docId);
       await reload();
-      notify('Document removed');
+      notify(t('Document removed'));
     } catch {
-      notify('Could not remove it', true);
+      notify(t('Could not remove it'), true);
     }
   }
 
@@ -72,7 +83,9 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
     <>
       <Card
         title="Sources"
-        hint={`${docs.length} document${docs.length === 1 ? '' : 's'} · ${total.toLocaleString()} characters`}
+        hint={`${docs.length} ${t(docs.length === 1 ? 'document' : 'documents')} · ${total.toLocaleString()} ${t(
+          'characters',
+        )}`}
       >
         {docs.length === 0 ? (
           <div className="empty">
@@ -88,7 +101,7 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
                   <div className="t">{d.title}</div>
                   <div className="m">
                     {d.source ? `${d.source} · ` : ''}
-                    {(d.chars || 0).toLocaleString()} chars
+                    {(d.chars || 0).toLocaleString()} {t('chars')}
                   </div>
                 </div>
                 <Btn size="sm" kind="danger" onClick={() => remove(d.id)}>
@@ -109,13 +122,19 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
             <Check checked={crawl} onChange={setCrawl} label="Follow same-site links" />
             {crawl ? (
               <div style={{ maxWidth: 260, flex: 1 }}>
-                <Slider value={max} min={1} max={20} suffix=" pages" onChange={setMax} />
+                <Slider value={max} min={1} max={20} suffix={' ' + t('pages')} onChange={setMax} />
               </div>
             ) : null}
           </div>
           <div>
             <Btn kind="primary" onClick={addUrl} disabled={busy === 'url'}>
-              {busy === 'url' ? 'Crawling…' : crawl ? `Index up to ${max} pages` : 'Index this page'}
+              {/* Interpolated labels are assembled here; Btn only auto-translates plain strings. */}
+              {/* 带插值的文案在这里拼好，Btn 只自动翻译纯字符串。 */}
+              {busy === 'url'
+                ? 'Crawling…'
+                : crawl
+                  ? `${t('Index up to')} ${max} ${t('pages')}`
+                  : 'Index this page'}
             </Btn>
           </div>
         </div>

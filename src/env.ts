@@ -72,6 +72,9 @@ export interface SiteConfig {
     model: string;
     temperature: number;
     maxTokens: number;
+    /** Declared capabilities of the resolved provider ("text", "image"). */
+    /** 解析出的提供商声明的能力（"text"、"image"）。 */
+    caps?: string[];
   };
   notify: {
     enabled: boolean; // master switch / 总开关

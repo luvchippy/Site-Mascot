@@ -296,3 +296,49 @@ export async function stats(env: Env, siteId: string, days = 7) {
     .first<{ n: number }>();
   return { daily: r.results ?? [], totalAnswers: total?.n ?? 0 };
 }
+
+/* ------------------------------------------ ephemeral uploads / 临时上传 */
+
+export interface UploadRow {
+  id: string;
+  site_id: string;
+  session: string;
+  mime: string;
+  bytes: number;
+  data: string;
+  created_at: number;
+  expires_at: number;
+}
+
+/**
+ * Drop this site's expired uploads. Cheap (indexed on site_id + expires_at) and
+ * called from the upload and chat paths, so a site with traffic never keeps a
+ * stale image around.
+ *
+ * 清掉本站过期的上传。走 (site_id, expires_at) 索引，很便宜；上传和对话两条路径都会调，
+ * 所以有流量的站不会留着陈旧图片。
+ */
+export async function purgeUploads(env: Env, siteId: string, now = Date.now()): Promise<void> {
+  await env.DB.prepare('DELETE FROM uploads WHERE site_id = ? AND expires_at < ?').bind(siteId, now).run();
+}
+
+export async function saveUpload(env: Env, row: UploadRow): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO uploads (id, site_id, session, mime, bytes, data, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(row.id, row.site_id, row.session, row.mime, row.bytes, row.data, row.created_at, row.expires_at)
+    .run();
+}
+
+/** An upload is only readable by the site (and session) that created it. / 上传只有创建它的站（和会话）能读。 */
+export async function getUpload(env: Env, siteId: string, id: string): Promise<UploadRow | null> {
+  return await env.DB.prepare('SELECT * FROM uploads WHERE id = ? AND site_id = ? AND expires_at > ?')
+    .bind(id, siteId, Date.now())
+    .first<UploadRow>();
+}
+
+/** "When the conversation ends, delete the pictures." / 「会话结束就把图片删掉。」 */
+export async function clearUploads(env: Env, siteId: string, session: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM uploads WHERE site_id = ? AND session = ?').bind(siteId, session).run();
+}

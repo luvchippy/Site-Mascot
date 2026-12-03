@@ -29,8 +29,16 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     data = { error: text.slice(0, 200) };
   }
   if (!res.ok) {
-    const body = data as { error?: string; message?: string; code?: string };
-    throw new ApiError(body.message || body.error || `Request failed (${res.status})`, res.status, body.error);
+    // The Worker sends `messageZh` / `errorZh` alongside the English text for the
+    // failures a person can actually act on (no database, image not allowed, …).
+    // Pick the one that matches the UI language instead of showing English in a
+    // Chinese console.
+    // Worker 对「人能处理的错误」会同时返回英文与 `messageZh`/`errorZh`。
+    // 这里按当前界面语言挑一条，避免中文控制台里冒出英文报错。
+    const body = data as { error?: string; message?: string; messageZh?: string; errorZh?: string; code?: string };
+    const zh = document.documentElement.lang.toLowerCase().startsWith('zh');
+    const text = (zh ? body.messageZh || body.errorZh : '') || body.message || body.error || `Request failed (${res.status})`;
+    throw new ApiError(text, res.status, body.error);
   }
   return data as T;
 }
