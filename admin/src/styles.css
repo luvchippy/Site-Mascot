@@ -609,7 +609,14 @@ input, textarea {
 /* Very wide screens: scale the sign-in page up so it does not read as a small
  * card floating in an empty room. / 超宽屏下把登录页整体放大，别像小卡片漂在空房间。 */
 @media (min-width: 1600px) {
-  .login-stage { width: min(1420px, 94vw); gap: clamp(48px, 5vw, 110px); }
+  .login-stage {
+    width: min(1420px, 94vw);
+    gap: clamp(48px, 5vw, 110px);
+    /* Keep the form column in step with the card width below, otherwise the
+     * card stays clamped at 420 and the extra room goes nowhere. */
+    /* 表单列一起放宽，否则卡片仍被卡在 420，多出来的宽度没处用。 */
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 480px);
+  }
   .login-story { max-width: 700px; }
   .login-story h1 { font-size: clamp(40px, 2.7vw, 56px); }
   .login-lede { font-size: 16.5px; max-width: 56ch; }
