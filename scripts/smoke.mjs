@@ -1,11 +1,20 @@
 /**
  * End-to-end smoke test against a running Worker (default http://127.0.0.1:8787).
  *
- *   npm run dev        # terminal 1 (uses wrangler.dev.jsonc, mocked model)
- *   npm run db:local   # once
- *   npm run smoke      # terminal 2
+ * 对运行中的 Worker 跑一遍端到端冒烟测试（默认 http://127.0.0.1:8787）。
  *
- * Everything here is ASCII on purpose: the file survives any editor.
+ *   npm run dev        # terminal 1 (uses wrangler.dev.jsonc, mocked model)
+ *   npm run dev        # 第一个终端（读 wrangler.dev.jsonc，模型走 mock）
+ *   npm run db:local   # once
+ *   npm run db:local   # 建库建表，跑一次即可
+ *   npm run smoke      # terminal 2
+ *   npm run smoke      # 第二个终端执行
+ *
+ * Test names and output stay ASCII on purpose, so the log reads the same in any
+ * terminal and any code page; only these comments are bilingual.
+ *
+ * 测试名和输出故意保持纯 ASCII：这样不管终端和代码页是什么，日志都不会乱码；
+ * 中英双语的只有注释。
  */
 import http from 'node:http';
 
@@ -41,6 +50,13 @@ async function main() {
   const health = await call('/v1/health');
   ok('health endpoint', health.status === 200 && health.data.name === 'Site-Mascot', health.data);
   ok('health reports the database binding', health.data.database === true, health.data.database);
+
+  const setup = await call('/api/setup');
+  ok(
+    'public setup self-check reports a ready console',
+    setup.status === 200 && setup.data.ready === true && setup.data.schema === true,
+    setup.data,
+  );
 
   const unauth = await call('/api/sites');
   ok('admin api is closed without a session', unauth.status === 401, unauth.data);
@@ -104,6 +120,26 @@ async function main() {
   const keyRes = await call(`/api/sites/${site.id}/keys`, { method: 'POST', body: JSON.stringify({ name: 'smoke' }) });
   ok('create api key', keyRes.status === 200 && String(keyRes.data.key).startsWith('sm_'), keyRes.data);
 
+  // Start the receiver on an ephemeral port first: it must be listening before
+  // the site is pointed at it, and a fixed port would collide with `wrangler dev`.
+  // 先在随机空闲端口起接收端：必须先监听再写进站点配置，固定端口还会和
+  // `wrangler dev` 抢端口。
+  const received = [];
+  const hook = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        received.push(JSON.parse(body));
+      } catch {
+        received.push({ raw: body });
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+  });
+  await new Promise((r) => hook.listen(0, '127.0.0.1', r));
+  const hookPort = hook.address().port;
   const patched = await call(`/api/sites/${site.id}`, {
     method: 'PATCH',
     body: JSON.stringify({
@@ -112,7 +148,7 @@ async function main() {
           enabled: true,
           onHandoff: true,
           onError: false,
-          webhook: 'http://127.0.0.1:8788/hook',
+          webhook: `http://127.0.0.1:${hookPort}/hook`,
           telegramToken: '',
           telegramChat: '',
           emailTo: '',
@@ -126,6 +162,7 @@ async function main() {
   ok('patch config is merged, not replaced', patched.status === 200 && !!patched.data.site?.config?.brand, patched.data.site?.config?.brand);
 
   // ---- providers
+  // ---- 共享的模型提供商：创建、列表脱敏、分配、连通性测试
   const prov = await call('/api/providers', {
     method: 'POST',
     body: JSON.stringify({
@@ -166,6 +203,7 @@ async function main() {
   );
 
   // ---- origin allow-list
+  // ---- Origin 白名单：外站要挡住，配置过的站要放行
   const blocked = await call('/v1/chat', {
     method: 'POST',
     headers: { origin: 'https://evil.test' },
@@ -181,21 +219,7 @@ async function main() {
   ok('origin allow-list accepts the configured site', allowed.status === 200 && !!allowed.data.reply, allowed.data);
 
   // ---- hand-off notifications against a local receiver
-  const received = [];
-  const hook = http.createServer((req, res) => {
-    let body = '';
-    req.on('data', (c) => (body += c));
-    req.on('end', () => {
-      try {
-        received.push(JSON.parse(body));
-      } catch {
-        received.push({ raw: body });
-      }
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end('{"ok":true}');
-    });
-  });
-  await new Promise((r) => hook.listen(8788, '127.0.0.1', r));
+  // ---- 转人工提醒：起一个本地小服务器当接收端，验证能收到、且冷却生效
 
   const firstPing = await call('/v1/chat', {
     method: 'POST',
@@ -230,6 +254,7 @@ async function main() {
   hook.close();
 
   // ---- api key path
+  // ---- 服务端 API key 通道（不带 widget key，只带 Bearer）
   const viaKey = await call('/v1/chat', {
     method: 'POST',
     headers: { authorization: `Bearer ${keyRes.data.key}` },

@@ -10,6 +10,10 @@ interface Row {
 }
 
 export default function FaqTab({ site, bundle, reload, notify }: TabProps) {
+  // Local copy of the FAQ list: edits stay here until "Save FAQ" replaces the
+  // whole set in one PUT, then reload() refreshes the bundle.
+  // 本地复制一份问答列表：编辑只改这份副本，点「保存问答」时整组 PUT 覆盖，
+  // 再由 reload() 拉回最新的 bundle。
   const [rows, setRows] = useState<Row[]>(bundle.faqs.map((f) => ({ q: f.q, a: f.a })));
   const { t } = useI18n();
   const [saving, setSaving] = useState(false);

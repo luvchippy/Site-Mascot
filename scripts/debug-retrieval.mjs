@@ -1,3 +1,9 @@
+// Manual retrieval probe: logs in, creates a throwaway site, indexes one small
+// page, then asks three questions and prints handoff / sources / reply prefix.
+// Run it while `npm run dev` is up; it expects ADMIN_PASSWORD=dev.
+//
+// 手动检索探针：登录 -> 建一个临时站点 -> 索引一小段文本 -> 连问三个问题，
+// 打印 handoff、sources 和回答开头。需要 `npm run dev` 已启动，且密码是 dev。
 const BASE = 'http://127.0.0.1:8787';
 let cookie = '';
 async function call(path, init = {}) {

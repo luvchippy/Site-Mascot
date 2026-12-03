@@ -6,6 +6,9 @@ import { Btn, Card, Field, Text } from '../ui';
 export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The snippet has to point at the origin the console is served from, which is
+  // the same Worker that will serve /e/<key>.js.
+  // 代码片段里必须写控制台所在的源，因为 /e/<key>.js 就是同一个 Worker 在提供。
   const origin = useMemo(() => location.origin, []);
   const file = `${origin}/e/${site.public_key}.js`;
 
@@ -21,6 +24,10 @@ export default function EmbedTab({ site, meta, reload, notify, onDeleted }: TabP
 
   const basic = `<script src="${file}" async></script>`;
 
+  // The `custom` block is a *code sample* shown to the operator: it is a string
+  // literal, so its `//` comments are sample content, not comments in this file.
+  // `custom` 是给运营者看的示例代码：它是字符串常量，
+  // 里面那些 `//` 是示例内容，不是本文件的注释。
   const custom = `<script>
   window.siteMascot = {
     side: 'left',        // 'left' | 'right'

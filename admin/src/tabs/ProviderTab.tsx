@@ -20,6 +20,9 @@ export default function ProviderTab({ site, reload, notify }: TabProps) {
   }, []);
 
   const current = list?.find((p) => p.id === selected) || null;
+  // Only the assignment itself is dirty here; the provider's own fields are
+  // edited on the "AI providers" page.
+  // 这里只管「分配关系」脏没脏；提供商自身的字段要去「AI 提供商」页改。
   const dirty = selected !== (site.provider_id || '');
 
   async function save() {

@@ -22,6 +22,11 @@ jobs:
       - name: Check the docs translations
         run: npm run i18n
 
+      - name: Verify the bundled schema is in sync with migrations/all.sql
+        run: |
+          node scripts/gen-schema.mjs
+          git diff --exit-code src/schema.generated.ts
+
       - name: Typecheck the Worker
         run: npm run typecheck
 

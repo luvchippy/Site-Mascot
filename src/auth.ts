@@ -37,7 +37,10 @@ async function hmac(data: string, secret: string): Promise<string> {
   return b64url(new Uint8Array(sig));
 }
 
-/** Constant-time-ish compare for short signatures. */
+/**
+ * Constant-time-ish compare for short signatures: always walks the full string.
+ * 近似常数时间的比较，用于校验短签名；无论是否匹配都会走完全程，不提前 return。
+ */
 function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -91,14 +94,20 @@ export function clearCookie(): string {
   return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
-/** True when the request carries a valid admin session cookie. */
+/**
+ * True when the request carries a valid admin session cookie.
+ * 请求携带了有效的管理员会话 Cookie 时返回 true。
+ */
 export async function isAdmin(c: Context<{ Bindings: Env }>): Promise<boolean> {
   const cookies = parseCookies(c.req.header('cookie'));
   const s = await readSession(c.env, cookies[COOKIE]);
   return !!s;
 }
 
-/** Constant-time credential check against the Worker environment. */
+/**
+ * Constant-time credential check against the Worker environment.
+ * 对照 Worker 环境变量做凭证校验，两次比较同样不走短路。
+ */
 export function checkCredentials(env: Env, user: string, password: string): boolean {
   const expectUser = env.ADMIN_USER || 'admin';
   const expectPass = env.ADMIN_PASSWORD || '';

@@ -2,7 +2,10 @@ const ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'", '#x27': "'",
 };
 
-/** Strip a page down to readable text. Good enough for docs, no parser dependency. */
+/**
+ * Strip a page down to readable text. Good enough for docs, no parser dependency.
+ * 把一个页面剥成可读正文。够抓文档用了，不引入 HTML parser 依赖。
+ */
 export function htmlToText(html: string): string {
   let s = html;
   s = s.replace(/<!--[\s\S]*?-->/g, ' ');
@@ -16,7 +19,10 @@ export function htmlToText(html: string): string {
   return s.trim();
 }
 
-/** Pull same-origin links out of a page, absolute and de-duplicated. */
+/**
+ * Pull same-origin links out of a page, absolute and de-duplicated.
+ * 抽出页面里的同源链接，转成绝对地址并去重，交给爬虫排队。
+ */
 export function extractLinks(html: string, base: string, max = 40): string[] {
   const out = new Set<string>();
   const baseUrl = new URL(base);
@@ -30,18 +36,22 @@ export function extractLinks(html: string, base: string, max = 40): string[] {
       u.hash = '';
       out.add(u.toString());
     } catch {
-      /* ignore malformed hrefs */
+      /* ignore malformed hrefs / 解析不了的 href 直接跳过 */
     }
   }
   return [...out].slice(0, max);
 }
 
 export function pageTitle(html: string, fallback: string): string {
+  // <title> is tiny but often the only human-written label on a page, so prefer it.
+  // <title> 很短，但常常是页面上唯一由人写好的标题，所以优先用它。
   const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
   return (t ? htmlToText(t) : fallback).slice(0, 120) || fallback;
 }
 
 export async function fetchPage(url: string, timeoutMs = 12000): Promise<{ html: string; finalUrl: string }> {
+  // AbortSignal + timer: a hanging origin must not pin a Worker request open.
+  // 用 AbortSignal 加定时器兜底：对方站点挂住时，别把 Worker 请求一起拖死。
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {

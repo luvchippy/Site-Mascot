@@ -18,6 +18,9 @@ const LANG: Record<SiteConfig['prompt']['language'], string> = {
 };
 
 export function buildSystem(cfg: SiteConfig, siteName: string, context: string, faqs: Faq[]): string {
+  // The prompt is assembled as an ordered rule list: identity, hard rules, owner
+  // extras, contact, FAQ, then the retrieved source material last.
+  // 系统提示词按固定顺序拼：身份、硬规则、站长补充指令、联系方式、FAQ，最后才是检索到的原文。
   const lines: string[] = [];
 
   lines.push(`You are the AI clerk on ${siteName || 'this website'}. You answer visitors so they do not have to read the whole site.`);
@@ -66,6 +69,9 @@ export interface ChatTurn {
 }
 
 export function normalizeTurns(input: unknown, maxChars: number): ChatTurn[] {
+  // Keep only the last 12 turns and cap each one, so a client cannot buy context
+  // (or cost) by replaying an endless history.
+  // 只保留最后 12 轮并给每条截断，客户端没法靠回放无限历史来刷上下文和费用。
   if (!Array.isArray(input)) return [];
   const out: ChatTurn[] = [];
   for (const raw of input.slice(-12)) {

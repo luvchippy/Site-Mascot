@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="db.meta.title">Deploy in the Cloudflare dashboard - Site-Mascot</title>
-<meta name="description" data-i18n-content="db.meta.desc" content="Click-through deployment of Site-Mascot in the Cloudflare dashboard: D1, the Worker, the binding, the admin secret, the first mascot." />
+<meta name="description" data-i18n-content="db.meta.desc" content="Click-through deployment of Site-Mascot in the Cloudflare dashboard: connect your fork, let the deploy provision D1, set the admin secret, pass the deployment check, first mascot." />
 <link rel="icon" href="../favicon.svg" />
 <link rel="stylesheet" href="docs.css" />
 <link rel="stylesheet" href="../i18n/lang.css" />
@@ -32,114 +32,129 @@
     </ul>
     <h4 data-i18n="side.onpage">On this page</h4>
     <ul>
-      <li><a href="#s1" data-i18n="db.toc1">1. Create the database</a></li>
-      <li><a href="#s2" data-i18n="db.toc2">2. Create the Worker</a></li>
-      <li><a href="#s3" data-i18n="db.toc3">3. Bind the database</a></li>
-      <li><a href="#s4" data-i18n="db.toc4">4. Apply the schema</a></li>
-      <li><a href="#s5" data-i18n="db.toc5">5. Add the secret</a></li>
-      <li><a href="#s6" data-i18n="db.toc6">6. First mascot</a></li>
+      <li><a href="#s1" data-i18n="db.toc1">1. Open the deploy page</a></li>
+      <li><a href="#s2" data-i18n="db.toc2">2. Connect your fork</a></li>
+      <li><a href="#s3" data-i18n="db.toc3">3. Build settings</a></li>
+      <li><a href="#s4" data-i18n="db.toc4">4. First deploy</a></li>
+      <li><a href="#s5" data-i18n="db.toc5">5. Pass the deployment check</a></li>
+      <li><a href="#s6" data-i18n="db.toc6">6. Sign in and build the mascot</a></li>
+      <li><a href="#s7" data-i18n="db.toc7">7. Updating later</a></li>
+      <li><a href="#s8" data-i18n="db.toc8">8. Manual D1 (advanced)</a></li>
+      <li><a href="#s9" data-i18n="db.toc9">9. Troubleshooting</a></li>
     </ul>
   </aside>
 
   <main>
     <h1 data-i18n="db.h1">Deploy in the Cloudflare dashboard</h1>
-    <p class="lede" data-i18n="db.lede">No terminal: create the database, connect the repo, add the secret, run the schema from the SQL
-    console. Written for someone who has never opened a Worker before.</p>
+    <p class="lede" data-i18n="db.lede">No terminal: connect your fork, let the build create the database, set one secret by clicking, and pass the deployment check. Written for someone who has never opened a Worker before.</p>
 
-    <div class="note warn" data-i18n-html="db.warn">
-      <strong>This page is maintained by the project owner and is being expanded with screenshots.</strong>
-      The structure, the checklist and the exact field names below are the parts that must not change. Sections marked
-      <em>(screenshots to add)</em> are waiting for images.
+    <p class="deployrow">
+      <a class="deploybtn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" data-i18n-alt="db.deployButton.alt" /></a>
+    </p>
+
+    <div class="note" data-i18n-html="db.warn">
+      <strong>The Deploy to Cloudflare button is the shortest dashboard path</strong> - it forks the repo, creates the D1
+      database and prompts for the password for you. The steps below are the same flow done by hand, for when you want
+      to see every switch. Cloudflare occasionally renames dashboard labels; the section names are the ones current at
+      the time of writing.
     </div>
 
-    <h2 id="s1" data-i18n="db.s1.title">1. Create the database</h2>
-    <p data-i18n-html="db.s1.p">Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <strong>Create</strong>.</p>
-    <ol>
-      <li data-i18n-html="db.s1.li1">Name: <code>site-mascot</code></li>
-      <li data-i18n="db.s1.li2">Region: pick the one closest to your visitors</li>
-      <li data-i18n-html="db.s1.li3">Create, then copy the <strong>Database ID</strong> (a UUID) from the overview page</li>
-    </ol>
-    <p><em data-i18n="db.s1.shots">(screenshots to add: D1 create dialog, database id location)</em></p>
+    <h2 id="s1" data-i18n="db.s1.title">1. Open the deploy page</h2>
+    <p data-i18n-html="db.s1.p">Either press the button above, or go to <strong>Workers &amp; Pages → Create</strong> → <strong>Import a repository</strong> and pick your fork of <code>Site-Mascot</code>. Authorize GitHub if asked.</p>
+    <p data-i18n="db.s1.p2">No fork yet? Fork first - deployments from a repository belong to an account, so the D1 database and the Worker end up in yours.</p>
 
-    <h2 id="s2" data-i18n="db.s2.title">2. Create the Worker from your fork</h2>
-    <p data-i18n-html="db.s2.p"><strong>Workers &amp; Pages</strong> → <strong>Create</strong> → <strong>Import a repository</strong> → pick your
-    fork of <code>Site-Mascot</code>.</p>
+    <h2 id="s2" data-i18n="db.s2.title">2. Connect your fork</h2>
+    <p data-i18n="db.s2.p">Pick the repository and the branch (<code>main</code>). The Worker name becomes <code>site-mascot</code>; keep it or rename it - the D1 database is named after <code>database_name</code> in <code>wrangler.jsonc</code>.</p>
     <ul>
-      <li data-i18n-html="db.s2.li1">Build command: <code>npm run build</code></li>
-      <li data-i18n-html="db.s2.li2">Deploy command: <code>npx wrangler deploy</code></li>
-      <li data-i18n="db.s2.li3">Root directory: leave empty</li>
+      <li data-i18n="db.s2.li1">Root directory: leave empty</li>
+      <li data-i18n="db.s2.li2">Build command: <code>npm run build</code></li>
+      <li data-i18n="db.s2.li3">Deploy command: <code>npm run deploy</code></li>
     </ul>
     <div class="note" data-i18n-html="db.s2.note">
-      The first build will fail with error <code>10181</code> or deploy a Worker with no database. That is expected:
-      the binding is commented out until you finish step 3.
+      <code>npm run deploy</code> runs the setup script, which creates and binds D1 when it can. If the build environment
+      has no <code>CLOUDFLARE_API_TOKEN</code>, the script steps aside and Wrangler 4.45+ provisions the database during
+      the deploy. Either way you do not create the database yourself.
     </div>
 
-    <h2 id="s3" data-i18n="db.s3.title">3. Bind the database</h2>
-    <p data-i18n="db.s3.p">Two options - pick one:</p>
+    <h2 id="s3" data-i18n="db.s3.title">3. Build settings</h2>
+    <p data-i18n="db.s3.p">Leave the defaults unless your repository is in a monorepo. The build produces the console into <code>public/app</code>; the Worker serves it as a static asset.</p>
     <table>
-      <thead><tr><th data-i18n="db.s3.th1">Where</th><th data-i18n="db.s3.th2">What to do</th></tr></thead>
+      <thead><tr><th data-i18n="db.s3.th1">Field</th><th data-i18n="db.s3.th2">Value</th></tr></thead>
       <tbody>
-        <tr>
-          <td data-i18n="db.s3.r1.a">In the repo</td>
-          <td data-i18n-html="db.s3.r1.b">Edit <code>wrangler.jsonc</code>, uncomment the <code>d1_databases</code> block, paste the id, commit, push.</td>
-        </tr>
-        <tr>
-          <td data-i18n="db.s3.r2.a">In the dashboard</td>
-          <td data-i18n-html="db.s3.r2.b">Worker → <strong>Settings</strong> → <strong>Bindings</strong> → <strong>Add</strong> → <strong>D1 database</strong> →
-            variable name <code>DB</code>, pick <code>site-mascot</code>, save. Then redeploy.</td>
-        </tr>
+        <tr><td data-i18n="db.s3.r1.a">Build command</td><td><code>npm run build</code></td></tr>
+        <tr><td data-i18n="db.s3.r2.a">Deploy command</td><td><code>npm run deploy</code></td></tr>
+        <tr><td data-i18n="db.s3.r3.a">Root directory</td><td data-i18n="db.s3.r3.b">empty</td></tr>
+        <tr><td data-i18n-html="db.s3.r4.a">Environment (optional)</td><td data-i18n-html="db.s3.r4.b"><code>CLOUDFLARE_API_TOKEN</code> + <code>CLOUDFLARE_ACCOUNT_ID</code> if you want the setup script to create and bind D1 explicitly</td></tr>
       </tbody>
     </table>
-    <p><em data-i18n="db.s3.shots">(screenshots to add: bindings screen, D1 binding dialog)</em></p>
 
-    <h2 id="s4" data-i18n="db.s4.title">4. Apply the schema</h2>
-    <p data-i18n-html="db.s4.p">Dashboard → <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <code>site-mascot</code> →
-    <strong>Console</strong>. Paste the contents of each file in order and run it:</p>
-    <ol>
-      <li><code>migrations/0001_init.sql</code></li>
-      <li><code>migrations/0002_notify.sql</code></li>
-      <li><code>migrations/0003_providers.sql</code></li>
-    </ol>
-    <p data-i18n="db.s4.p2">Expect "Query executed successfully" for each. Re-running is harmless.</p>
-    <p><em data-i18n="db.s4.shots">(screenshots to add: D1 console with a query, success notice)</em></p>
+    <h2 id="s4" data-i18n="db.s4.title">4. First deploy</h2>
+    <p data-i18n="db.s4.p">Save and deploy. The first build takes a couple of minutes. When it finishes, open the URL it prints - the root path redirects to the console at <code>/app/</code>.</p>
+    <div class="note" data-i18n-html="db.s4.note">
+      If the deploy ends with <code>D1 binding 'DB' … not found [10181]</code>, press <strong>Retry deployment</strong> once:
+      the setup step creates the database before the Worker needs it. A retry that succeeds on an empty database is
+      expected - tables are created on the first request.
+    </div>
 
-    <h2 id="s5" data-i18n="db.s5.title">5. Add the admin secret</h2>
-    <p data-i18n-html="db.s5.p">Worker → <strong>Settings</strong> → <strong>Variables and Secrets</strong>:</p>
+    <h2 id="s5" data-i18n="db.s5.title">5. Pass the deployment check</h2>
+    <p data-i18n="db.s5.p">Open <code>https://&lt;worker&gt;.&lt;subdomain&gt;.workers.dev/</code>. The console shows the deployment check page:</p>
+    <ul>
+      <li><strong>D1 database</strong> <span data-i18n="db.s5.li1">- bound automatically</span></li>
+      <li><strong>Database schema</strong> <span data-i18n="db.s5.li2">- created on the first request</span></li>
+      <li><strong>ADMIN_USER</strong> <span data-i18n="db.s5.li3">- already <code>admin</code></span></li>
+      <li><strong>ADMIN_PASSWORD</strong> <span data-i18n="db.s5.li4">- missing until you set it</span></li>
+    </ul>
+    <p data-i18n-html="db.s5.p2">Worker → <strong>Settings</strong> → <strong>Variables and Secrets</strong> → <strong>Add</strong>:</p>
     <table>
       <thead><tr><th data-i18n="db.s5.th1">Name</th><th data-i18n="db.s5.th2">Type</th><th data-i18n="db.s5.th3">Value</th></tr></thead>
       <tbody>
-        <tr><td><code>ADMIN_USER</code></td><td data-i18n="db.s5.r1.b">Text</td><td data-i18n-html="db.s5.r1.c"><code>admin</code> (or your name)</td></tr>
         <tr><td><code>ADMIN_PASSWORD</code></td><td data-i18n-html="db.s5.r2.b"><strong>Secret</strong></td><td data-i18n="db.s5.r2.c">a long random string</td></tr>
       </tbody>
     </table>
     <div class="note warn" data-i18n-html="db.s5.warn">
-      Choose <strong>Secret</strong> for the password, not Text. Text values are visible to anyone who can open the
-      settings page.
+      Choose <strong>Secret</strong> for the password, not Text - Text values are visible to anyone who can open the
+      settings page. <code>ADMIN_USER=admin</code> already ships in <code>wrangler.jsonc</code>; you do not need to add
+      it. Never put a password in the repository.
     </div>
-    <p><em data-i18n="db.s5.shots">(screenshots to add: variables table, the Secret type selector)</em></p>
+    <p data-i18n="db.s5.p3">Save. The check page re-runs every 5 seconds and forwards you to the login form on its own. Missing the page? Reload <code>/app/</code>.</p>
 
-    <h2 id="s6" data-i18n="db.s6.title">6. First mascot</h2>
+    <h2 id="s6" data-i18n="db.s6.title">6. Sign in and build the mascot</h2>
     <ol>
-      <li data-i18n-html="db.s6.li1">Open <code>https://&lt;worker-name&gt;.&lt;subdomain&gt;.workers.dev/app</code></li>
-      <li data-i18n-html="db.s6.li2">Sign in, then <strong>AI providers → New provider</strong> (Workers AI binding, or an OpenAI-compatible URL + key)</li>
-      <li data-i18n-html="db.s6.li3"><strong>Mascots → New mascot</strong>, set your site origin</li>
-      <li data-i18n-html="db.s6.li4"><strong>Provider</strong> → assign the provider · <strong>Knowledge</strong> → index your FAQ</li>
-      <li data-i18n-html="db.s6.li5"><strong>Embed</strong> → copy the one-line script into your site</li>
+      <li data-i18n-html="db.s6.li1">Sign in with <code>admin</code> and your password.</li>
+      <li data-i18n-html="db.s6.li2">Open <strong>AI providers → New provider</strong> (Workers AI binding, or an OpenAI-compatible URL + key). Keys live in D1, not in Worker variables. Press <strong>Test</strong>.</li>
+      <li data-i18n-html="db.s6.li3"><strong>Mascots → New mascot</strong>, set your site origin, assign the provider.</li>
+      <li data-i18n-html="db.s6.li4"><strong>Knowledge</strong> → index your FAQ or paste text; answers come back with sources.</li>
+      <li data-i18n-html="db.s6.li5"><strong>Embed</strong> → copy the one-line script into your site.</li>
     </ol>
 
-    <div class="todo">
-      <strong data-i18n="db.todo.title">Owner's checklist for finishing this page</strong>
-      <ul>
-        <li data-i18n="db.todo.li1">Add screenshots for each step (dark and light, if you have both).</li>
-        <li data-i18n="db.todo.li2">Note where the database id appears, and where the bindings live, for the current dashboard layout.</li>
-        <li data-i18n="db.todo.li3">Add a section on connecting a custom domain (Settings → Domains &amp; Routes).</li>
-        <li data-i18n="db.todo.li4">Add a "what a failed first build looks like" screenshot - it is the most common support question.</li>
-      </ul>
-    </div>
+    <h2 id="s7" data-i18n="db.s7.title">7. Updating later</h2>
+    <p data-i18n="db.s7.p">Push to the branch you connected. Workers Builds re-runs <code>npm run deploy</code>; the setup script re-applies <code>migrations/all.sql</code> (idempotent), so your data survives.</p>
+
+    <h2 id="s8" data-i18n="db.s8.title">8. Manual D1 (advanced)</h2>
+    <p data-i18n-html="db.s8.p">You only need this to control the database id yourself. <strong>Storage &amp; Databases</strong> → <strong>D1 SQL Database</strong> → <strong>Create</strong>, name it <code>site-mascot</code>, then copy the <strong>Database ID</strong>.</p>
+    <ol>
+      <li data-i18n-html="db.s8.li1">In the repo, paste the id into <code>wrangler.jsonc</code> → <code>d1_databases[0].database_id</code>.</li>
+      <li data-i18n="db.s8.li2">Or in the dashboard: Worker → Settings → Bindings → Add → D1 database, variable name <code>DB</code>, pick <code>site-mascot</code>, redeploy.</li>
+      <li data-i18n-html="db.s8.li3">No SQL step: the Worker creates the tables on the first request. If you prefer the CLI, <code>npm run db:remote</code> does it.</li>
+    </ol>
+    <p data-i18n="db.s8.p2">The dashboard SQL editor is no longer needed for setup - if it ever complains about "No SQL statements detected", ignore it; tables are created at runtime.</p>
+
+    <h2 id="s9" data-i18n="db.s9.title">9. Troubleshooting</h2>
+    <table>
+      <thead><tr><th data-i18n="db.s9.th1">Symptom</th><th data-i18n="db.s9.th2">Cause</th><th data-i18n="db.s9.th3">Fix</th></tr></thead>
+      <tbody>
+        <tr><td data-i18n="db.s9.r1.a">Build fails at deploy with error 10181</td><td data-i18n="db.s9.r1.b">the D1 binding had no id in that build</td><td data-i18n="db.s9.r1.c">retry the deployment; the setup step writes the id first. If it repeats, add the id manually (step 8)</td></tr>
+        <tr><td data-i18n="db.s9.r2.a">Console errors right after you re-created the database</td><td data-i18n="db.s9.r2.b">the old tables are gone</td><td data-i18n="db.s9.r2.c">reload - the Worker rebuilds the schema; the deployment check shows its status</td></tr>
+        <tr><td data-i18n="db.s9.r3.a">The check page never moves on</td><td data-i18n="db.s9.r3.b">the secret was saved on a different Worker or as Text</td><td data-i18n="db.s9.r3.c">check Worker → Settings → Variables and Secrets, choose Secret for ADMIN_PASSWORD</td></tr>
+        <tr><td data-i18n="db.s9.r4.a">Login rejected</td><td data-i18n="db.s9.r4.b">wrong username or password</td><td data-i18n="db.s9.r4.c">username is admin unless you changed ADMIN_USER; re-set the secret and reload</td></tr>
+        <tr><td data-i18n="db.s9.r5.a">"No AI binding" in the console</td><td data-i18n="db.s9.r5.b">no provider configured</td><td data-i18n="db.s9.r5.c">add an OpenAI-compatible provider in the console, or enable the ai binding and redeploy</td></tr>
+      </tbody>
+    </table>
 
     <div class="next">
       <a class="btn primary" href="cloudflare-cli.html" data-i18n="db.next.cli">CLI guide →</a>
-      <a class="btn" href="https://github.com/luvchippy/Site-Mascot">GitHub</a>
+      <a class="btn" href="https://github.com/luvchippy/Site-Mascot" data-i18n="db.next.gh">GitHub</a>
+      <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot" data-i18n="db.next.btn">One-click deploy ↗</a>
     </div>
   </main>
 </div>

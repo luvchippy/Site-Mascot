@@ -60,7 +60,7 @@ pre .y { color: #fbbf24; }
 .side a:hover { background: var(--accent-soft); text-decoration: none; }
 .side a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
-main { min-width: 0; }
+main { min-width: 0; overflow-wrap: anywhere; }
 main h1 { font-size: 30px; letter-spacing: -0.03em; margin: 0 0 8px; }
 main h2 { font-size: 20px; letter-spacing: -0.02em; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 main h3 { font-size: 15.5px; margin: 26px 0 8px; }
@@ -87,8 +87,18 @@ kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--line)
 
 .todo { border: 2px dashed var(--line); border-radius: var(--radius); padding: 22px; color: var(--muted); font-size: 14.5px; }
 
+.deployrow { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 4px; }
+.deploybtn { display: inline-flex; line-height: 0; border-radius: 8px; overflow: hidden; max-width: 100%; }
+.deploybtn img { height: 40px; width: auto; max-width: 100%; display: block; }
+.grid3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+main table { table-layout: auto; }
+th, td { overflow-wrap: anywhere; }
+td code { overflow-wrap: anywhere; }
+
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; gap: 20px; }
   .side { position: static; }
   .side ul { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  main h1 { font-size: 26px; }
+  .deploybtn img { height: 36px; }
 }

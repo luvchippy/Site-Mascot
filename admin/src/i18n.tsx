@@ -2,8 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Lang = 'en' | 'zh';
 
+/**
+ * English key -> Chinese value. When the UI language is `zh`, `t()` looks the key
+ * up here and falls back to the key itself (already English) when it misses.
+ * The values below are translations, not comments - do not "translate" them again.
+ *
+ * 英文 key -> 中文值。界面语言是 `zh` 时 `t()` 在这里查表，查不到就退回 key 本身（英文）。
+ * 下面的值就是译文，不是注释，别把它们再当注释翻一遍。
+ */
 const DICT: Record<string, string> = {
-  /* ---------------------------------------------------------------- shell */
+  /* ---------------------------------------------- shell / 外壳与导航 */
   Mascots: '客服娘',
   'AI providers': 'AI 提供商',
   Assistant: '助手设定',
@@ -17,12 +25,21 @@ const DICT: Record<string, string> = {
   'This mascot': '当前客服娘',
   'Deployment docs ↗': '部署文档 ↗',
   'Sign out': '退出登录',
+  'No AI binding': '未绑定 Workers AI',
+  'Workers AI off': 'Workers AI 未启用',
+  'Optional - any OpenAI-compatible provider works': '可选；任何 OpenAI 兼容的提供商都能用',
+  'Toggle light / dark': '切换浅色 / 深色',
+  mock: '模拟模式',
   'Loading console…': '正在加载控制台…',
+  'The Worker did not answer.': 'Worker 没有响应。',
+  'Check that the Worker is deployed and the domain is reachable, then retry.':
+    '确认 Worker 已部署、域名可访问，然后重试。',
+  Retry: '重试',
   Light: '浅色',
   Dark: '深色',
   Language: '语言',
 
-  /* ---------------------------------------------------------------- login */
+  /* ---------------------------------------------------- login / 登录页 */
   'Site-Mascot console': 'Site-Mascot 控制台',
   'Sign in with the credentials from your Worker secrets.': '用 Worker 密钥里设置的管理员凭证登录。',
   'Sign in': '登录',
@@ -31,7 +48,172 @@ const DICT: Record<string, string> = {
   Password: '密码',
   'Set with': '设置命令：',
 
-  /* -------------------------------------------------------------- mascots */
+  /* ------------------------------------------ login story / 登录页文案 */
+  'Your website, with a concierge who never sleeps': '给你的网站，配一位不睡觉的接待员',
+  'A mascot-shaped AI guide that answers from your own pages, speaks the visitor’s language, and hands the conversation to you when it matters.':
+    '一位客服娘造型的 AI 向导：只用你自己的页面回答，自动说访客的语言，该转人工时就把对话交给你。',
+  'Grounded in your content': '只用你的内容作答',
+  'Answers come from the pages and FAQs you add - with sources.': '答案来自你添加的页面和常见问答，并带出处。',
+  'Any language, automatically': '自动切换语言',
+  'Replies follow whatever language the visitor writes in.': '访客用什么语言写，她就用什么语言回。',
+  'Your model, your key': '你的模型，你的 Key',
+  'Workers AI, Zhipu, DeepSeek, OpenAI, Groq or a local Ollama endpoint.':
+    'Workers AI、智谱、DeepSeek、OpenAI、Groq，或本地 Ollama 端点都可以。',
+  'Where is the pricing page?': '价格页在哪里？',
+  'Right here - it is the second link in the footer →': '就在这——页脚第二个链接 →',
+  'Can I talk to a person?': '能和真人聊吗？',
+  'Of course - leaving a message for the owner now.': '当然——正在给站长留言。',
+  'What is Site-Mascot? ↗': 'Site-Mascot 是什么？↗',
+  'Could not sign in.': '登录失败。',
+  'Wrong username or password.': '用户名或密码不对。',
+  'Forgot it?': '忘了密码？',
+  'ADMIN_PASSWORD is a Worker secret - it is not stored in this app and cannot be recovered here. Set a new one in Cloudflare: Workers & Pages → this Worker → Settings → Variables and Secrets → ADMIN_PASSWORD → Edit.':
+    'ADMIN_PASSWORD 是 Worker Secret，不存于本应用、这里也找不回。去 Cloudflare 重设一个：Workers & Pages → 这个 Worker → Settings → Variables and Secrets → ADMIN_PASSWORD → Edit。',
+  'Open Cloudflare ↗': '打开 Cloudflare ↗',
+  'Variables & secrets guide ↗': '变量与密钥指南 ↗',
+  'Too many attempts. Wait a minute and try again.': '尝试次数过多，请等一分钟再试。',
+
+  /* ------------------------------------------ first run / 首次运行欢迎页 */
+  'Deployment succeeded': '部署成功',
+  'Your website now has a concierge who never sleeps': '你的网站，现在有一位不睡觉的接待员',
+  'A mascot that answers visitors from your own pages, in whatever language they write in, and hands the conversation to you when it matters. Still one Worker, still your own key.':
+    '一位只用你自己页面作答的客服娘：访客说什么语言她就回什么语言，该转人工时就把对话交给你。仍然只有一个 Worker，仍然用你自己的 Key。',
+  'Answers only from your content': '只用你的内容作答',
+  'Pages and FAQs you add, with sources on every reply.': '你添加的页面和问答，每条回答都带出处。',
+  'Speaks the visitor’s language': '会说访客的语言',
+  'No translation files, no per-language setup.': '不用翻译文件，也不用按语言分别配置。',
+  'Workers AI, DeepSeek, Zhipu, OpenAI, Groq or Ollama.': 'Workers AI、DeepSeek、智谱、OpenAI、Groq 或 Ollama 都行。',
+  'Deploy the Worker': '部署 Worker',
+  'One click, or one command. The D1 database is created and bound for you.':
+    '一键，或一条命令。D1 数据库会自动创建并绑定。',
+  'Set one password': '设一个密码',
+  'ADMIN_PASSWORD is the only secret you type. Everything else has a default.':
+    'ADMIN_PASSWORD 是你唯一要手填的密钥，其它都有默认值。',
+  'Teach her your site': '教她认识你的站',
+  'Paste an LLM key, add pages or FAQs, drop one script tag on your site.':
+    '填一个大模型 Key，加页面或问答，然后把一行脚本贴到你的网站上。',
+  'Start the 2-minute setup': '开始 2 分钟配置',
+  'Skip the intro': '跳过介绍',
+  'Only you can open the console. It is protected by a Worker secret you set next.':
+    '控制台只有你能进，下一步设的那个 Worker 密钥就是门锁。',
+
+  /* ---------------------------------------------- providers / 提供商 */
+  'Add a provider': '添加提供商',
+  'start here': '从这里开始',
+  'New provider': '新提供商',
+  'Edit provider': '编辑提供商',
+  'one key can serve many mascots': '一个 Key 可以服务多位客服娘',
+  Name: '名称',
+  Kind: '类型',
+  'OpenAI-compatible endpoint': 'OpenAI 兼容端点',
+  'Cloudflare Workers AI binding': 'Cloudflare Workers AI 绑定',
+  'Base URL': 'Base URL',
+  'API key': 'API Key',
+  'Stored in your D1 database.': '保存在你的 D1 数据库里。',
+  'Leave empty to keep the current key.': '留空则保留当前 Key。',
+  'Model id': '模型 ID',
+  'e.g. glm-4-flash, deepseek-chat, @cf/qwen/qwen2.5-7b-instruct': '例如 glm-4-flash、deepseek-chat、@cf/qwen/qwen2.5-7b-instruct',
+  Temperature: '温度',
+  'Max answer tokens': '回答最大 token 数',
+  'Saving…': '保存中…',
+  'Save provider': '保存提供商',
+  Cancel: '取消',
+  Test: '测试',
+  Edit: '编辑',
+  'Assign to a mascot': '分配给客服娘',
+  Delete: '删除',
+  'Pick a provider, paste the key it gives you, save. Two fields - the URL and model id are filled in.':
+    '挑一家提供商，把它给你的 Key 粘进去，保存。只要填两个字段——URL 和模型 ID 已经替你填好。',
+  'Other / custom endpoint': '其它 / 自定义端点',
+  'Workers AI: pick it and use a': 'Workers AI：选它并用',
+  'model id - the binding is free and needs no key. Enable it in wrangler.jsonc first.':
+    '模型 ID——绑定免费、不需要 Key，但要先在 wrangler.jsonc 里启用。',
+  'Where do I get a key?': 'Key 去哪拿？',
+  'Open the provider preset above - each one links to its key page in the form.':
+    '点上面的预设，表单里会给出对应平台的 Key 页面链接。',
+  'No AI key connected yet': '还没有接上模型',
+  'Your mascot needs one model to talk. Pick a provider on the right: the base URL and model are filled in for you, you only paste the key.':
+    '客服娘需要一个模型才能说话。在右侧选一家提供商：地址和模型已经帮你填好，你只需要粘 Key。',
+  'No card needed to start - Zhipu GLM-4-Flash and Groq both have free tiers.':
+    '开始不需要绑卡——智谱 GLM-4-Flash 和 Groq 都有免费额度。',
+  'has a free tier': '有免费额度',
+  'cheap, strong Chinese': '便宜、中文强',
+  'widest compatibility': '兼容性最广',
+  'fast and free-tier': '快，有免费额度',
+  'no key, runs on your machine': '不用 Key，跑在你自己机器上',
+
+  /* ------------------------------------------------ setup / 部署自检页 */
+  'Deployment check': '部署自检',
+  'You are one password away from your mascot': '离你的客服娘上线，只差一个密码',
+  'The Worker is live and the database is ready. Set one secret so only you can open the console - then sign in and teach your mascot.':
+    'Worker 已经跑起来了，数据库也准备好了。再设一个密钥，确保只有你能进控制台——然后登录，开始教她说话。',
+  Checklist: '检查清单',
+  'D1 database': 'D1 数据库',
+  'Connected and bound automatically': '已自动创建并绑定',
+  'Not bound - run npm run deploy': '未绑定——运行 npm run deploy',
+  Ready: '就绪',
+  Missing: '缺失',
+  'Database schema': '数据表结构',
+  'Tables created automatically on first request': '首次请求时已自动建表',
+  'Will be created on the next request': '下次请求会自动建表',
+  Pending: '待处理',
+  'Pinned to "admin" by wrangler - nothing to do': 'Wrangler 已自动固定为 "admin"，无需操作',
+  Automatic: '自动',
+  'Secret found - reloading the sign-in page': '已检测到密钥——正在切到登录页',
+  'The only thing you need to set': '唯一需要你手动设置的项',
+  'Set ADMIN_PASSWORD': '设置 ADMIN_PASSWORD',
+  'Pick a strong password. You will use it to sign in.': '设一个强密码，登录控制台时用。',
+  'Cloudflare dashboard': 'Cloudflare 控制台',
+  'no CLI': '不用命令行',
+  Open: '打开',
+  'Select this Worker → Settings → Variables and Secrets': '选中这个 Worker → Settings → Variables and Secrets',
+  Add: '添加',
+  Secret: 'Secret',
+  'paste your password': '填入你的密码',
+  Save: '保存',
+  'or, from a terminal': '或者，在终端里执行',
+  'Wrangler CLI': 'Wrangler 命令行',
+  'Then deploy once more if you have not already:': '如果还没部署过，再部署一次：',
+  'Optional: SESSION_SECRET adds extra entropy to login cookies. Leave it empty and ADMIN_PASSWORD is used as the signing key.':
+    '可选：SESSION_SECRET 能给登录 Cookie 增加额外熵。留空则用 ADMIN_PASSWORD 作为签名密钥。',
+  'Password detected': '已检测到密码',
+  'Opening the sign-in page...': '正在打开登录页…',
+  'Continue to sign in': '继续去登录',
+  'What happens after you sign in?': '登录之后做什么？',
+  'Create your first mascot (name + website).': '创建第一位客服娘（起名 + 填网站）。',
+  'Paste any LLM key in "AI providers" - Zhipu GLM, DeepSeek, OpenAI, Groq, Ollama all work.':
+    '在「AI 提供商」里贴任意大模型 Key——智谱 GLM、DeepSeek、OpenAI、Groq、Ollama 都行。',
+  'Drop pages or FAQs into Knowledge, then copy the one-line embed snippet.': '把页面或常见问答放进「知识库」，再复制一行嵌入代码。',
+  'No AI key yet?': '还没有大模型 Key？',
+  'Zhipu GLM-4-Flash is free with a key ↗': '智谱 GLM-4-Flash 有 Key 就免费 ↗',
+  'Checking…': '检查中…',
+  'I have set it - check again': '我已经设好了，再检查一次',
+  'Check automatically every 5s': '每 5 秒自动检查',
+  'Step-by-step deploy guide ↗': '分步部署指南 ↗',
+  'Why a secret? It is never written to the repository or D1. Cloudflare stores it encrypted and only your Worker can read it.':
+    '为什么要用 Secret？它不会写进仓库或 D1，Cloudflare 加密存储，只有你的 Worker 能读取。',
+  'Could not reach the Worker': '连不上 Worker',
+  Copy: '复制',
+
+  /* --------------------------------------------- first run / 首次上手 */
+  'Start here': '从这里开始',
+  'Give your website a voice': '给你的网站一副好嗓子',
+  "A mascot answers from your own pages, in the visitor's language, and hands the conversation to you when it should. No separate backend, no monthly bill.":
+    '客服娘只用你自己网站的内容回答，自动跟随访客语言；该转人工时就转给你。不需要另建后端，也没有月费。',
+  'Create her': '创建她',
+  'Name her and add your website origin on the right.': '在右边给她起名字，填上你的网站域名。',
+  'Give her a brain': '给她一个大脑',
+  'Paste an LLM key in AI providers - Zhipu, DeepSeek, OpenAI, Groq or Ollama.': '在「AI 提供商」里贴一个大模型 Key——智谱、DeepSeek、OpenAI、Groq、Ollama 都行。',
+  'Teach and embed': '喂知识、贴代码',
+  'Add pages or FAQs, then paste one script tag on your site.': '加入页面或常见问答，然后往网站贴一行 script 标签。',
+  'Read the 10-minute guide ↗': '看 10 分钟上手教程 ↗',
+  'Works on any static site: Astro, Hugo, Next, plain HTML.': '任何静态站都能用：Astro、Hugo、Next、纯 HTML。',
+  'Hi! Ask me anything about this site.': '嗨！关于这个站点，什么都可以问我。',
+  'I answer from the pages you gave me.': '我只用你给我的页面内容回答。',
+  'Do you ship to the EU?': '你们发货到欧盟吗？',
+  'Yes - here is the shipping page →': '发的——这是运费说明页 →',
+
+  /* ------------------------------------------ mascots / 客服娘列表页 */
   'One mascot per website. Each has its own knowledge, look and provider.':
     '一个网站一位客服娘。每位都有自己的知识库、外观和模型。',
   'No mascots yet. Create the first one on the right - ten seconds, no build step.':
@@ -55,23 +237,12 @@ const DICT: Record<string, string> = {
   Copied: '已复制',
   Preview: '预览',
 
-  /* ------------------------------------------------------------- providers */
+  /* --------------------------------------- providers / AI 提供商页 */
   'Where the words come from. Assign one per mascot - or share one key across several.':
     '回答从哪来。每位客服娘挑一个，也可以一个 key 服务好几位。',
   'No providers yet. Add one on the right - Workers AI needs no key at all, Zhipu’s glm-4-flash is free with a key.':
     '还没有提供商。在右边加一个——Workers AI 完全不需要 key，智谱的 glm-4-flash 有 key 就免费。',
-  'Add a provider': '添加提供商',
-  'New provider': '新建提供商',
-  'Edit provider': '编辑提供商',
-  'one key can serve many mascots': '一个 key 可以服务多位客服娘',
-  'Assign to a mascot': '去分配给客服娘',
-  'Save provider': '保存提供商',
   Saving: '保存中…',
-  'Saving…': '保存中…',
-  Cancel: '取消',
-  Test: '测试',
-  Edit: '编辑',
-  Delete: '删除',
   'mascot(s) use it and will fall back to their inline model settings.': '位客服娘正在用它，删除后会回落到各自的内联模型设置。',
   'Workers AI': 'Workers AI',
   'OpenAI-compatible': 'OpenAI 兼容',
@@ -80,16 +251,12 @@ const DICT: Record<string, string> = {
   'binding, no URL': '（绑定，无地址）',
   'Needs `"ai": { "binding": "AI" }` in wrangler.jsonc - uncomment it and redeploy.':
     '需要在 wrangler.jsonc 里取消 `"ai": { "binding": "AI" }` 的注释再重新部署。',
-  'start here': '从这里开始',
   'Workers AI binding': 'Cloudflare Workers AI 绑定',
-  'OpenAI-compatible endpoint': 'OpenAI 兼容端点',
   'one key can serve many mascots.': '一个 key 可以服务多位客服娘。',
-  'Leave empty to keep the current key.': '留空表示保持当前 key 不变。',
-  'Stored in your D1 database.': '保存在你自己的 D1 数据库里。',
   'Needs the ai binding in wrangler.jsonc - uncomment it and redeploy.':
     '需要在 wrangler.jsonc 里取消 ai 绑定的注释再部署。',
 
-  /* ------------------------------------------------------------------ tabs */
+  /* --------------------------------------------- tabs / 配置标签页 */
   'Identity': '身份',
   'what visitors see on the bubble': '访客在气泡上看到的样子',
   'Assistant name': '助手名字',
@@ -181,7 +348,6 @@ const DICT: Record<string, string> = {
   'Which brain answers': '用哪个大脑回答',
   'shared across mascots, assigned per mascot': '跨客服娘共享，按客服娘分配',
   '— none (use this mascot’s inline model block) —': '— 不指定（用这位客服娘自己的内联模型）—',
-  Kind: '类型',
   Model: '模型',
   'Manage providers': '管理提供商',
   'Assign provider': '指定模型',
@@ -229,15 +395,17 @@ const DICT: Record<string, string> = {
   'For plugin authors': '给插件作者',
   'Key name': '密钥名称',
   'never used': '未使用过',
+  'last used': '最近使用',
   'Provider test bench answers': '提供商测试台可用',
 
-  /* --------------------------------------------------------------- notices */
+  /* --------------------------------------- notices / 提示、报错与空态 */
   'Almost there - this Worker has no database yet': '就差最后一步——这个 Worker 还没接数据库',
   'Read the deployment guide': '查看部署文档',
   Reload: '重新加载',
   'unsaved': '未保存',
   saved: '已保存',
   'Save changes': '保存修改',
+  'Untitled site': '未命名站点',
   'Live preview': '实时预览',
   'Hover the edge of the frame - the clerk peeks out. Save to see config changes.':
     '把鼠标移到边框边缘，她会探出半个身子。保存后预览才会变。',
@@ -278,12 +446,17 @@ interface Ctx {
 const I18nContext = createContext<Ctx>({ lang: 'en', setLang: () => {}, t: (s) => s });
 
 function initialLang(): Lang {
+  // Saved choice wins; otherwise follow the browser's language, defaulting to English.
+  // 有存过的选择就用它；否则跟浏览器语言，非中文一律当英文。
   const saved = localStorage.getItem('sm-lang');
   if (saved === 'zh' || saved === 'en') return saved as Lang;
   return (navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
 export function I18nProvider(props: { children: ReactNode }) {
+  // `lang` also drives <html lang>, which keeps screen readers and the browser's
+  // own dictionaries in sync with what is on screen.
+  // `lang` 同时会写到 <html lang> 上，这样读屏软件和浏览器自带词典跟界面语言一致。
   const [lang, setLangState] = useState<Lang>(initialLang);
 
   useEffect(() => {

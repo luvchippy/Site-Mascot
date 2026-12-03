@@ -2,6 +2,10 @@ import type { TabProps } from '../SiteView';
 import { Area, Card, Check, Field, Select, Slider, Text } from '../ui';
 
 export default function AssistantTab({ cfg, set }: TabProps) {
+  // Every field writes straight into the draft config; nothing hits D1 until the
+  // top bar saves. `set(group, patch)` merges one group only.
+  // 这里每个控件都只改本地草稿配置，不点顶栏的保存就不会写进 D1；
+  // `set(group, patch)` 只合并指定的那一个分组。
   return (
     <>
       <Card title="Identity" hint="what visitors see on the bubble">
@@ -94,6 +98,8 @@ export default function AssistantTab({ cfg, set }: TabProps) {
               min={0}
               max={60}
               suffix="s"
+              // `autoOpen` and the delay are one switch: 0 seconds means "never".
+              // `autoOpen` 和延时其实是同一个开关：延时为 0 就等于不自动打开。
               onChange={(v) => set('panel', { autoOpenDelay: v, autoOpen: v > 0 })}
             />
           </Field>

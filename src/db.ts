@@ -24,7 +24,7 @@ export interface ProviderRow {
   updated_at: number;
 }
 
-/* ------------------------------------------------------------- providers */
+/* ------------------------------------------ providers / 模型提供商 */
 
 export async function listProviders(env: Env): Promise<ProviderRow[]> {
   const r = await env.DB.prepare('SELECT * FROM providers ORDER BY created_at ASC').all<ProviderRow>();
@@ -143,7 +143,7 @@ export async function deleteSite(env: Env, id: string) {
   ]);
 }
 
-/* ------------------------------------------------------------------ docs */
+/* ----------------------------------------------- docs / 知识库文档 */
 
 export async function listDocs(env: Env, siteId: string) {
   const r = await env.DB.prepare(
@@ -174,6 +174,7 @@ export async function insertChunks(
   if (!chunks.length) return;
   const stmt = env.DB.prepare('INSERT INTO chunks (id, site_id, doc_id, ord, body, n) VALUES (?, ?, ?, ?, ?, ?)');
   // D1 batch limit is generous; slice keeps individual batches small.
+  // D1 单次 batch 的上限其实很宽松，这里切片只是让每批小一点、失败重试更便宜。
   for (let i = 0; i < chunks.length; i += 50) {
     const slice = chunks.slice(i, i + 50);
     await env.DB.batch(slice.map((c) => stmt.bind(c.id, siteId, docId, c.ord, c.body, c.n)));
@@ -187,7 +188,7 @@ export async function deleteDoc(env: Env, siteId: string, docId: string) {
   ]);
 }
 
-/* ------------------------------------------------------------------- faq */
+/* --------------------------------------------- faq / 常见问答对 */
 
 export async function listFaqs(env: Env, siteId: string) {
   const r = await env.DB.prepare('SELECT id, q, a, ord FROM faqs WHERE site_id = ? ORDER BY ord ASC, rowid ASC')
@@ -205,7 +206,7 @@ export async function replaceFaqs(env: Env, siteId: string, items: { q: string; 
   if (rows.length) await env.DB.batch(rows);
 }
 
-/* -------------------------------------------------------------- messages */
+/* ------------------------------------------ messages / 访客会话消息 */
 
 export async function saveMessage(
   env: Env,
@@ -227,7 +228,7 @@ export async function recentMessages(env: Env, siteId: string, limit = 40) {
   return (r.results ?? []).reverse();
 }
 
-/* ------------------------------------------------------------------ keys */
+/* -------------------------------------------- keys / 服务端 API 密钥 */
 
 export async function listApiKeys(env: Env, siteId: string) {
   const r = await env.DB.prepare(
@@ -263,9 +264,11 @@ export async function touchApiKey(env: Env, id: string) {
   await env.DB.prepare('UPDATE api_keys SET last_used = ? WHERE id = ?').bind(Date.now(), id).run();
 }
 
-/* ----------------------------------------------------------------- usage */
+/* ------------------------------------------------ usage / 每日用量 */
 
 export async function bumpUsage(env: Env, siteId: string, day: string, ip: string): Promise<number> {
+  // Upsert then read back, so the caller gets the running total for this ip+day.
+  // 先 upsert 再读回，调用方拿到的就是当日该 ip 的累计提问数，可以直接比限额。
   await env.DB.prepare(
     'INSERT INTO usage (site_id, day, ip, chats) VALUES (?, ?, ?, 1) ON CONFLICT(site_id, day, ip) DO UPDATE SET chats = chats + 1',
   )

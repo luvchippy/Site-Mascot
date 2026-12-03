@@ -4,73 +4,91 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
 
-  // Observability: free, keeps `wrangler tail` and the dashboard logs readable.
+  // Keep variables/secrets that were added in the Cloudflare dashboard when a
+  // new version is deployed from git. / 从 Git 部署新版本时，保留在 Cloudflare
+  // 控制台添加的变量与密钥。
+  "keep_vars": true,
+
+  // Observability: free, keeps `wrangler tail` and dashboard logs readable.
+  // 可观测性：免费，`wrangler tail` 和仪表盘日志都能用。
   "observability": {
     "enabled": true
   },
 
-  // The landing page, the console (built into public/app) and embed.js are served
-  // from here as static assets. Nothing to configure.
+  // Landing page, console (built into public/app) and embed.js are served from
+  // here as static assets. / 介绍页、控制台（构建到 public/app）和 embed.js 都作为
+  // 静态资源从这里提供。
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
   },
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // DATABASE - you create it, you own it
-  // ───────────────────────────────────────────────────────────────────────────
-  // Site-Mascot needs a D1 database. This repository intentionally does not
-  // create one for you: nothing here touches your Cloudflare account.
+  // ═══════════════════════════════════════════════════════════════════════
+  // DATABASE / 数据库
+  // ═══════════════════════════════════════════════════════════════════════
+  // Site-Mascot needs one D1 database. You do NOT have to create it by hand:
   //
-  // Step 1. Create the database (CLI)
-  //     npx wrangler d1 create site-mascot
-  //   Dashboard alternative: Storage & Databases -> D1 SQL Database -> Create
-  //   Copy the `database_id` it prints.
+  //   • `npm run deploy` / the Deploy to Cloudflare button create it for you
+  //     (scripts/setup-cloudflare.mjs) and write the id back into this file.
+  //   • With no id present, Wrangler 4.45+ also auto-provisions it on deploy.
+  //   • If the database is empty, the Worker creates every table on the first
+  //     request (src/schema.ts), so no SQL step is ever required.
   //
-  // Step 2. Paste that id below. The block is live in this repo - replace the id
-  //   and the name with your own if you forked it.
+  // Site-Mascot 只需要一个 D1 数据库，而且不用你手动创建：
+  //
+  //   • `npm run deploy` / Deploy to Cloudflare 按钮会自动创建并绑定
+  //     （scripts/setup-cloudflare.mjs），把 database_id 写回本文件；
+  //   • 没有 id 时，Wrangler 4.45+ 也会在部署时自动创建；
+  //   • 数据库为空也没关系：Worker 首次请求会自动建表（src/schema.ts），
+  //     永远不需要手动执行 SQL。
+  //
+  // Manual path (optional) / 手动方式（可选）:
+  //   npx wrangler d1 create site-mascot
+  //   → paste the id below / 把 id 填到下面
+  //   npm run db:remote
+  //
+  // Guide / 完整指南: https://luvchippy.github.io/Site-Mascot/docs/
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "site_mascot",
-      "database_id": "3a109c6b-c041-41a9-b35d-f83b856e77da",
+      "database_name": "site-mascot",
+      // Filled in automatically by `npm run deploy` or the Deploy to Cloudflare
+      // button. Leave absent in the repo so the template is not tied to one
+      // account. / 由 `npm run deploy` 或 Deploy to Cloudflare 按钮自动写入；
+      // 仓库里刻意留空，避免模板绑死到某个账号。
       "migrations_dir": "migrations"
     }
   ],
-  //
-  // Step 3. Apply the schema (one command per file, in filename order)
-  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0001_init.sql
-  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0002_notify.sql
-  //     npx wrangler d1 execute site-mascot --remote --file=./migrations/0003_providers.sql
-  //   Or just: npm run db:remote
-  //
-  // Step 4. Redeploy. Until this block is uncommented the Worker still boots and
-  // serves the landing page, but /app explains what is missing instead of
-  // pretending to work.
-  //
-  // Full walkthrough: https://luvchippy.github.io/Site-Mascot/docs/
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // WORKERS AI - optional
-  // ───────────────────────────────────────────────────────────────────────────
-  // One of the two ways to answer questions. Free daily neuron allowance, no key
-  // needed. If you only plan to use an OpenAI-compatible provider (Zhipu,
-  // DeepSeek, Groq, Ollama, …) leave this commented out.
+  // ═══════════════════════════════════════════════════════════════════════
+  // OPTIONAL: WORKERS AI / 可选：Workers AI
+  // ═══════════════════════════════════════════════════════════════════════
+  // Free daily neuron allowance, no API key. Uncomment if you want the
+  // "Workers AI" provider; otherwise paste any OpenAI-compatible key in the
+  // console instead. / 每天有免费额度、无需 Key。想用 Workers AI 就取消注释；
+  // 否则登录后在控制台里填任意 OpenAI 兼容 Key 即可。
   //
-  // "ai": {
-  //   "binding": "AI"
-  // },
+  // "ai": { "binding": "AI" },
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // RUNTIME VARIABLES - set these yourself
-  // ───────────────────────────────────────────────────────────────────────────
-  // ADMIN_USER is a plain variable. ADMIN_PASSWORD must be a SECRET - never put
-  // a password in this file, it would be committed.
+  // ═══════════════════════════════════════════════════════════════════════
+  // RUNTIME VARIABLES / 运行时变量
+  // ═══════════════════════════════════════════════════════════════════════
+  // ADMIN_USER is a plain variable and ships as "admin".
+  // ADMIN_PASSWORD is a SECRET - never put it here. Set it once:
   //
   //     npx wrangler secret put ADMIN_PASSWORD
+  //   or Cloudflare Dashboard → Worker → Settings → Variables and Secrets.
   //
-  // Dashboard alternative: Workers -> your worker -> Settings -> Variables and
-  // Secrets -> Add -> type "Secret", name ADMIN_PASSWORD.
+  // After deploy, open the Worker URL: a setup screen tells you exactly what is
+  // still missing and auto-checks every 5 seconds.
+  //
+  // ADMIN_USER 是普通变量，默认就是 admin。
+  // ADMIN_PASSWORD 是 Secret，绝不能写进本文件。设置一次即可：
+  //
+  //     npx wrangler secret put ADMIN_PASSWORD
+  //   或在 Cloudflare 控制台 → Worker → Settings → Variables and Secrets。
+  //
+  // 部署后打开 Worker 域名：配置页会列出还缺什么，并每 5 秒自动检查。
   "vars": {
     "ADMIN_USER": "admin"
   }

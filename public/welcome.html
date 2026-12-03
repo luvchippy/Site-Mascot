@@ -4,10 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Site-Mascot - a mascot concierge for your website</title>
-<meta name="description" content="Site-Mascot puts a mascot-shaped AI concierge in the corner of your site. She answers only from pages you indexed, hands off to you on Telegram, and runs on one Cloudflare Worker." />
+<meta name="description" content="Give any website a mascot who explains, welcomes and answers - one LLM key, one Cloudflare Worker, no monthly bill. She answers only from pages you indexed, cites her sources and hands off to you on Telegram." />
 <link rel="icon" href="/favicon.svg" />
 <meta property="og:title" content="Site-Mascot - a mascot concierge for your website" />
-<meta property="og:description" content="One Cloudflare Worker. Your own knowledge base. No monthly bill." />
+<meta property="og:description" content="One Cloudflare Worker. Your own knowledge base. One LLM key. No monthly bill." />
 <style>
   :root{
     --ink:#f6f7fb; --dim:#9aa3b5; --line:#20242d; --bg:#0a0c11; --card:#11141b;
@@ -17,7 +17,7 @@
   *{box-sizing:border-box}
   html,body{margin:0}
   body{
-    background:var(--bg); color:var(--ink);
+    background:var(--bg); color:var(--ink); overflow-x:clip;
     font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
     -webkit-font-smoothing:antialiased;
     background-image:
@@ -25,27 +25,72 @@
       radial-gradient(700px 420px at 85% 8%, rgba(124,140,255,.14), transparent 60%);
   }
   a{color:inherit}
-  .wrap{max-width:1060px;margin:0 auto;padding:0 24px}
-  header{display:flex;align-items:center;gap:12px;padding:20px 0}
-  .mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#f472b6,#6366f1 55%,#22d3ee);display:grid;place-items:center;font-size:14px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  header{display:flex;align-items:center;gap:12px;padding:20px 0;flex-wrap:wrap}
+  .mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#f472b6,#6366f1 55%,#22d3ee);display:grid;place-items:center;font-size:14px;flex:none}
   .word{font-weight:650;letter-spacing:-.02em}
-  nav{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim)}
+  nav{margin-left:auto;display:flex;gap:20px;font-size:14px;color:var(--dim);flex-wrap:wrap;justify-content:flex-end}
   nav a{text-decoration:none}
   nav a:hover{color:#fff}
 
-  .hero{padding:56px 0 34px;max-width:760px}
+  .heroGrid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:52px;align-items:center;padding:52px 0 26px}
+  .heroCopy{min-width:0}
   .badge{display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--mint);border:1px solid #1d3b36;background:#0f1a19;border-radius:999px;padding:4px 11px;margin-bottom:20px}
-  h1{font-size:clamp(34px,6vw,58px);line-height:1.05;letter-spacing:-.035em;margin:0 0 18px;font-weight:680}
+  h1{font-size:clamp(30px,3.4vw,46px);line-height:1.08;letter-spacing:-.035em;margin:0 0 18px;font-weight:680}
   h1 em{font-style:normal;background:linear-gradient(100deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .lede{font-size:clamp(16px,2vw,19px);color:var(--dim);margin:0 0 26px;max-width:58ch}
-  .cta{display:flex;gap:10px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;text-decoration:none;font-size:14.5px;font-weight:600;border:1px solid var(--line)}
+  .lede{font-size:clamp(16px,1.7vw,18.5px);color:var(--dim);margin:0 0 26px;max-width:56ch}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:11px;text-decoration:none;font-size:14.5px;font-weight:600;border:1px solid var(--line)}
   .btn.primary{background:var(--ink);color:#0b0d11;border-color:var(--ink)}
   .btn.primary:hover{background:#fff}
   .btn.ghost{color:var(--ink);background:#111419}
   .btn.ghost:hover{background:#171b22}
+  .deploybtn{display:inline-flex;line-height:0;border-radius:8px;overflow:hidden}
+  .deploybtn img{height:40px;width:auto;display:block}
+  .liveLinks{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--dim)}
+  .liveLinks a{text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+  .liveLinks a:hover{color:#fff}
+  .liveLinks a::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(78,224,193,.14)}
 
-  .term{margin:40px 0 8px;border:1px solid var(--line);border-radius:14px;background:#0d1016;overflow:hidden;box-shadow:0 30px 70px -40px rgba(0,0,0,.9)}
+  .stage{position:relative;min-width:0;padding:6px 0 26px;isolation:isolate}
+  .chat{position:relative;z-index:2;background:#0e1118;border:1px solid #222834;border-radius:18px;overflow:hidden;
+    box-shadow:0 40px 80px -46px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.02) inset;margin-right:72px}
+  .chat-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #1c222d;background:#10141c}
+  .chat-top .avatar{width:32px;height:32px;border-radius:11px;background:linear-gradient(150deg,#fbcfe8,#f472b6 60%,#7c8cff);display:grid;place-items:center;font-size:16px;flex:none}
+  .chat-top b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.01em}
+  .chat-top small{display:block;font-size:11px;color:#7f8798}
+  .online{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--mint);font-family:var(--mono)}
+  .online i{width:6px;height:6px;border-radius:50%;background:var(--mint);display:block}
+  .chat-body{padding:16px 14px 6px;display:grid;gap:10px;min-height:182px;align-content:start}
+  .bubble{max-width:86%;padding:9px 12px;border-radius:13px;font-size:13px;line-height:1.5;background:#171c26;border:1px solid #232a37;color:#dfe5f1;justify-self:start;overflow-wrap:anywhere}
+  .bubble.me{justify-self:end;background:linear-gradient(135deg,rgba(244,114,182,.22),rgba(124,140,255,.22));border-color:#3a3455;color:#f4e9f4}
+  .bubble.bot{display:grid;gap:8px}
+  .src{display:inline-flex;align-items:center;gap:6px;font:11px/1 var(--mono);color:var(--mint);background:#0f1a19;border:1px solid #1d3b36;border-radius:999px;padding:4px 8px;width:max-content;max-width:100%}
+  .chat-input{display:flex;align-items:center;gap:10px;margin:12px 14px 14px;padding:10px 12px;border:1px solid #232a37;border-radius:11px;color:#697183;font-size:12.5px;background:#0b0e14}
+  .chat-input .send{margin-left:auto;width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,var(--pink),var(--violet));color:#0b0d11;display:grid;place-items:center;font-size:14px;font-weight:700}
+  .peek{position:absolute;z-index:1;right:-6px;bottom:-10px;width:150px;height:206px;border-radius:30px;
+    background:linear-gradient(165deg,#fbcfe8 0%,#f472b6 46%,#7c8cff 100%);
+    box-shadow:0 24px 60px -24px rgba(244,114,182,.55);display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;
+    padding:0 10px 14px;transform:rotate(3deg);opacity:.96}
+  .peek::before{content:"";position:absolute;inset:10px;border-radius:22px;background:radial-gradient(120% 80% at 70% 0%,rgba(255,255,255,.42),transparent 62%)}
+  .peek-face{position:relative;z-index:2;width:88px;height:88px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 50% 34%,#fff3f9 0%,#ffd9ea 58%,#ffc0dd 100%);
+    box-shadow:inset 0 -10px 18px rgba(124,140,255,.22),0 6px 14px rgba(10,12,17,.25)}
+  .peek-face .hair{position:absolute;z-index:1;top:-13%;left:-7%;right:-7%;height:55%;border-radius:50% 50% 42% 42%;
+    background:linear-gradient(160deg,#9a86ff 0%,#6d5bd0 55%,#52419f 100%)}
+  .peek-face .eye{position:absolute;z-index:3;top:47%;width:13%;height:17%;border-radius:50%;background:#3c2d5c}
+  .peek-face .eye::after{content:"";position:absolute;top:16%;left:18%;width:36%;height:32%;border-radius:50%;background:#fff;opacity:.92}
+  .peek-face .eye.l{left:25%}
+  .peek-face .eye.r{right:25%}
+  .peek-face .blush{position:absolute;z-index:3;top:60%;width:17%;height:8%;border-radius:50%;background:#ff9ec4;opacity:.75}
+  .peek-face .blush.l{left:10%}
+  .peek-face .blush.r{right:10%}
+  .peek-face .mouth{position:absolute;z-index:3;top:67%;left:50%;width:15%;height:9%;transform:translateX(-50%);
+    border-bottom:2px solid #b8486f;border-radius:0 0 12px 12px}
+  .peek-face .bow{position:absolute;z-index:4;top:-26%;right:-6%;font-size:27px;line-height:1;filter:drop-shadow(0 3px 4px rgba(10,12,17,.35))}
+  .peek-tip{position:relative;z-index:2;margin-top:8px;font:11px/1 var(--mono);background:#0b0d11cc;color:#ffe4f2;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
+
+  .term{margin:34px 0 8px;border:1px solid var(--line);border-radius:14px;background:#0d1016;overflow:hidden;box-shadow:0 30px 70px -40px rgba(0,0,0,.9)}
   .term .bar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}
   .dot{width:10px;height:10px;border-radius:50%;background:#2a2f38}
   .term .name{margin-left:8px;font:12px var(--mono);color:#6b7382}
@@ -56,34 +101,61 @@
 
   section{padding:52px 0}
   h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 8px}
-  .sub{color:var(--dim);margin:0 0 26px;max-width:62ch}
+  .sub{color:var(--dim);margin:0 0 26px;max-width:64ch}
   .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
   .card h3{margin:0 0 6px;font-size:15px;letter-spacing:-.01em}
   .card p{margin:0;color:var(--dim);font-size:14px}
   .card .ico{width:28px;height:28px;border-radius:9px;background:#1a1f28;display:grid;place-items:center;margin-bottom:12px;font-size:14px}
 
-  .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-  .path{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card)}
-  .path h3{margin:0 0 4px;font-size:15px}
-  .path p{margin:0 0 14px;color:var(--dim);font-size:13.5px}
-  .path .btn{font-size:13.5px;padding:8px 13px}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding:15px 18px 15px 58px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--dim);font-size:14.5px}
+  .steps li::before{content:counter(step);position:absolute;left:16px;top:14px;width:26px;height:26px;border-radius:8px;background:#171d27;border:1px solid #26303e;color:var(--mint);font:600 12.5px/24px var(--mono);text-align:center}
+  .steps li b{color:var(--ink);font-weight:600}
 
-  table{width:100%;border-collapse:collapse;font-size:14px}
+  .paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .path{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--card);display:flex;flex-direction:column}
+  .path h3{margin:0 0 4px;font-size:15px}
+  .path p{margin:0 0 16px;color:var(--dim);font-size:13.5px}
+  .path .btn{font-size:13.5px;padding:8px 13px;margin-top:auto;width:max-content}
+  .path .deploybtn{margin-top:auto}
+
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
   th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}
   th{color:var(--dim);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
   td b{color:var(--mint)}
   .muted{color:var(--dim)}
 
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-  .shots img{width:100%;border:1px solid var(--line);border-radius:12px;display:block}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .shots img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px;display:block}
 
   footer{border-top:1px solid var(--line);padding:26px 0 60px;color:var(--dim);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
   footer a{text-decoration:none}
   footer a:hover{color:#fff}
   .spacer{flex:1}
   code{font-family:var(--mono);font-size:.92em;background:#171b22;padding:2px 6px;border-radius:6px;color:#cfd7e6}
-  @media (max-width:640px){ .hero{padding:36px 0 18px} }
+
+  @media (max-width:900px){
+    .heroGrid{grid-template-columns:minmax(0,1fr);gap:30px;padding:40px 0 18px}
+    .lede{max-width:none}
+    .stage{max-width:540px;width:100%}
+    .chat{margin-right:52px}
+    .peek{width:120px;height:160px;border-radius:24px;padding:0 8px 11px}
+    .peek-face{width:74px;height:74px}
+    .peek-face .bow{font-size:23px}
+  }
+  @media (max-width:640px){
+    .heroGrid{padding:30px 0 10px}
+    nav{gap:14px;font-size:13px}
+    .stage{padding-bottom:16px}
+    .chat{margin-right:0}
+    .peek{display:none}
+    .chat-body{min-height:0;padding:12px 12px 4px}
+    .term{margin-top:22px}
+    section{padding:40px 0}
+    pre{font-size:12px;padding:14px}
+  }
 </style>
 </head>
 <body>
@@ -99,32 +171,69 @@
     </nav>
   </header>
 
-  <div class="hero">
-    <div class="badge">● one Worker · your knowledge · MIT</div>
-    <h1>Your visitors don't read the manual.<br />They talk to <em>the mascot</em>.</h1>
-    <p class="lede">
-      Site-Mascot is a mascot-shaped concierge who lives in the corner of your site - half hidden until you hover her.
-      She answers only from pages you pointed her at, has her own voice and colours, and pings you on Telegram the moment
-      someone needs a human. One Cloudflare Worker, one database, no subscription.
-    </p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/luvchippy/Site-Mascot">Get the code →</a>
-      <a class="btn ghost" href="https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html">Deploy guide</a>
+  <div class="heroGrid">
+    <div class="heroCopy">
+      <div class="badge">● one Worker · your knowledge · MIT</div>
+      <h1>Your visitors don't read the manual.<br />They talk to <em>the mascot</em>.</h1>
+      <p class="lede">
+        Give any website a mascot who explains, welcomes and answers - one LLM key, one Cloudflare Worker, no monthly
+        bill. She lives in the corner, half hidden until you hover her, answers only from pages you pointed her at,
+        cites her sources, and pings you on Telegram the moment someone needs a human.
+      </p>
+      <div class="cta">
+        <a class="deploybtn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" /></a>
+        <a class="btn ghost" href="https://github.com/luvchippy/Site-Mascot">Get the code →</a>
+        <a class="btn ghost" href="https://luvchippy.github.io/Site-Mascot/docs/">Deploy guide</a>
+      </div>
+      <div class="liveLinks">
+        <a href="/app/">Console</a>
+        <a href="https://luvchippy.github.io/Site-Mascot/">Project page</a>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="chat" aria-hidden="true">
+        <div class="chat-top">
+          <span class="avatar">🎀</span>
+          <div><b>Momo</b><small>Concierge · knows your site</small></div>
+          <span class="online"><i></i>live</span>
+        </div>
+        <div class="chat-body">
+          <div class="bubble me">Do you ship to Canada?</div>
+          <div class="bubble bot">
+            <span>Yes - 5 to 7 business days, tracked.</span>
+            <span class="src">📄 Shipping &amp; returns</span>
+          </div>
+        </div>
+        <div class="chat-input"><span>Ask the mascot…</span><span class="send">↑</span></div>
+      </div>
+      <div class="peek" aria-hidden="true">
+        <div class="peek-face">
+          <span class="hair"></span>
+          <span class="eye l"></span>
+          <span class="eye r"></span>
+          <span class="blush l"></span>
+          <span class="blush r"></span>
+          <span class="mouth"></span>
+          <span class="bow">🎀</span>
+        </div>
+        <span class="peek-tip">hi, I'm Momo</span>
+      </div>
     </div>
   </div>
 
   <div class="term">
     <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="name">three commands, then it is yours</span></div>
-<pre><span class="c"># 1. your own database (nothing is created for you)</span>
-<span class="p">$</span> npx wrangler d1 create site-mascot
-<span class="p">$</span> npm run db:remote
-
-<span class="c"># 2. the only credential in the system</span>
+<pre><span class="c"># 1. install, then set the only credential in the system</span>
+<span class="p">$</span> npm i
 <span class="p">$</span> npx wrangler secret put ADMIN_PASSWORD
 
-<span class="c"># 3. ship it</span>
+<span class="c"># 2. build + create/bind D1 + apply schema + deploy</span>
 <span class="p">$</span> npm run deploy
-<span class="g">✓ Deployed https://site-mascot.you.workers.dev</span>
+<span class="g">✓ D1 "site-mascot" ready · schema applied · deployed</span>
+
+<span class="c"># 3. open the Worker URL: deployment check → sign in → build your mascot</span>
+<span class="g">→</span> https://site-mascot.you.workers.dev/
 
 <span class="c"># then one line in your site</span>
 <span class="p">&lt;</span>script src="https://site-mascot.you.workers.dev/e/pk_xxx.js" async<span class="p">&gt;&lt;/</span>script<span class="p">&gt;</span></pre>
@@ -142,12 +251,12 @@
       <div class="card">
         <div class="ico">🧠</div>
         <h3>Providers, not hard-coded keys</h3>
-        <p>Keep a list of AI endpoints - Workers AI binding, Zhipu, DeepSeek, Groq, Ollama - and point each mascot at the one she should use.</p>
+        <p>Model keys live in the console, not in a Worker variable. Keep Workers AI, Zhipu GLM, DeepSeek, OpenAI, Groq and Ollama side by side and point each mascot at hers.</p>
       </div>
       <div class="card">
         <div class="ico">📚</div>
         <h3>Knowledge she is allowed to use</h3>
-        <p>Crawl pages, paste text, write FAQ pairs. Ranked with BM25 inside the Worker - no vector database, no embedding bill.</p>
+        <p>Crawl pages, paste text, write FAQ pairs. Ranked with BM25 inside the Worker, returned with sources - no vector database, no embedding bill.</p>
       </div>
       <div class="card">
         <div class="ico">🫥</div>
@@ -167,6 +276,18 @@
     </div>
   </section>
 
+  <section id="after">
+    <h2>After the first deploy</h2>
+    <p class="sub">No SQL, no database ids to copy. Deploy once, then these five screens take you from "it is running" to "she is on my site".</p>
+    <ol class="steps">
+      <li>Open the Worker URL. The root redirects to the console.</li>
+      <li>The deployment check lists D1, schema, ADMIN_USER and ADMIN_PASSWORD - and re-checks every 5 seconds until the secret is set.</li>
+      <li>Sign in with admin and your password, then add an AI provider in the console. Keys are stored in D1, not in the Worker.</li>
+      <li>Create a mascot, assign the provider, and index your pages or FAQ.</li>
+      <li>Copy the one-line script into your site. Done - she answers with sources.</li>
+    </ol>
+  </section>
+
   <section>
     <h2>Screenshots</h2>
     <p class="sub">The console (light and dark), a mascot card, and the widget in place.</p>
@@ -178,17 +299,22 @@
   </section>
 
   <section id="deploy">
-    <h2>Two ways to deploy</h2>
-    <p class="sub">Both end at the same place: a console where you add a provider, a mascot and her knowledge. Neither one creates resources in your account for you.</p>
+    <h2>Three ways to deploy</h2>
+    <p class="sub">All three end at the same place: a console where the database already exists. The button and the CLI create and bind D1 for you; the dashboard path does it from a fork.</p>
     <div class="paths">
       <div class="path">
+        <h3>One click</h3>
+        <p>Deploy to Cloudflare forks the repo, creates the D1 database, deploys the Worker and prompts for the admin password.</p>
+        <a class="deploybtn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" /></a>
+      </div>
+      <div class="path">
         <h3>Terminal</h3>
-        <p>Ten minutes, copy-paste. Node 20+ and a Cloudflare account.</p>
+        <p>Three commands, copy-paste. Node 20+ and a Cloudflare account. No SQL and no database id.</p>
         <a class="btn primary" href="https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html">CLI guide →</a>
       </div>
       <div class="path">
         <h3>Dashboard only</h3>
-        <p>No terminal: create D1, import the repo, add the secret, run the schema from the SQL console.</p>
+        <p>No terminal: import your fork in the Cloudflare dashboard, let the deploy provision D1, then set the secret in Variables and Secrets.</p>
         <a class="btn" href="https://luvchippy.github.io/Site-Mascot/docs/cloudflare-dashboard.html">Dashboard guide →</a>
       </div>
     </div>
@@ -196,16 +322,20 @@
 
   <section>
     <h2>Why not the $39/mo chatbot</h2>
-    <table>
-      <thead><tr><th></th><th>Site-Mascot</th><th>Hosted bots</th></tr></thead>
-      <tbody>
-        <tr><td>Monthly cost</td><td><b>$0 on free tiers</b></td><td>$19 – $99</td></tr>
-        <tr><td>Where your knowledge lives</td><td><b>your D1 database</b></td><td>their cloud</td></tr>
-        <tr><td>Mascot personality</td><td><b>per site, fully editable</b></td><td>usually one voice</td></tr>
-        <tr><td>AI provider</td><td><b>swap or share, any endpoint</b></td><td>their choice</td></tr>
-        <tr><td>Can you read every line?</td><td><b>yes, MIT</b></td><td>no</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Site-Mascot</th><th>Hosted bots</th></tr></thead>
+        <tbody>
+          <tr><td>Monthly cost</td><td><b>$0 on free tiers</b></td><td>$19 – $99</td></tr>
+          <tr><td>Where your knowledge lives</td><td><b>your D1 database</b></td><td>their cloud</td></tr>
+          <tr><td>Mascot personality</td><td><b>per site, fully editable</b></td><td>usually one voice</td></tr>
+          <tr><td>AI provider</td><td><b>swap or share, any endpoint</b></td><td>their choice</td></tr>
+          <tr><td>Answers with sources</td><td><b>yes, cited from your pages</b></td><td>not shown</td></tr>
+          <tr><td>Hand-off to a human</td><td><b>Telegram, webhook, email</b></td><td>their integrations</td></tr>
+          <tr><td>Can you read every line?</td><td><b>yes, MIT</b></td><td>no</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <footer>
@@ -214,7 +344,7 @@
     <a href="https://github.com/luvchippy/Site-Mascot">GitHub</a>
     <a href="https://luvchippy.github.io/Site-Mascot/docs/">Docs</a>
     <a href="https://github.com/luvchippy/Site-Mascot/blob/main/README.zh-CN.md">简体中文</a>
-    <a href="#/">Console</a>
+    <a href="/app/">Console</a>
   </footer>
 </div>
 </body>

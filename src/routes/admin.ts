@@ -17,7 +17,8 @@ import { normalizeTurns } from '../prompt';
 
 const api = new Hono<{ Bindings: Env }>();
 
-/** Tolerant JSON body reader: a malformed or missing body becomes `{}`. */
+/** Tolerant JSON body reader: a malformed or missing body becomes `{}`.
+ *  宽容的 JSON body 读取器：畸形或空 body 一律当成 `{}`，别为了报错打断调用方。 */
 async function readBody<T extends object>(c: Context<{ Bindings: Env }>): Promise<Partial<T>> {
   try {
     const raw = await c.req.text();
@@ -27,7 +28,10 @@ async function readBody<T extends object>(c: Context<{ Bindings: Env }>): Promis
   }
 }
 
-/** One level of merging per config group, so a partial PATCH cannot wipe a group. */
+/**
+ * One level of merging per config group, so a partial PATCH cannot wipe a group.
+ * 每个配置组做一层合并，这样局部 PATCH 不会把整个组（比如 notify）清空。
+ */
 function deepMerge<T extends object>(base: T, patch: Record<string, unknown>): T {
   const out = { ...base } as Record<string, unknown>;
   for (const [key, value] of Object.entries(patch)) {
@@ -40,11 +44,25 @@ function deepMerge<T extends object>(base: T, patch: Record<string, unknown>): T
   return out as T;
 }
 
-/* --------------------------------------------------------------- auth */
+/* --------------------------------------------------------- auth / 登录 */
 
 const attempts = new Map<string, { n: number; until: number }>();
 
 api.post('/login', async (c) => {
+  // The console's setup screen handles this before login, but keep the API
+  // honest if someone calls it directly.
+  // 正常流程里配置页会先处理这个；如果直接调接口，也要如实返回。
+  if (!c.env.ADMIN_PASSWORD) {
+    return c.json(
+      {
+        error: 'setup_required',
+        message: 'Set ADMIN_PASSWORD as a Worker secret, then reload.',
+        messageZh: '请先把 ADMIN_PASSWORD 设为 Worker Secret，然后刷新页面。',
+      },
+      503,
+    );
+  }
+
   const ip = c.req.header('cf-connecting-ip') || 'local';
   const rec = attempts.get(ip);
   if (rec && rec.n >= 8 && rec.until > Date.now()) {
@@ -71,7 +89,7 @@ api.post('/logout', (c) => {
   return c.json({ ok: true });
 });
 
-/* --------------------------------------------------------- auth gate */
+/* ----------------------------------------------- auth gate / 登录校验闸门 */
 
 api.use('*', async (c, next) => {
   if (!(await isAdmin(c))) return c.json({ error: 'unauthorized' }, 401);
@@ -88,7 +106,7 @@ api.get('/me', (c) =>
   }),
 );
 
-/* ------------------------------------------------------------ sites */
+/* ------------------------------------------------------- sites / 站点 */
 
 api.get('/sites', async (c) => {
   const rows = await c.env.DB.prepare(
@@ -148,7 +166,7 @@ api.delete('/sites/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/* ---------------------------------------------------------- providers */
+/* ----------------------------------------- providers / 模型提供商 */
 
 api.get('/providers', async (c) => {
   const rows = await listProviders(c.env);
@@ -206,6 +224,7 @@ api.patch('/providers/:id', async (c) => {
   }>(c);
 
   // An empty apiKey means "keep the stored one" - the UI never sees it back.
+  // apiKey 为空表示「保留库里那把」，因为前端从来拿不到明文 key。
   const patch: Parameters<typeof updateProvider>[2] = {
     name: body.name?.trim(),
     kind: body.kind === 'workers-ai' ? 'workers-ai' : body.kind === 'openai' ? 'openai' : undefined,
@@ -228,7 +247,10 @@ api.delete('/providers/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/** One tiny round-trip so the operator can see whether the key works. */
+/**
+ * One tiny round-trip so the operator can see whether the key works.
+ * 只发一次极小的请求，让运营者当场看出这把 key 到底通不通。
+ */
 api.post('/providers/:id/test', async (c) => {
   const provider = await getProvider(c.env, c.req.param('id'));
   if (!provider) return c.json({ error: 'not found' }, 404);
@@ -254,13 +276,17 @@ api.post('/providers/:id/test', async (c) => {
   }
 });
 
-/* ------------------------------------------------------------ knowledge */
+/* ---------------------------------------------- knowledge / 知识库 */
 
 async function ingest(
   env: Env,
   siteId: string,
   input: { title: string; source: string; kind: string; text: string },
 ) {
+  // Ingest = one docs row + N chunks rows; a document with no chunk is useless,
+  // so an empty body returns null instead of writing a header row.
+  // 入库 = 一条 docs 记录 + 若干条 chunks；没有块的文档等于没用，
+  // 所以空正文直接返回 null，不写这种空壳记录。
   const text = input.text.trim();
   if (!text) return null;
   const docId = newId('d');
@@ -309,6 +335,9 @@ api.post('/sites/:id/docs/url', async (c) => {
   const added: { title: string; chunks: number }[] = [];
   const failed: { url: string; reason: string }[] = [];
 
+  // Breadth-first crawl, one level deep: `max` caps how many pages get indexed,
+  // and the queue cap keeps a link farm from turning into an endless walk.
+  // 广度优先爬一层：`max` 限制最终入库的页数，队列上限则防止链接农场把爬虫变成无底洞。
   while (queued.length && added.length < max) {
     const next = queued.shift()!;
     if (seen.has(next)) continue;
@@ -338,7 +367,7 @@ api.delete('/sites/:id/docs/:docId', async (c) => {
   return c.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ faq */
+/* --------------------------------------------------- faq / 常见问答 */
 
 api.get('/sites/:id/faqs', async (c) => c.json({ faqs: await listFaqs(c.env, c.req.param('id')) }));
 
@@ -349,7 +378,7 @@ api.put('/sites/:id/faqs', async (c) => {
   return c.json({ faqs: await listFaqs(c.env, siteId) });
 });
 
-/* ----------------------------------------------------------------- keys */
+/* ------------------------------------------------- keys / API 密钥 */
 
 api.get('/sites/:id/keys', async (c) => c.json({ keys: await listApiKeys(c.env, c.req.param('id')) }));
 
@@ -373,7 +402,7 @@ api.delete('/sites/:id/keys/:keyId', async (c) => {
   return c.json({ ok: true });
 });
 
-/* ------------------------------------------------------------ playground */
+/* ------------------------------------------------ playground / 测试台 */
 
 api.post('/sites/:id/test', async (c) => {
   const site = await getSite(c.env, c.req.param('id'));
@@ -394,7 +423,7 @@ api.post('/sites/:id/test', async (c) => {
 
 api.get('/sites/:id/stats', async (c) => c.json(await stats(c.env, c.req.param('id'))));
 
-/* ------------------------------------------------------------ bootstrap */
+/* ----------------------------------------------- bootstrap / 启动信息 */
 
 api.get('/status', async (c) => {
   const row = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM sites').first<{ n: number }>();

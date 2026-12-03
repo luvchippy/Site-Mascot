@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="cli.meta.title">Deploy with the CLI - Site-Mascot</title>
-<meta name="description" data-i18n-content="cli.meta.desc" content="Step-by-step Cloudflare CLI deployment for Site-Mascot: wrangler login, D1, the database binding, migrations, the admin secret, deploy, first mascot." />
+<meta name="description" data-i18n-content="cli.meta.desc" content="Step-by-step Cloudflare CLI deployment for Site-Mascot: clone, set the admin secret, npm run deploy (creates D1 automatically), pass the deployment check, first mascot. Manual D1 as an advanced appendix." />
 <link rel="icon" href="../favicon.svg" />
 <link rel="stylesheet" href="docs.css" />
 <link rel="stylesheet" href="../i18n/lang.css" />
@@ -34,27 +34,26 @@
     <ul>
       <li><a href="#s1" data-i18n="cli.toc1">1. Clone and install</a></li>
       <li><a href="#s2" data-i18n="cli.toc2">2. Log in to wrangler</a></li>
-      <li><a href="#s3" data-i18n="cli.toc3">3. Create the database</a></li>
-      <li><a href="#s4" data-i18n="cli.toc4">4. Wire the binding</a></li>
-      <li><a href="#s5" data-i18n="cli.toc5">5. Apply the schema</a></li>
-      <li><a href="#s6" data-i18n="cli.toc6">6. Set the admin secret</a></li>
-      <li><a href="#s7" data-i18n="cli.toc7">7. Deploy</a></li>
-      <li><a href="#s8" data-i18n="cli.toc8">8. First mascot</a></li>
-      <li><a href="#s9" data-i18n="cli.toc9">9. Embed</a></li>
-      <li><a href="#s10" data-i18n="cli.toc10">10. Custom domain</a></li>
-      <li><a href="#s11" data-i18n="cli.toc11">11. Updating</a></li>
-      <li><a href="#s12" data-i18n="cli.toc12">12. Troubleshooting</a></li>
+      <li><a href="#s3" data-i18n="cli.toc3">3. Set the admin password</a></li>
+      <li><a href="#s4" data-i18n="cli.toc4">4. Deploy (D1 included)</a></li>
+      <li><a href="#s5" data-i18n="cli.toc5">5. First visit: deployment check</a></li>
+      <li><a href="#s6" data-i18n="cli.toc6">6. Sign in and build the mascot</a></li>
+      <li><a href="#s7" data-i18n="cli.toc7">7. Embed it</a></li>
+      <li><a href="#s8" data-i18n="cli.toc8">8. Custom domain</a></li>
+      <li><a href="#s9" data-i18n="cli.toc9">9. Updating later</a></li>
+      <li><a href="#s10" data-i18n="cli.toc10">10. Manual D1 (advanced)</a></li>
+      <li><a href="#s11" data-i18n="cli.toc11">11. Troubleshooting</a></li>
     </ul>
   </aside>
 
   <main>
     <h1 data-i18n="cli.h1">Deploy with the CLI</h1>
-    <p class="lede" data-i18n="cli.lede">About ten minutes, one terminal, no dashboard clicking. Every command below is copy-pasteable; the
-    output you should see is shown under each step.</p>
+    <p class="lede" data-i18n="cli.lede">About five minutes, one terminal, no dashboard clicking. You set one secret, run one deploy command, and the database, bindings and schema are handled for you. Every command below is copy-pasteable.</p>
 
     <div class="note" data-i18n-html="cli.note">
       You need Node.js 20 or newer (<code>node -v</code>) and a Cloudflare account. If you would rather click than type,
-      use the <a href="cloudflare-dashboard.html">dashboard guide</a> instead.
+      use the <a href="cloudflare-dashboard.html">dashboard guide</a>, or the
+      <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot">Deploy to Cloudflare button</a> for the no-terminal path.
     </div>
 
     <h2 id="s1" data-i18n="cli.s1.title">1. Clone and install</h2>
@@ -68,134 +67,110 @@ npm install</code></pre>
     <p data-i18n="cli.s2.p">A browser tab opens; approve it. Verify:</p>
 <pre><code>npx wrangler whoami
 <span class="c" data-i18n="cli.s2.c1"># You are logged in with an OAuth token ...</span></code></pre>
-    <div class="note warn" data-i18n-html="cli.s2.warn">If this says <em>not authenticated</em>, every later step fails with a confusing API error. Fix this first.</div>
+    <div class="note warn" data-i18n-html="cli.s2.warn">If this says <em>not authenticated</em>, every later step fails with a confusing API error. Fix this first. In CI, export <code>CLOUDFLARE_API_TOKEN</code> and <code>CLOUDFLARE_ACCOUNT_ID</code> instead of logging in.</div>
 
-    <h2 id="s3" data-i18n="cli.s3.title">3. Create the database</h2>
-<pre><code>npx wrangler d1 create site-mascot</code></pre>
-<pre><code><span class="g">✓</span> Successfully created DB 'site-mascot' in region WEUR
-Created your new D1 Database.
-
-[[d1_databases]]
-binding = "DB"
-database_name = "site-mascot"
-database_id = "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d"   <span class="c" data-i18n="cli.s3.c1">← copy this</span></code></pre>
-    <p data-i18n="cli.s3.p">Nothing else is created for you - no queues, no buckets, no keys. Just this one database.</p>
-
-    <h2 id="s4" data-i18n-html="cli.s4.title">4. Wire the binding in <code>wrangler.jsonc</code></h2>
-    <p data-i18n-html="cli.s4.p">Open <code>wrangler.jsonc</code>. The <code>d1_databases</code> block ships commented out on purpose. Uncomment it
-    and paste your id:</p>
-<pre><code>"d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "site-mascot",
-    "database_id": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
-    "migrations_dir": "migrations"
-  }
-],</code></pre>
-    <p data-i18n="cli.s4.p2">Optional, same file:</p>
-    <table>
-      <thead><tr><th data-i18n="cli.s4.th1">Block</th><th data-i18n="cli.s4.th2">Uncomment when</th></tr></thead>
-      <tbody>
-        <tr><td><code>"ai": { "binding": "AI" }</code></td><td data-i18n="cli.s4.r1.b">you want to use Cloudflare Workers AI (free daily allowance, no key)</td></tr>
-        <tr><td><code>"vars": { "ADMIN_USER": "admin" }</code></td><td data-i18n-html="cli.s4.r2.b">you want a login name other than <code>admin</code></td></tr>
-      </tbody>
-    </table>
-    <div class="note warn" data-i18n-html="cli.s4.warn">Never put <code>ADMIN_PASSWORD</code> in this file. It is committed to git; the next step stores it as a secret.</div>
-
-    <h2 id="s5" data-i18n="cli.s5.title">5. Apply the schema</h2>
-<pre><code>npm run db:remote</code></pre>
-<pre><code>→ 0001_init.sql
-   ok
-→ 0002_notify.sql
-   ok
-→ 0003_providers.sql
-   ok
-
-All 3 migration(s) applied (remote).</code></pre>
-    <p data-i18n="cli.s5.p">Equivalent, if you prefer the raw commands:</p>
-<pre><code>npx wrangler d1 execute site-mascot --remote --file=./migrations/0001_init.sql
-npx wrangler d1 execute site-mascot --remote --file=./migrations/0002_notify.sql
-npx wrangler d1 execute site-mascot --remote --file=./migrations/0003_providers.sql</code></pre>
-    <div class="note warn">
-      <strong>Using the dashboard SQL editor instead?</strong> It can answer <em>"No SQL statements detected."</em> for
-      these files (a paste/parsing quirk). Paste <code>migrations/all.sql</code> - the same statements in one file with
-      the comments removed - or just use <code>npm run db:remote</code> above.
-    </div>
-
-    <h2 id="s6" data-i18n="cli.s6.title">6. Set the admin secret</h2>
+    <h2 id="s3" data-i18n="cli.s3.title">3. Set the admin password</h2>
 <pre><code>npx wrangler secret put ADMIN_PASSWORD</code></pre>
-    <p data-i18n="cli.s6.p">It asks for a value; type or paste a long random string and press enter. It never appears in your repo or in the
-    dashboard logs.</p>
+    <p data-i18n="cli.s3.p">It asks for a value; type or paste a long random string and press enter. This is the only required secret - the console login is <code>admin</code> plus this password. It never appears in your repo or in the dashboard logs.</p>
 <pre><code><span class="g">✓</span> Successfully created secret for key: ADMIN_PASSWORD</code></pre>
-    <p data-i18n="cli.s6.p2">Optional but recommended, so rotating the password does not log everyone out:</p>
+    <p data-i18n="cli.s3.p2">Optional but recommended, so rotating the password does not log everyone out:</p>
 <pre><code>npx wrangler secret put SESSION_SECRET</code></pre>
 
-    <h2 id="s7" data-i18n="cli.s7.title">7. Deploy</h2>
+    <h2 id="s4" data-i18n="cli.s4.title">4. Deploy (D1 included)</h2>
 <pre><code>npm run deploy</code></pre>
-    <p data-i18n-html="cli.s7.p">This builds the console (Vite → <code>public/app</code>) and uploads the Worker plus static assets.</p>
-<pre><code><span class="g">✓</span> Deployed site-mascot triggers
+    <p data-i18n-html="cli.s4.p"><code>npm run deploy</code> is <code>npm run build &amp;&amp; node scripts/setup-cloudflare.mjs &amp;&amp; wrangler deploy</code>. The setup script finds or creates the <code>site-mascot</code> D1 database, writes its id into <code>wrangler.jsonc</code>, applies <code>migrations/all.sql</code> and confirms <code>ADMIN_USER=admin</code>. Then Wrangler builds and uploads the Worker plus static assets.</p>
+<pre><code><span class="g">✓</span> D1 "site-mascot" created (a1b2c3d4-…)
+<span class="g">✓</span> database_id written to wrangler.jsonc
+<span class="g">✓</span> Schema applied.
+<span class="g">✓</span> ADMIN_USER=admin is declared in wrangler vars.
+<span class="g">✓</span> Deployed site-mascot triggers
   https://site-mascot.&lt;your-subdomain&gt;.workers.dev</code></pre>
-    <p data-i18n-html="cli.s7.p2">Write that URL down. The console lives at <code>/app</code>, the API at <code>/v1</code>.</p>
+    <div class="note" data-i18n-html="cli.s4.note">
+      <strong>You never run SQL by hand.</strong> No API token? Wrangler 4.45+ auto-provisions the D1 database and
+      binding. Empty database? The Worker creates every table on the first request. The <code>database_id</code> is
+      deliberately not committed - it is account-specific and written on deploy.
+    </div>
 
-    <h2 id="s8" data-i18n="cli.s8.title">8. First login, first provider, first mascot</h2>
+    <h2 id="s5" data-i18n="cli.s5.title">5. First visit: the deployment check</h2>
+    <p data-i18n-html="cli.s5.p">Open the URL the deploy printed. The root path 302s to <code>/app/</code>. The console checks four things and shows exactly what is still missing:</p>
+    <ul>
+      <li><strong>D1 database</strong> <span data-i18n="cli.s5.li1">- bound and reachable</span></li>
+      <li><strong>Database schema</strong> <span data-i18n="cli.s5.li2">- created on the first request, no SQL step</span></li>
+      <li><strong>ADMIN_USER</strong> <span data-i18n="cli.s5.li3">- <code>admin</code>, declared in wrangler.jsonc</span></li>
+      <li><strong>ADMIN_PASSWORD</strong> <span data-i18n="cli.s5.li4">- the one thing you set in step 3</span></li>
+    </ul>
+    <p data-i18n="cli.s5.p2">The page re-checks every 5 seconds. If you skipped step 3, set the secret now - from the dashboard (Worker → Settings → Variables and Secrets → Secret) or with wrangler - and the page forwards you to the login form by itself.</p>
+
+    <h2 id="s6" data-i18n="cli.s6.title">6. Sign in and build the mascot</h2>
     <ol>
-      <li data-i18n-html="cli.s8.li1">Open <code>https://site-mascot.&lt;your-subdomain&gt;.workers.dev/app</code>.</li>
-      <li data-i18n-html="cli.s8.li2">Sign in with <code>ADMIN_USER</code> (default <code>admin</code>) and the password from step 6.</li>
-      <li><strong>AI providers → New provider</strong>. <span data-i18n="cli.s8.li3">Two sensible choices:</span>
+      <li data-i18n-html="cli.s6.li1">Open <code>https://&lt;worker&gt;.&lt;subdomain&gt;.workers.dev/app</code> and sign in with <code>admin</code> + the password from step 3.</li>
+      <li><strong>AI providers → New provider</strong>. <span data-i18n="cli.s6.li2">Two sensible choices:</span>
         <ul>
-          <li data-i18n-html="cli.s8.li3a"><em>Workers AI</em> - kind: binding, model: <code>@cf/qwen/qwen2.5-7b-instruct</code>. No key.</li>
-          <li data-i18n-html="cli.s8.li3b"><em>OpenAI-compatible</em> - e.g. Zhipu <code>https://open.bigmodel.cn/api/paas/v4</code> with model
-            <code>glm-4-flash</code> and your key.</li>
+          <li data-i18n-html="cli.s6.li2a"><em>Workers AI</em> - kind: binding, model: <code>@cf/qwen/qwen2.5-7b-instruct</code>. No key. Needs the <code>ai</code> binding uncommented in <code>wrangler.jsonc</code> and a redeploy.</li>
+          <li data-i18n-html="cli.s6.li2b"><em>OpenAI-compatible</em> - e.g. Zhipu <code>https://open.bigmodel.cn/api/paas/v4</code> with model
+            <code>glm-4-flash</code> and your key. Also DeepSeek, OpenAI, Groq, OpenRouter, local Ollama.</li>
         </ul>
-        <span data-i18n-html="cli.s8.li3c">Press <strong>Test</strong>; you want <code>ok · …ms</code>.</span>
+        <span data-i18n-html="cli.s6.li2c">Press <strong>Test</strong>; you want <code>ok · …ms</code>. Keys are stored in D1, never in a Worker variable.</span>
       </li>
-      <li data-i18n-html="cli.s8.li4"><strong>Mascots → New mascot</strong>. Give her a name and your site origin (e.g. <code>https://yoursite.com</code>).</li>
-      <li data-i18n-html="cli.s8.li5">Inside the mascot: <strong>Provider</strong> → pick the provider you just made → <em>Assign provider</em>.</li>
-      <li data-i18n-html="cli.s8.li6"><strong>Knowledge</strong> → paste your FAQ or index <code>https://yoursite.com/faq</code> (up to 20 pages).</li>
-      <li data-i18n-html="cli.s8.li7"><strong>Provider → Test bench</strong> → ask a real question. If the answer quotes your page, you are done.</li>
+      <li data-i18n-html="cli.s6.li3"><strong>Mascots → New mascot</strong>. Give her a name and your site origin (e.g. <code>https://yoursite.com</code>).</li>
+      <li data-i18n-html="cli.s6.li4">Inside the mascot: <strong>Provider</strong> → pick the provider you just made → <em>Assign provider</em>.</li>
+      <li data-i18n-html="cli.s6.li5"><strong>Knowledge</strong> → paste your FAQ or index <code>https://yoursite.com/faq</code> (up to 20 pages). Answers come back with the pages they came from.</li>
+      <li data-i18n-html="cli.s6.li6"><strong>Provider → Test bench</strong> → ask a real question. If the answer quotes your page, you are done.</li>
     </ol>
 
-    <h2 id="s9" data-i18n="cli.s9.title">9. Embed it</h2>
-    <p data-i18n-html="cli.s9.p"><strong>Embed</strong> tab gives you one line. Put it before <code>&lt;/body&gt;</code> on your site:</p>
+    <h2 id="s7" data-i18n="cli.s7.title">7. Embed it</h2>
+    <p data-i18n-html="cli.s7.p"><strong>Embed</strong> tab gives you one line. Put it before <code>&lt;/body&gt;</code> on your site:</p>
 <pre><code>&lt;script src="https://site-mascot.&lt;your-subdomain&gt;.workers.dev/e/pk_xxxxxxxx.js" async&gt;&lt;/script&gt;</code></pre>
-    <p data-i18n="cli.s9.p2">Per-page overrides (no redeploy needed):</p>
+    <p data-i18n="cli.s7.p2">Per-page overrides (no redeploy needed):</p>
 <pre><code>&lt;script&gt;
   window.siteMascot = { side: 'left', accent: '#f472b6', peek: true, theme: 'auto', avatar: '🎀' };
 &lt;/script&gt;
 &lt;script src="https://…/e/pk_xxxxxxxx.js" async&gt;&lt;/script&gt;</code></pre>
 
-    <h2 id="s10" data-i18n="cli.s10.title">10. Custom domain (optional)</h2>
-<pre><code>npx wrangler deployments list   <span class="c" data-i18n="cli.s10.c1"># find the worker name if unsure</span></code></pre>
-    <p data-i18n-html="cli.s10.p">Easiest is the dashboard: <strong>Workers → site-mascot → Settings → Domains &amp; Routes → Add custom domain</strong>,
+    <h2 id="s8" data-i18n="cli.s8.title">8. Custom domain (optional)</h2>
+<pre><code>npx wrangler deployments list   <span class="c" data-i18n="cli.s8.c1"># find the worker name if unsure</span></code></pre>
+    <p data-i18n-html="cli.s8.p">Easiest is the dashboard: <strong>Workers → site-mascot → Settings → Domains &amp; Routes → Add custom domain</strong>,
     e.g. <code>mascot.yoursite.com</code>. Then embed that URL instead of <code>*.workers.dev</code>.</p>
 
-    <h2 id="s11" data-i18n="cli.s11.title">11. Updating later</h2>
+    <h2 id="s9" data-i18n="cli.s9.title">9. Updating later</h2>
 <pre><code>git pull
 npm install
-npm run db:remote    <span class="c" data-i18n="cli.s11.c1"># applies any new migration, old ones are harmless</span>
-npm run deploy</code></pre>
+npm run deploy    <span class="c" data-i18n="cli.s9.c1"># rebuild + create/bind D1 if needed + apply new migrations + upload</span></code></pre>
+    <p data-i18n-html="cli.s9.p">The deploy re-applies <code>migrations/all.sql</code>, and migrations are idempotent, so updating is one command. Your data stays in D1.</p>
 
-    <h2 id="s12" data-i18n="cli.s12.title">12. Troubleshooting</h2>
+    <h2 id="s10" data-i18n="cli.s10.title">10. Manual D1 (advanced)</h2>
+    <p data-i18n-html="cli.s10.p">Only needed if you want to control the database id yourself or deploy without the setup script. The automatic path above is the default.</p>
+<pre><code>npx wrangler d1 create site-mascot
+
+<span class="c" data-i18n="cli.s10.c1"># copy the printed id into wrangler.jsonc → d1_databases[0].database_id</span>
+npm run db:remote
+
+npm run deploy</code></pre>
+    <p data-i18n-html="cli.s10.p2">The <code>d1_databases</code> block in <code>wrangler.jsonc</code> already has <code>binding: "DB"</code>, <code>database_name: "site-mascot"</code> and <code>migrations_dir: "migrations"</code> - only the id is missing, on purpose. Never put <code>ADMIN_PASSWORD</code> in that file; it is committed to git.</p>
+    <div class="note" data-i18n-html="cli.s10.note">From the dashboard instead: <strong>Storage &amp; Databases → D1 SQL Database</strong> creates the database, <strong>Worker → Settings → Bindings</strong> adds the binding named <code>DB</code>. Then run <code>npm run db:remote</code> or let the Worker create the tables on the first request.</div>
+
+    <h2 id="s11" data-i18n="cli.s11.title">11. Troubleshooting</h2>
     <table>
-      <thead><tr><th data-i18n="cli.s12.th1">Error</th><th data-i18n="cli.s12.th2">What it means</th><th data-i18n="cli.s12.th3">Fix</th></tr></thead>
+      <thead><tr><th data-i18n="cli.s11.th1">Error</th><th data-i18n="cli.s11.th2">What it means</th><th data-i18n="cli.s11.th3">Fix</th></tr></thead>
       <tbody>
         <tr>
-          <td data-i18n-html="cli.s12.r1.a"><code>D1 binding 'DB' references database '00000000-…' which was not found [10181]</code></td>
-          <td data-i18n-html="cli.s12.r1.b">you deployed before uncommenting <code>d1_databases</code>, or pasted the id in the wrong place</td>
-          <td data-i18n-html="cli.s12.r1.c">step 3 + 4, then <code>npm run deploy</code></td>
+          <td data-i18n-html="cli.s11.r1.a"><code>D1 binding 'DB' references database '00000000-…' which was not found [10181]</code></td>
+          <td data-i18n="cli.s11.r1.b">the id is missing, stale, or belongs to another account</td>
+          <td data-i18n="cli.s11.r1.c">run npm run deploy again - it creates or re-binds the database for this account</td>
         </tr>
-        <tr><td data-i18n-html="cli.s12.r2.a"><code>no such table: sites</code></td><td data-i18n="cli.s12.r2.b">database exists, schema does not</td><td data-i18n-html="cli.s12.r2.c"><code>npm run db:remote</code></td></tr>
-        <tr><td data-i18n-html="cli.s12.r3.a"><code>Authentication error [code: 10000]</code></td><td data-i18n-html="cli.s12.r3.b"><code>wrangler login</code> expired</td><td data-i18n-html="cli.s12.r3.c"><code>npx wrangler login</code></td></tr>
-        <tr><td data-i18n="cli.s12.r4.a">Console: "Almost there - this Worker has no database yet"</td><td data-i18n="cli.s12.r4.b">expected on a deploy without a binding</td><td data-i18n="cli.s12.r4.c">the notice links back here</td></tr>
-        <tr><td data-i18n="cli.s12.r5.a">Login rejected</td><td data-i18n="cli.s12.r5.b">secret missing or typo</td><td data-i18n-html="cli.s12.r5.c"><code>npx wrangler secret put ADMIN_PASSWORD</code> again</td></tr>
-        <tr><td data-i18n-html="cli.s12.r6.a"><code>429</code> from the widget</td><td data-i18n="cli.s12.r6.b">per-visitor daily cap</td><td data-i18n-html="cli.s12.r6.c">raise <code>limits.perIpPerDay</code> in Assistant → Guard rails</td></tr>
-        <tr><td data-i18n="cli.s12.r7.a">Answers invented</td><td data-i18n="cli.s12.r7.b">nothing indexed for that topic</td><td data-i18n="cli.s12.r7.c">index the page, or add an FAQ pair - the prompt forbids guessing</td></tr>
+        <tr><td data-i18n-html="cli.s11.r2.a"><code>no such table: sites</code></td><td data-i18n="cli.s11.r2.b">the database exists but the schema does not yet</td><td data-i18n="cli.s11.r2.c">reload the console - the first request builds the schema; or run npm run deploy</td></tr>
+        <tr><td data-i18n="cli.s11.r3.a">Console errors after you rebound or re-created D1</td><td data-i18n="cli.s11.r3.b">the tables went away with the old database</td><td data-i18n="cli.s11.r3.c">reload once - the Worker re-creates them; the deployment check shows the schema status</td></tr>
+        <tr><td data-i18n-html="cli.s11.r4.a"><code>Authentication error [code: 10000]</code></td><td data-i18n-html="cli.s11.r4.b"><code>wrangler login</code> expired</td><td data-i18n-html="cli.s11.r4.c"><code>npx wrangler login</code></td></tr>
+        <tr><td data-i18n="cli.s11.r5.a">The password page keeps waiting</td><td data-i18n="cli.s11.r5.b">the Worker cannot see ADMIN_PASSWORD yet</td><td data-i18n="cli.s11.r5.c">check Worker → Settings → Variables and Secrets, then wait one 5-second cycle or reload</td></tr>
+        <tr><td data-i18n-html="cli.s11.r6.a"><code>429</code> from the widget</td><td data-i18n="cli.s11.r6.b">per-visitor daily cap</td><td data-i18n-html="cli.s11.r6.c">raise <code>limits.perIpPerDay</code> in Assistant → Guard rails</td></tr>
+        <tr><td data-i18n="cli.s11.r7.a">Answers invented</td><td data-i18n="cli.s11.r7.b">nothing indexed for that topic</td><td data-i18n="cli.s11.r7.c">index the page, or add an FAQ pair - the prompt forbids guessing</td></tr>
       </tbody>
     </table>
 
     <div class="next">
       <a class="btn primary" href="https://github.com/luvchippy/Site-Mascot" data-i18n="cli.next.star">Star the repo →</a>
       <a class="btn" href="cloudflare-dashboard.html" data-i18n="cli.next.ui">Dashboard guide →</a>
+      <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot" data-i18n="cli.next.btn">One-click deploy ↗</a>
     </div>
   </main>
 </div>

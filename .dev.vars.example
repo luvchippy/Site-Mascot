@@ -1,12 +1,28 @@
-# Copy to .dev.vars for local development (`npm run dev`).
-# On Cloudflare use: wrangler secret put ADMIN_PASSWORD
+# Local development only. Copy to .dev.vars ( `npm run dev` reads it automatically ).
+# 仅用于本地开发。复制为 .dev.vars（`npm run dev` 会自动读取）。
+#
+# The password below is a throwaway for localhost. On Cloudflare, ADMIN_PASSWORD
+# must be a Worker SECRET - never put it in wrangler.jsonc, never commit it:
+#   npx wrangler secret put ADMIN_PASSWORD
+# 下面这个密码只用于本机。部署到 Cloudflare 时 ADMIN_PASSWORD 必须作为 Worker
+# Secret 设置 —— 不要写进 wrangler.jsonc，也不要提交到仓库：
+#   npx wrangler secret put ADMIN_PASSWORD
+#
+# The Deploy to Cloudflare button asks for this value during deployment, so
+# button users never touch a terminal.
+# 用 Deploy to Cloudflare 按钮时，部署向导会直接询问这个值，完全不用碰命令行。
 
 ADMIN_USER=admin
-ADMIN_PASSWORD=change-me-please
+ADMIN_PASSWORD=dev
 
 # Optional: extra entropy for the session cookie signature.
 # If omitted, ADMIN_PASSWORD is used as the signing key.
+# 可选：给会话 Cookie 签名增加额外熵；不填则回退用 ADMIN_PASSWORD。
 # SESSION_SECRET=some-long-random-string
 
-# Only for local demos / CI - lets /v1/chat answer without any model binding.
-# SITEMASCOT_MOCK=1
+# Demo mode: /v1/chat answers from the retrieved material without calling any
+# model. It is ON by default for local development so `npm run smoke` passes
+# without a key. Comment it out to exercise a real provider locally.
+# 演示模式：/v1/chat 直接用检索到的原文拼答案，不调用任何模型。
+# 本地默认打开，这样没有 Key 也能跑 `npm run smoke`；想在本机测真实模型就注释掉。
+SITEMASCOT_MOCK=1

@@ -7,7 +7,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-MIT-111?style=flat-square" />
   <img alt="runtime" src="https://img.shields.io/badge/runtime-Cloudflare%20Workers-f38020?style=flat-square" />
   <img alt="runtime deps" src="https://img.shields.io/badge/runtime%20deps-1-111?style=flat-square" />
-  <img alt="docs" src="https://img.shields.io/badge/docs-deploy%20guides-111?style=flat-square" />
+  <img alt="deploy" src="https://img.shields.io/badge/deploy-one%20click-4f46e5?style=flat-square" />
 </p>
 
 <p align="center">
@@ -20,48 +20,147 @@
   <a href="README.pt-BR.md"><img alt="Português" src="https://img.shields.io/badge/Português-111?style=flat-square" /></a>
 </p>
 
-**访客不会去读你的说明书，他们只想跟客服娘说话。** Site-Mascot 把一个「客服娘」挂在网站角落——平时只露出半个
-身子，鼠标移上去才滑出来——她只用你指定过的页面回答，别的不知道就老老实实说不知道。
-
-一个 Cloudflare Worker，一个 D1 数据库，想放几位客服娘、几个站点、几个 AI 提供商都行。没有向量库、没有队列、
-没有月费。
-
-```
-你的站点  ──<script src="/e/pk_….js">──►  Worker  ──►  D1（客服娘、页面、FAQ、提供商）
-                                            │
-                                            ├──► BM25 检索（Worker 内 JS）
-                                            ├──► Workers AI 或任意 OpenAI 兼容模型
-                                            └──► 交接时推送到 Telegram / webhook / 邮箱
-```
-
 <p align="center">
-  <a href="https://luvchippy.github.io/Site-Mascot/docs/"><img alt="查看部署文档" src="https://img.shields.io/badge/📘_部署文档-CLI_%2B_控制台-4f46e5?style=for-the-badge" height="30" /></a>
+  <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" height="40" /></a>
+  &nbsp;
+  <a href="https://luvchippy.github.io/Site-Mascot/"><img alt="线上介绍页" src="https://img.shields.io/badge/🌐_线上介绍页-luvchippy.github.io%2FSite--Mascot-4ee0c1?style=for-the-badge" height="30" /></a>
+  <a href="https://site-mascot.zht93060.workers.dev/app/"><img alt="线上控制台" src="https://img.shields.io/badge/🖥️_线上控制台-site--mascot.workers.dev-4f46e5?style=for-the-badge" height="30" /></a>
 </p>
+
+**给任何网站加一位会讲解、会接待、会答疑的 AI 站娘——一个 LLM Key、一个 Cloudflare Worker、没有月费。**
+Site-Mascot 把一个「半隐身」的 AI 客服娘挂在网站角落：她只用你指定的页面回答，会标注来源，需要真人时马上推
+Telegram 给你。她是角色，不是聊天气泡——名字、头像、配色、语气、行为全归你。
+
+一个 Cloudflare Worker，一个你自己的 D1 数据库，想放几位站娘、几个站点、几个 AI 提供商都行。没有向量库、没有队列、
+没有订阅。
+
+```
+你的站点  ──<script src="/e/pk_….js">──►  Worker  ──►  D1（站娘、页面、FAQ、提供商、消息）
+                                             │
+                                             ├──► BM25 检索（Worker 内 JS）→ 带来源引用
+                                             ├──► Workers AI 或任意 OpenAI 兼容模型
+                                             └──► 交接时推送到 Telegram / webhook / 邮箱
+```
+
+- 线上介绍页：<https://luvchippy.github.io/Site-Mascot/>（301 跳到 `github.923577.xyz`，正常）
+- 线上控制台：<https://site-mascot.zht93060.workers.dev/app/>
+- 部署文档：<https://luvchippy.github.io/Site-Mascot/docs/>
 
 ---
 
-## 为什么做这个
+## 30 秒部署
 
-几乎所有「AI 客服」都要 $19–99/月，把你的知识库存到他们服务器上、塞进他们的挂件、按他们的审美决定长相。如果你
-只有个人主页、工作室页面或小店，你想要的其实是三件事：**答案来自你自己的页面**、**客服娘长成你网站的样子**、
-**流量小的时候不产生账单**。
+### 一键部署
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot)
+
+按钮会 fork 仓库到你自己的 GitHub 账号、连接一个 Cloudflare 账号、自动创建名为 `site-mascot` 的 D1、构建并部署
+Worker，然后提示你填写 `ADMIN_PASSWORD`——系统里唯一必须由你设置的凭证。其它什么都不用配。
+
+> **这条路需要一个 GitHub 账号。** 按钮背后就是 fork 仓库：不用命令行、不用本地安装，但 GitHub 登录躲不掉。
+> fork 之后的所有操作都在 Cloudflare 控制台里完成。
+
+### 或者三条命令
+
+```bash
+git clone https://github.com/luvchippy/Site-Mascot
+cd Site-Mascot
+npm i
+npx wrangler login                 # 只做一次；如果你导出了 CLOUDFLARE_API_TOKEN 可跳过
+npx wrangler secret put ADMIN_PASSWORD
+npm run deploy
+```
+
+- **D1 会自动创建。** `npm run deploy` 会执行 `scripts/setup-cloudflare.mjs`：查找或创建 `site-mascot` 数据库、把
+  `database_id` 写回 `wrangler.jsonc`、执行 `migrations/all.sql`、确认 `ADMIN_USER=admin`。仓库里**刻意不带**
+  `database_id`，因为它是账号相关的，部署时才会写进去。
+- **没有 API Token 也没关系。** 仓库里没有 `database_id` 时，Wrangler 4.45+ 会在部署时自动创建并绑定 D1。
+- **建表也是自动的。** 就算数据库是空的，Worker 首次请求也会自动建好所有表（`src/schema.ts` +
+  `migrations/all.sql`）。**永远不需要手动执行 SQL。**
+- **`ADMIN_USER=admin`** 已经写在 `wrangler.jsonc` 的 `vars` 里。
+
+`npm run deploy` 等价于 `npm run build && wrangler deploy`——`prebuild` 钩子会先跑
+`scripts/setup-cloudflare.mjs`，所以在 Wrangler 去找数据库之前，它已经被创建好了。
+
+### 或者在 Cloudflare 控制台里连仓库（Workers Builds）
+
+如果你更想「推到 GitHub，让 Cloudflare 构建」，在 **Workers & Pages → Create → Connect to Git** 里连上仓库，然后填：
+
+| 配置项 | 值 |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+之后每次推送到这个分支都会自动构建并部署。D1 由构建步骤创建（`scripts/setup-cloudflare.mjs`，用的是本次构建的
+`CLOUDFLARE_API_TOKEN`）；如果构建令牌没有建库权限，则交给 Wrangler 自己的自动创建。
+
+> **有一个权限要确认。** Workers Builds 的令牌默认只带 Workers / KV / R2 权限，**不含 D1**。如果第一次构建卡在数据库
+> 绑定上报错：要么去构建配置的 API Token 里补上 **D1: Edit**；要么手动建一次库（控制台 → Storage & Databases →
+> D1 → Create → `site-mascot`，再到 Workers → 这个 Worker → Settings → Bindings 里把 D1 绑成 `DB`）后重新部署。
+> 表结构由 Worker 自己建，两条路都不用你跑 SQL。
+
+---
+
+## 部署之后会发生什么
+
+1. 打开 `https://<你的-worker>.workers.dev/`。根路径会 302 跳到 `/app/`。
+2. **欢迎页。** 第一次访问 `/app/` 会看到 30 秒介绍：她能做什么、让她开口的三步。看过一次（或点「跳过介绍」）
+   就不再出现。
+3. **部署自检。** 只要还没设 `ADMIN_PASSWORD`，`/app/` 会显示一张中英双语「部署自检 / Deployment check」页，列出
+   四项状态：**D1 database**、**Database schema**、**ADMIN_USER**、**ADMIN_PASSWORD**，并给出两种设置密码的方式
+   （Cloudflare 控制台 → *Variables and Secrets*，或 `npx wrangler secret put ADMIN_PASSWORD`）。它每 5 秒自动检查，
+   一旦检测到密码就自动进入登录页。
+4. **登录。** 用户名 `admin`，密码就是刚才设的那个。
+5. **建一位站娘。** 名字、头像、主色、允许来源；稍后复制她的一行嵌入代码。
+6. **加一个 AI 提供商。** 在控制台 **AI providers** 里选一个预设、粘 Key 就行。模型 Key **不是** Worker 变量，
+   存在你的 D1 里，改模型不用重新部署。
+7. **喂知识。** 抓一个网址、贴文本、或者写 FAQ。
+8. **贴一行代码**到你的站点：
+
+   ```html
+   <script src="https://<你的-worker>.workers.dev/e/pk_xxxxxxxx.js" async></script>
+   ```
+
+介绍页在 `/welcome`；`/` 永远进控制台。
+
+---
+
+## 为什么不是又一个 chatbot
 
 | | Site-Mascot | 托管型客服机器人 |
 |---|---|---|
 | 月费 | **免费额度内 $0** | $19 – $99 |
 | 知识库在哪 | **你自己的 D1 数据库** | 他们云上 |
-| 客服娘人设 | **每个站点独立，全可改** | 通常只有一副嘴脸 |
-| AI 提供商 | **随便换、可共享，任何兼容端点** | 由他们决定 |
-| 交接提醒 | **Telegram / webhook / 邮件，都是你的** | 他们支持的集成清单 |
+| 回答方式 | **从你的页面检索，带来源引用** | 一次性提示词，无出处 |
+| 人设 | **每位站娘独立：名字、头像、配色、语气、规则** | 通常只有一副嘴脸 |
+| 语言 | **跟随访客语言，中英混排检索** | 常常英文优先 |
+| 站点 | **多站娘、多来源、一个 Worker** | 按席位收费 |
+| 交接 | **Telegram / webhook / 邮件（Resend），都是你的** | 他们支持的集成清单 |
+| 数据 | **控制台里看得见，也在你自己的 D1 里** | 他们的仪表盘 |
 | 能不能逐行读 | **能，MIT** | 不能 |
+
+展开说：
+
+- **是知识检索，不是感觉。** 页面被抓取、切块，在 Worker 里用 BM25 排序，取前几块塞进固定的提示词预算；回包带
+  `sources[]`，挂件据此显示答案出处。检索为空就强制「我不知道」——绝不逼模型猜。
+- **来源引用。** `sources[]` 同时出现在 `/v1/chat` 响应和挂件界面里。
+- **天生双语。** 中文按「单字 + 二元组」索引，英文整词加轻量词干，问「return」也能撞上「Returns」；站娘用访客的
+  语言回答，除非你固定一种。
+- **多站娘、多站点。** 每位有独立的允许来源和嵌入 key；一个 Worker、一个 D1 全部伺候。
+- **能落地的交接。** 退款、法律、「我要人工」：跳过模型，亮出你的联系方式，推 Telegram、webhook、Resend 邮件，
+  同一会话只提醒一次。
+- **数据归你。** 站娘、索引页、FAQ、提供商、用量都在你的 D1 里，控制台里能看；想看原始行就开 Cloudflare 的 D1
+  控制台。
+- **没有月费。** Workers、D1、Workers AI 都有免费额度；超了 Workers Paid 是 $5/月。
+- **MIT。** fork、自托管、逐行读都行。
 
 ---
 
 ## 截图
 
-| 客服娘——卡片式层级 | AI 提供商 |
+| 站娘——卡片式层级 | AI 提供商 |
 |---|---|
-| ![客服娘列表](docs/console-mascots.png) | ![提供商](docs/console-providers.png) |
+| ![站娘列表](docs/console-mascots.png) | ![提供商](docs/console-providers.png) |
 
 | 深色模式 | 挂件实装效果 |
 |---|---|
@@ -71,84 +170,56 @@
 
 ## 你会得到什么
 
-- **多个客服娘、多个站点。** 每位有自己的名字、头像、主色、语气、允许来源和一行嵌入代码。控制台就是一叠卡片：
-  客服娘 → 站点 → 大脑 → 代码片段。
-- **提供商是一份列表，不是一个输入框。** Workers AI 和任意 OpenAI 兼容端点（智谱、DeepSeek、Groq、OpenRouter、
-  Ollama）并存，每位客服娘挑一个用。一个 key 可以伺候好几位。
+- **多个站娘、多个站点。** 每位有自己的名字、头像、主色、语气、允许来源和一行嵌入代码。控制台就是一叠卡片：
+  站娘 → 站点 → 大脑 → 代码片段。
+- **提供商是一份列表，不是一个输入框。** Workers AI 和任意 OpenAI 兼容端点（智谱 GLM、DeepSeek、OpenAI、
+  Groq、OpenRouter、本地 Ollama）并存，每位站娘挑一个用。一个 key 可以伺候好几位。
 - **她只被允许用你给的知识。** 给一个网址（跟一层同站链接）、贴文本、或写 FAQ。全部切块进 D1，用 BM25 排序——
   没有 embedding 费用、没有向量数据库、每次查询零成本。
-- **中英混排分词。** 中文按「单字 + 二元组」索引，英文整词加轻量词干，所以问「return」也能撞上写「Returns」的页面。
+- **中英混排分词。** 中文按「单字 + 二元组」索引，英文整词加轻量词干。
 - **半个身子藏在边缘。** 平时露一半，鼠标移上去滑出来。左右、尺寸、距底、主色、头像、动效、面板宽度、圆角、
   提示音、未读红点，全是配置，不用重新构建。
 - **跟随站点背景的深浅色。** `auto` 会采样宿主页面背景亮度，深色面板不会落到白站上（反过来也不会）。
-- **一个真正的控制台** `/app`：深浅色 + 中英双语（🌏 切换），密码门禁走 Worker 密钥。Worker 根路径直接跳控制台，
-  介绍页在 `/welcome.html`。
+- **一个真正的控制台** `/app`：深浅色 + 中英双语（🌏 切换），密码门禁走 Worker Secret。宽屏铺满，手机上是顶部
+  横向导航 + 首次使用的 hero 引导卡。
+- **首次使用引导。** 空控制台里有一张 hero 卡，按「提供商 → 站娘 → 知识 → 嵌入」带你走一遍。
 - **能落地的交接。** 退款、法律、「我要人工」这类问题直接跳过模型，亮出你的联系方式，同时推一条到 Telegram、
   webhook 或邮箱，同一会话只提醒一次。
 - **插件化。** `POST /v1/chat`（Bearer key）+ `siteMascot.open/ask/close` + `sitemascot:*` 事件。
 
 ---
 
-## 快速开始
+## 绑定与变量
 
-**所有资源都由你自己创建**——这个仓库不会去动你的 Cloudflare 账号。第一次部署失败（或者部署出一个没有数据库的
-Worker）是正常的，照着报错走一遍就对了。
+| 名称 | 类型 | 从哪来 | 用途 |
+|---|---|---|---|
+| `DB` | D1 binding | `npm run deploy` / Wrangler 4.45+ 自动创建；id 写进 `wrangler.jsonc` | 站娘、页面、FAQ、提供商、消息、用量 |
+| `ASSETS` | 静态资源 binding | `wrangler.jsonc` → `assets` | 介绍页、控制台、`embed.js` |
+| `AI` | Workers AI binding，可选 | 取消 `"ai": { "binding": "AI" }` 注释 | 免费日额度、无需 key；要重新部署 |
+| `ADMIN_USER` | 普通变量 | `wrangler.jsonc` → `vars`，默认已是 `admin` | 控制台登录名 |
+| `ADMIN_PASSWORD` | **Secret（必须）** | `npx wrangler secret put ADMIN_PASSWORD`，或控制台 Variables and Secrets | 唯一必须自己设的凭证 |
+| `SESSION_SECRET` | Secret，可选 | `npx wrangler secret put SESSION_SECRET` | 换密码时不让所有会话失效；不填回退用 `ADMIN_PASSWORD` |
 
-**完整图文步骤：[部署文档站](https://luvchippy.github.io/Site-Mascot/docs/)**
-
-```bash
-git clone https://github.com/luvchippy/Site-Mascot
-cd Site-Mascot
-npm install
-npx wrangler login
-
-# 1. 你自己的数据库——把它打印的 id 抄下来
-npx wrangler d1 create site-mascot
-
-# 2. 把 id 填进 wrangler.jsonc，取消 "d1_databases" 那段注释，然后
-npm run db:remote
-
-# 3. 系统里唯一的凭证（是 secret，永远不要写进文件）
-npx wrangler secret put ADMIN_PASSWORD
-
-# 4. 上线
-npm run deploy
-```
-
-然后打开 `https://site-mascot.<你的子域>.workers.dev/`——**根路径会直接跳到控制台 `/app`**，介绍页在
-`/welcome.html`。登录 → 加一个 **AI 提供商** → 建一位**客服娘** → 喂**知识库** → 复制嵌入代码。
-
-```html
-<script src="https://site-mascot.you.workers.dev/e/pk_xxxxxxxxxxxx.js" async></script>
-```
-
-- 命令行路线：[docs/cloudflare-cli.html](https://luvchippy.github.io/Site-Mascot/docs/cloudflare-cli.html)
-- 纯网页（不用终端）：[docs/cloudflare-dashboard.html](https://luvchippy.github.io/Site-Mascot/docs/cloudflare-dashboard.html)
-
-### 环境变量与密钥
-
-| 名称 | 类型 | 用途 |
-|---|---|---|
-| `ADMIN_USER` | 普通变量 | 登录名，默认 `admin` |
-| `ADMIN_PASSWORD` | **密钥（secret）** | 系统唯一凭证：`wrangler secret put`，或在控制台 Variables and Secrets 里加 |
-| `SESSION_SECRET` | 密钥，可选 | 换密码时不让所有会话失效 |
+模型 Key **不是** Worker 变量：登录后在控制台 **AI providers** 里填，存在 D1，公开响应一律剥离，永不下发浏览器。
 
 ### 模型提供商
 
 | 类型 | 控制台里怎么填 | 说明 |
 |---|---|---|
-| **Workers AI** | `@cf/…` 模型 id，例如 `@cf/qwen/qwen2.5-7b-instruct` | 需要取消 `ai` 绑定注释；每天有免费额度，不需要 key |
-| **OpenAI 兼容** | base URL + key + model | 智谱 `https://open.bigmodel.cn/api/paas/v4`（`glm-4-flash` 免费）、DeepSeek、Groq、OpenRouter、本地 Ollama |
+| **Workers AI** | `@cf/…` 模型 id，例如 `@cf/qwen/qwen2.5-7b-instruct` | 需要取消 `ai` 绑定注释；每天免费额度，不需要 key |
+| **OpenAI 兼容** | base URL + key + model | 智谱 `https://open.bigmodel.cn/api/paas/v4`（`glm-4-flash` 有 key 就免费）、DeepSeek、OpenAI、Groq、OpenRouter、本地 Ollama |
+
+第一次用大模型 Key？先用智谱 `glm-4-flash`（有 key 免费），或者 Workers AI（免费额度、连 key 都不用）。
 
 ---
 
 ## 一次提问是怎么被回答的
 
 1. 挂件把最近 12 轮对话用站点公钥 POST 到 `/v1/chat`。
-2. Worker 先按这位客服娘的白名单校验 `Origin`，再在 D1 里累加该访客当天的次数。
+2. Worker 先按这位站娘的白名单校验 `Origin`，再在 D1 里累加该访客当天的次数。
 3. 检索：查询词先用 SQL 在 `lower(body)` 上 `LIKE` 粗筛，再在 JS 里做 BM25 精排，取前 6 块塞进 6 kB 上下文预算。
 4. 拼提示词：内置规则 → 你的附加指令 → 人工联系方式 → FAQ 条目 → 原文片段。
-5. 由这位客服娘绑定的提供商作答。检索为空就把回答压回兜底话术，挂件同时显示交接卡片。
+5. 由这位站娘绑定的提供商作答。检索为空就把回答压回兜底话术，挂件同时显示交接卡片。
 6. 两条消息写进 D1（`messages`），返回里带 `sources[]` 与 `handoff` 标记。
 7. 发生交接（或提供商报错）时触发通知扇出：Telegram、webhook、邮件，三个都可不填，同一会话去重。
 
@@ -158,7 +229,7 @@ npm run deploy
 
 ## 配置
 
-每位客服娘一整列 JSON，全部在控制台里改。默认值见 [`src/env.ts`](src/env.ts)。
+每位站娘一整列 JSON，全部在控制台里改。默认值见 [`src/env.ts`](src/env.ts)。
 
 | 分组 | 字段 |
 |---|---|
@@ -240,7 +311,26 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 - 出错统一是 JSON：`{"error":"…"}`，状态码 400 / 401 / 403 / 429 / 503。
 
 ### `GET /v1/site/:key` —— 公开配置（凭证已剥离）
-### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.1.0","database":true,"ai":true}`
+
+### `GET /api/setup` —— 部署自检
+
+无需鉴权，不含任何密钥。控制台启动时先调它，据此决定显示「部署自检页」还是登录页。返回结构：
+
+```json
+{
+  "ready": false,
+  "database": true,
+  "schema": true,
+  "adminUser": "admin",
+  "missing": ["ADMIN_PASSWORD"],
+  "docs": "https://luvchippy.github.io/Site-Mascot/docs/",
+  "consolePath": "/app/"
+}
+```
+
+`missing` 目前只会出现 `ADMIN_PASSWORD`。这个响应里没有逐项变量明细。
+
+### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
 
 ### 挂件运行时
 
@@ -258,7 +348,7 @@ SiteMascot.config();
 
 ## 安全模型
 
-- **唯一凭证。** `ADMIN_PASSWORD`（可选 `ADMIN_USER`）是 Worker 密钥。会话是 HMAC-SHA256 签名 Cookie
+- **唯一凭证。** `ADMIN_PASSWORD`（可选 `ADMIN_USER`）是 Worker Secret。会话是 HMAC-SHA256 签名 Cookie
   （`HttpOnly`、`SameSite=Lax`、7 天），有 `SESSION_SECRET` 时用它签名。
 - **暴力破解限流。** 每 IP 每分钟 8 次失败登录（isolate 内计数）。
 - **每站点 Origin 白名单。** 留空表示「任意来源」——测试方便，上线前务必收紧。
@@ -288,16 +378,23 @@ Worker 会发出去的东西只有两类：问题、检索片段、你的指令 
 
 ## 常见问题
 
-| 现象 | 原因 / 处理 |
-|---|---|
-| `D1 binding 'DB' references database '00000000-…' which was not found [10181]` | 你还没把数据库绑定接上。创建 D1、填 id、取消 `d1_databases` 注释、重新部署。 |
-| 控制台显示「这个 Worker 还没有数据库」 | 同一个原因，只是改成运行时提示——那个提示里有文档链接。 |
-| `no such table: sites` | 表结构没灌：`npm run db:remote`。 |
-| 登录一直失败 | `ADMIN_PASSWORD` 没设：命令行用 secret，网页端用 Variables and Secrets。 |
-| 显示 `No AI binding` | `ai` 绑定被注释了——取消注释，或改用 OpenAI 兼容提供商。 |
-| 新页面没被用上 | 没索引：Knowledge 里看文档数，再用与页面用词相近的问题试。 |
-| `origin not allowed` | 在 *Allowed origin* 里填精确来源，多个用逗号隔开，末尾不要带斜杠。 |
-| `429 Daily limit reached` | 撞到 `limits.perIpPerDay`——到 Assistant → Guard rails 调大。 |
+**登录一直失败？** `ADMIN_PASSWORD` 没设，或者输错了。打开 `/app/` 的部署自检页：它会告诉你 Worker 能不能看到这个
+Secret，并给出两种设置方式。刚设完就等 5 秒的自动检查，或者刷新一下。
+
+**我重新绑定了 D1，控制台现在报错？** 空的或重建过的数据库现在都没关系：Worker 会在下一次请求自动建表，自检页里
+的 *Database schema* 会显示状态。刷新一次；还报错就再跑一次 `npm run deploy`（会重新执行 `migrations/all.sql`）。
+
+**怎么换模型？** 控制台 → **AI providers** → 改现有提供商，或再加一个，在站娘的 **Provider** 里指过去。不用重新
+部署，也不是 Worker 变量。
+
+**要花多少钱？** 免费额度够个人站或小店用。用免费模型一天问再多也不花钱；付费模型按提供商的价格按 token 计。
+只有超过免费额度才需要 Workers Paid $5/月。
+
+**完全没有 Cloudflare 账号能跑吗？** 开发可以：`npm run dev` 用 `wrangler.dev.jsonc`，模拟本地 D1 + 假模型。
+真正部署永远读 `wrangler.jsonc`。
+
+**D1 的 `database_id` 在哪？** 仓库里刻意没有。`npm run deploy` 会自动写进 `wrangler.jsonc`；没有 id 时
+Wrangler 4.45+ 也会自己创建。
 
 ---
 
@@ -307,21 +404,21 @@ Worker 会发出去的东西只有两类：问题、检索片段、你的指令 
 cp .dev.vars.example .dev.vars   # ADMIN_PASSWORD=dev，SITEMASCOT_MOCK=1
 npm run db:local                 # 建表到模拟 D1（wrangler.dev.jsonc）
 npm run dev                      # http://127.0.0.1:8787/app
-npm run smoke                    # 29 项端到端检查（对着运行中的 Worker）
+npm run smoke                    # 对着运行中的 Worker 做端到端检查
 ```
 
-`npm run dev` 用 `wrangler.dev.jsonc`（假数据库 id、模拟模型），所以你没有任何 Cloudflare 账号也能先把界面点
-一遍。真正部署永远读 `wrangler.jsonc`。
+`npm run dev` 用 `wrangler.dev.jsonc`（假数据库 id、模拟模型），所以你没有任何 Cloudflare 账号也能先把界面点一遍。
+真正部署永远读 `wrangler.jsonc`。
 
 目录结构：
 
 ```
-src/            Worker：路由（admin、public、embed）、认证、D1 访问、BM25 检索、提供商、通知
+src/            Worker：路由（admin、public、embed）、认证、D1 访问、BM25 检索、提供商、通知、schema
 admin/          React 控制台（Vite）→ 构建进 public/app
 public/         落地页、embed.js 挂件、favicon
 docs/           GitHub Pages：落地页 + 部署指南
-migrations/     D1 表结构（0001 初始、0002 通知、0003 提供商）
-scripts/        migrate、smoke
+migrations/     D1 表结构（0001 初始、0002 通知、0003 提供商、all.sql）
+scripts/        setup-cloudflare、migrate、smoke、i18n
 ```
 
 ---
@@ -332,7 +429,7 @@ scripts/        migrate、smoke
 - [ ] 导入 `sitemap.xml`，以及带差异对比的「重新抓取」
 - [ ] 👍/👎 反馈存进 D1，生成「答得最差的问题」
 - [ ] 控制台多语言（先做简体中文）
-- [ ] 客服娘预设（头像、配色、语气），可以导出 JSON 互相分享
+- [ ] 站娘预设（头像、配色、语气），可以导出 JSON 互相分享
 - [ ] 在通用 webhook 之上加 Slack / 飞书预设
 
 欢迎 PR —— 尤其是分词改进、模型适配和翻译。
@@ -346,4 +443,4 @@ scripts/        migrate、smoke
 
 ## 许可证
 
-MIT。拿去用、拿去 fork、拿去卖给你的客户 —— 保留版权声明即可。
+MIT。拿去用、拿去 fork、拿去卖给客户 —— 保留版权声明即可。

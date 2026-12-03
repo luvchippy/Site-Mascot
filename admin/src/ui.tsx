@@ -20,12 +20,13 @@ export function Text(props: {
   mono?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <input
       type={props.type || 'text'}
       value={props.value}
       disabled={props.disabled}
-      placeholder={props.placeholder}
+      placeholder={props.placeholder ? t(props.placeholder) : undefined}
       onChange={(e) => props.onChange(e.target.value)}
       style={props.mono ? { fontFamily: 'var(--mono)', fontSize: 12.5 } : undefined}
       spellCheck={false}
@@ -34,11 +35,12 @@ export function Text(props: {
 }
 
 export function Area(props: { value: string; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
+  const { t } = useI18n();
   return (
     <textarea
       rows={props.rows ?? 5}
       value={props.value}
-      placeholder={props.placeholder}
+      placeholder={props.placeholder ? t(props.placeholder) : undefined}
       onChange={(e) => props.onChange(e.target.value)}
     />
   );
@@ -124,6 +126,9 @@ export function Btn(props: {
   title?: string;
 }) {
   const { t } = useI18n();
+  // Labels are written in English and translated at render time; free-form
+  // children (icons, JSX fragments) are rendered as-is.
+  // 按钮文案统一写英文、渲染时翻译；非字符串 children（图标、JSX 片段）原样输出。
   const cls = ['btn', props.kind && props.kind !== 'plain' ? props.kind : '', props.size === 'sm' ? 'sm' : '']
     .filter(Boolean)
     .join(' ');

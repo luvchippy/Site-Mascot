@@ -254,7 +254,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 - 에러는 JSON입니다: `{"error":"…"}`와 400 / 401 / 403 / 429 / 503.
 
 ### `GET /v1/site/:key` - 공개 설정 (자격 증명 제거)
-### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.1.0","database":true,"ai":true}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
 
 ### 위젯 런타임
 

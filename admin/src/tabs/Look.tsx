@@ -2,6 +2,10 @@ import type { TabProps } from '../SiteView';
 import { Card, Check, Color, Field, Select, Slider } from '../ui';
 
 export default function LookTab({ cfg, set }: TabProps) {
+  // Pure presentation settings: everything here is read by public/embed.js on the
+  // visitor's page, so changes only show up after Save + a preview reload.
+  // 纯外观设置：这些值最终由访客页面里的 public/embed.js 读取，
+  // 所以改完要保存、并刷新预览才能看到效果。
   return (
     <>
       <Card title="Colour & theme">
@@ -62,6 +66,9 @@ export default function LookTab({ cfg, set }: TabProps) {
             <Slider value={cfg.panel.radius} min={0} max={28} suffix="px" onChange={(v) => set('panel', { radius: v })} />
           </Field>
           <div className="field">
+            {/* A checkbox still gets a field label, so it lines up with the
+                sliders above instead of jumping to the left edge. */}
+            {/* 复选框也套一层 field 标签，这样它和上面的滑块对齐，不会突然贴到左边缘。 */}
             <label>Edge peek</label>
             <Check
               checked={cfg.launcher.peek}

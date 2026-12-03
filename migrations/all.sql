@@ -1,10 +1,19 @@
 -- Site-Mascot - complete schema in one file.
+-- Site-Mascot —— 完整建表脚本（单文件版）。
 --
 -- Use this when the D1 dashboard's SQL editor refuses the three separate
 -- migrations ("No SQL statements detected."). Paste the whole file into
 -- Storage & Databases -> D1 -> your database -> Console, then Run.
 --
+-- 当 D1 控制台的 SQL 编辑器不认三个分拆的 migration（提示
+-- "No SQL statements detected."）时用这个文件：整段粘贴到
+-- Storage & Databases -> D1 -> 你的数据库 -> Console，点 Run。
+--
 -- Every statement is idempotent: running it twice is harmless.
+-- 每条语句都是幂等的（IF NOT EXISTS），重复执行无副作用。
+-- The Worker also runs this file automatically on the first request
+-- (src/schema.ts), so you never have to paste it by hand.
+-- Worker 首次请求也会自动执行本文件（src/schema.ts），通常根本不用手动粘贴。
 
 CREATE TABLE IF NOT EXISTS sites (
   id          TEXT PRIMARY KEY,

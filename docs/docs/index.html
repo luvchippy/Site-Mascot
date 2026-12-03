@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title data-i18n="ov.meta.title">Docs - Site-Mascot</title>
-<meta name="description" data-i18n-content="ov.meta.desc" content="Deploy Site-Mascot to Cloudflare: what you need, the two paths (CLI or dashboard), runtime variables, data model and troubleshooting." />
+<meta name="description" data-i18n-content="ov.meta.desc" content="Deploy Site-Mascot to Cloudflare: the one-click button, the three-command CLI path, the dashboard path, what the deployment check page does, bindings and troubleshooting." />
 <link rel="icon" href="../favicon.svg" />
 <link rel="stylesheet" href="docs.css" />
 <link rel="stylesheet" href="../i18n/lang.css" />
@@ -29,12 +29,16 @@
       <li><a class="on" href="index.html" data-i18n="side.ov">Overview</a></li>
       <li><a href="cloudflare-cli.html" data-i18n="side.cli">Deploy with the CLI</a></li>
       <li><a href="cloudflare-dashboard.html" data-i18n="side.ui">Deploy in the dashboard</a></li>
+      <li><a href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot" data-i18n="side.btn">One-click deploy ↗</a></li>
     </ul>
     <h4 data-i18n="side.ref">Reference</h4>
     <ul>
+      <li><a href="#after" data-i18n="side.after">After you deploy</a></li>
+      <li><a href="#api" data-i18n="side.api">HTTP API</a></li>
       <li><a href="#variables" data-i18n="side.vars">Variables &amp; secrets</a></li>
       <li><a href="#data" data-i18n="side.data">What lives in D1</a></li>
       <li><a href="#local" data-i18n="side.local">Local development</a></li>
+      <li><a href="#advanced" data-i18n="side.advanced">Manual D1 (advanced)</a></li>
       <li><a href="#trouble" data-i18n="side.trouble">Troubleshooting</a></li>
     </ul>
     <h4 data-i18n="side.else">Elsewhere</h4>
@@ -46,24 +50,35 @@
 
   <main>
     <h1 data-i18n="ov.h1">Deploy Site-Mascot</h1>
-    <p class="lede" data-i18n="ov.lede">One Worker, one D1 database, your own keys. Nothing in this repository touches your Cloudflare account - you create every resource yourself, then wire it up.</p>
+    <p class="lede" data-i18n="ov.lede">One Worker, one D1 database, your own keys. Deployment is automatic: the database is created and bound for you, the schema builds itself, and the only thing you must provide is a password.</p>
 
-    <div class="note warn" data-i18n-html="ov.warn">
-      <strong>First deploy fails on purpose.</strong> The repository ships with the database binding <em>commented out</em>.
-      A Worker with no D1 binding cannot answer questions. Deploy once, read the error, follow the guide, deploy again.
-      That is the intended path - it is how you keep control of your own account.
+    <p class="deployrow">
+      <a class="deploybtn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" data-i18n-alt="ov.deployButton.alt" /></a>
+    </p>
+
+    <div class="note ok" data-i18n-html="ov.note">
+      <strong>Nothing here touches your account until you run it.</strong> <code>npm run deploy</code> runs
+      <code>scripts/setup-cloudflare.mjs</code>, which finds or creates the <code>site-mascot</code> D1, writes its
+      <code>database_id</code> into <code>wrangler.jsonc</code>, applies <code>migrations/all.sql</code> and confirms
+      <code>ADMIN_USER=admin</code>. Without an API token, Wrangler 4.45+ provisions the database itself. If the database
+      is empty, the Worker creates the tables on the first request - <strong>you never run SQL by hand.</strong>
     </div>
 
-    <h2 data-i18n="ov.two.title">Two ways to do it</h2>
-    <div class="grid2">
+    <h2 data-i18n="ov.two.title">Three ways to do it</h2>
+    <div class="grid2 grid3">
+      <div class="card">
+        <h3 style="margin-top:0" data-i18n="ov.card.btn.title">One click</h3>
+        <p style="font-size:14px" data-i18n="ov.card.btn.body">Fork, create D1, build, deploy and prompt for the admin password - all from the button.</p>
+        <a class="deploybtn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare" data-i18n-alt="ov.deployButton.alt" /></a>
+      </div>
       <div class="card">
         <h3 style="margin-top:0" data-i18n="ov.card.cli.title">Command line</h3>
-        <p style="font-size:14px" data-i18n="ov.card.cli.body">Fastest if you have a terminal open. Three commands and you are live.</p>
+        <p style="font-size:14px" data-i18n="ov.card.cli.body">Fastest if you have a terminal open. Three commands and you are live - the database comes along.</p>
         <a class="btn primary" href="cloudflare-cli.html" data-i18n="ov.card.cli.cta">CLI guide →</a>
       </div>
       <div class="card">
         <h3 style="margin-top:0" data-i18n="ov.card.ui.title">Cloudflare dashboard</h3>
-        <p style="font-size:14px" data-i18n="ov.card.ui.body">No terminal at all. Create D1, the Worker and the secret by clicking.</p>
+        <p style="font-size:14px" data-i18n="ov.card.ui.body">No terminal at all. Connect your fork, let the build provision D1, add the secret by clicking.</p>
         <a class="btn" href="cloudflare-dashboard.html" data-i18n="ov.card.ui.cta">Dashboard guide →</a>
       </div>
     </div>
@@ -72,21 +87,41 @@
     <table>
       <thead><tr><th data-i18n="ov.need.th1">Thing</th><th data-i18n="ov.need.th2">Why</th><th data-i18n="ov.need.th3">Cost</th></tr></thead>
       <tbody>
-        <tr><td data-i18n="ov.need.r1.a">A Cloudflare account</td><td data-i18n="ov.need.r1.b">Workers + D1 live there</td><td data-i18n="ov.need.r1.c">free plan is enough</td></tr>
+        <tr><td data-i18n="ov.need.r1.a">A Cloudflare account (+ a GitHub account for the button / Git routes)</td><td data-i18n="ov.need.r1.b">Workers + D1 live there. The button and the Git import both start from a GitHub fork, so a GitHub login is required.</td><td data-i18n="ov.need.r1.c">free plan is enough</td></tr>
         <tr><td data-i18n="ov.need.r2.a">Node.js 20+ (CLI path only)</td><td data-i18n-html="ov.need.r2.b">to run <code>wrangler</code> and the build</td><td data-i18n="ov.need.r2.c">free</td></tr>
-        <tr><td data-i18n="ov.need.r3.a">A D1 database you create</td><td data-i18n="ov.need.r3.b">mascots, knowledge, conversations</td><td data-i18n="ov.need.r3.c">free tier</td></tr>
-        <tr><td data-i18n="ov.need.r4.a">A model provider</td><td data-i18n="ov.need.r4.b">who writes the answers</td><td data-i18n="ov.need.r4.c">Workers AI free allowance, or a key from Zhipu / DeepSeek / Groq / Ollama</td></tr>
+        <tr><td data-i18n="ov.need.r3.a">An admin password</td><td data-i18n="ov.need.r3.b">the only credential in the system</td><td data-i18n="ov.need.r3.c">free</td></tr>
+        <tr><td data-i18n="ov.need.r4.a">A model provider</td><td data-i18n="ov.need.r4.b">who writes the answers - added in the console, not in a Worker variable</td><td data-i18n="ov.need.r4.c">Workers AI free allowance, or a key from Zhipu / DeepSeek / OpenAI / Groq / Ollama</td></tr>
         <tr><td data-i18n="ov.need.r5.a">A domain (optional)</td><td data-i18n-html="ov.need.r5.b">a nicer widget URL than <code>*.workers.dev</code></td><td data-i18n="ov.need.r5.c">you already own it</td></tr>
       </tbody>
     </table>
 
+    <h2 id="after" data-i18n="ov.after.title">After you deploy</h2>
+    <ol>
+      <li data-i18n-html="ov.after.li1">Open <code>https://&lt;worker&gt;.workers.dev/</code>. The root path 302s to <code>/app/</code>.</li>
+      <li data-i18n="ov.after.li2">If the admin password is not set yet, the console shows the <strong>Deployment check</strong> page: D1 database, database schema, ADMIN_USER and ADMIN_PASSWORD, with both ways to set the secret.</li>
+      <li data-i18n="ov.after.li3">The page re-checks every 5 seconds, then forwards you to the login form as soon as the secret is visible to the Worker.</li>
+      <li data-i18n="ov.after.li4">Sign in, open <strong>AI providers</strong> and add a provider. Keys are stored in D1; changing a model never needs a redeploy.</li>
+      <li data-i18n="ov.after.li5">Create a mascot, assign the provider, index knowledge or FAQ pairs, then copy the embed line from the <strong>Embed</strong> tab.</li>
+    </ol>
+    <div class="note" data-i18n="ov.after.note">The console also has a first-run hero card on an empty account, and the marketing page stays at <code>/welcome</code>. The very first visit to <code>/app/</code> shows a 30-second welcome (what she does, the three steps to make her talk) before the deployment check.</div>
+
+    <h2 id="api" data-i18n="ov.api.title">HTTP API</h2>
+    <p data-i18n-html="ov.api.p">The console calls <code>GET /api/setup</code> on boot to decide between the deployment check page and the login form. It needs no auth and returns no secrets:</p>
+<pre><code>curl https://&lt;worker&gt;.workers.dev/api/setup
+{"ready":false,"database":true,"schema":true,"adminUser":"admin",
+ "missing":["ADMIN_PASSWORD"],
+ "docs":"https://luvchippy.github.io/Site-Mascot/docs/",
+ "consolePath":"/app/"}</code></pre>
+    <p data-i18n="ov.api.p2">The fields are fixed: ready, database, schema, adminUser, missing, docs and consolePath. missing currently only ever contains ADMIN_PASSWORD - there is no per-variable dump.</p>
+    <p data-i18n="ov.api.p3">GET /v1/health returns the version (0.2.0) plus database and AI binding state; POST /v1/chat serves the widget and plugin calls. The README API section has the request and response bodies.</p>
+
     <h2 id="variables" data-i18n="ov.vars.title">Variables and secrets</h2>
-    <p data-i18n="ov.vars.p">The console has exactly one login. It is guarded by two values you set yourself:</p>
+    <p data-i18n="ov.vars.p">The console has exactly one login. The only value you must provide is a password:</p>
     <table>
       <thead><tr><th data-i18n="ov.vars.th1">Name</th><th data-i18n="ov.vars.th2">Type</th><th data-i18n="ov.vars.th3">Value</th><th data-i18n="ov.vars.th4">Where it goes</th></tr></thead>
       <tbody>
-        <tr><td><code>ADMIN_USER</code></td><td data-i18n="ov.vars.r1.b">plain variable</td><td data-i18n-html="ov.vars.r1.c"><code>admin</code> (or anything)</td><td data-i18n-html="ov.vars.r1.d"><code>wrangler.jsonc</code> → <code>vars</code>, or dashboard → Variables</td></tr>
-        <tr><td><code>ADMIN_PASSWORD</code></td><td data-i18n-html="ov.vars.r2.b"><strong>secret</strong></td><td data-i18n="ov.vars.r2.c">a long random string</td><td data-i18n-html="ov.vars.r2.d"><code>wrangler secret put</code>, or dashboard → Variables and Secrets → Secret</td></tr>
+        <tr><td><code>ADMIN_USER</code></td><td data-i18n="ov.vars.r1.b">plain variable</td><td data-i18n-html="ov.vars.r1.c">ships as <code>admin</code> - leave it alone</td><td data-i18n-html="ov.vars.r1.d">already in <code>wrangler.jsonc</code> → <code>vars</code></td></tr>
+        <tr><td><code>ADMIN_PASSWORD</code></td><td data-i18n-html="ov.vars.r2.b"><strong>secret, required</strong></td><td data-i18n="ov.vars.r2.c">a long random string</td><td data-i18n-html="ov.vars.r2.d"><code>wrangler secret put</code>, or dashboard → Variables and Secrets → Secret</td></tr>
         <tr><td><code>SESSION_SECRET</code></td><td data-i18n="ov.vars.r3.b">secret, optional</td><td data-i18n="ov.vars.r3.c">another random string</td><td data-i18n="ov.vars.r3.d">only if you want sessions to survive a password rotation</td></tr>
       </tbody>
     </table>
@@ -97,21 +132,17 @@
     </div>
 
     <h2 id="data" data-i18n="ov.data.title">What lives in D1</h2>
-    <p data-i18n="ov.data.p">Four migrations create the whole schema. Each one is idempotent, so re-running them is harmless.</p>
+    <p data-i18n="ov.data.p">Four migrations describe the whole schema. You do not have to run them: the deploy applies <code>all.sql</code>, and the Worker self-migrates on the first request when the database is empty.</p>
     <table>
       <thead><tr><th data-i18n="ov.data.th1">Migration</th><th data-i18n="ov.data.th2">Creates</th></tr></thead>
       <tbody>
         <tr><td><code>0001_init.sql</code></td><td data-i18n-html="ov.data.r1.b"><code>sites</code> (a mascot + its site), <code>docs</code>, <code>chunks</code>, <code>faqs</code>, <code>messages</code>, <code>api_keys</code>, <code>usage</code></td></tr>
         <tr><td><code>0002_notify.sql</code></td><td data-i18n-html="ov.data.r2.b"><code>notify_log</code> - per-conversation cooldown for hand-off pings</td></tr>
         <tr><td><code>0003_providers.sql</code></td><td data-i18n-html="ov.data.r3.b"><code>providers</code> (shared AI keys) and <code>sites.provider_id</code></td></tr>
+        <tr><td><code>all.sql</code></td><td data-i18n="ov.data.r4.b">all of the above in one file, applied automatically by the deploy</td></tr>
       </tbody>
     </table>
-    <p style="font-size:14px;color:var(--muted)" data-i18n="ov.data.note">Knowledge is chunked and ranked with BM25 inside the Worker - there is no vector database to set up.</p>
-    <div class="note warn">
-      <strong>Dashboard SQL editor answers "No SQL statements detected."?</strong>
-      Paste <code>migrations/all.sql</code> instead - the same statements in one comment-free file - or run
-      <code>npm run db:remote</code> from the CLI.
-    </div>
+    <p style="font-size:14px;color:var(--muted)" data-i18n="ov.data.note">Knowledge is chunked and ranked with BM25 inside the Worker - there is no vector database to set up. Re-running a migration is harmless.</p>
 
     <h2 id="local" data-i18n="ov.local.title">Local development (no Cloudflare account needed)</h2>
     <p data-i18n-html="ov.local.p">The repo ships a second config, <code>wrangler.dev.jsonc</code>, which points at a simulated local D1 and a mocked model. Use it to click around before you deploy anything.</p>
@@ -119,25 +150,35 @@
 cp .dev.vars.example .dev.vars   <span class="c" data-i18n="ov.local.c1"># ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1</span>
 npm run db:local                 <span class="c" data-i18n="ov.local.c2"># schema into .wrangler/state</span>
 npm run dev                      <span class="c" data-i18n="ov.local.c3"># http://127.0.0.1:8787/app</span></code></pre>
-    <p data-i18n-html="ov.local.p2">Deploys always read <code>wrangler.jsonc</code>, never the dev file. That is why local work needs no account and live work needs your own id.</p>
+    <p data-i18n-html="ov.local.p2">Deploys always read <code>wrangler.jsonc</code>, never the dev file. That is why local work needs no account, and why the live deploy can fill in your database id for you.</p>
+
+    <h2 id="advanced" data-i18n="ov.adv.title">Manual D1 (advanced)</h2>
+    <p data-i18n="ov.adv.p">You only need this if you want full control over the database id, or you are deploying without the setup script. The automatic path is the default.</p>
+<pre><code>npx wrangler d1 create site-mascot
+<span class="c" data-i18n="ov.adv.c1"># paste the id into wrangler.jsonc → d1_databases[0].database_id</span>
+npm run db:remote
+npm run deploy</code></pre>
+    <div class="note" data-i18n-html="ov.adv.note">From the dashboard: <strong>Storage &amp; Databases → D1 SQL Database</strong> to create the database, then <strong>Worker → Settings → Bindings</strong> to add a D1 binding named <code>DB</code> pointing at <code>site-mascot</code>. An empty database is still fine - the Worker will create the tables.</div>
 
     <h2 id="trouble" data-i18n="ov.trouble.title">Troubleshooting</h2>
     <table>
       <thead><tr><th data-i18n="ov.trouble.th1">Symptom</th><th data-i18n="ov.trouble.th2">Cause</th><th data-i18n="ov.trouble.th3">Fix</th></tr></thead>
       <tbody>
-        <tr><td data-i18n-html="ov.trouble.r1.a"><code>DB references database … which was not found [10181]</code></td><td data-i18n="ov.trouble.r1.b">binding still commented out, or the id is the placeholder</td><td data-i18n="ov.trouble.r1.c">create D1, paste the real id, uncomment the block, redeploy</td></tr>
-        <tr><td data-i18n-html="ov.trouble.r2.a"><code>no such table</code> in the console</td><td data-i18n="ov.trouble.r2.b">schema not applied</td><td data-i18n-html="ov.trouble.r2.c"><code>npm run db:remote</code></td></tr>
-        <tr><td data-i18n="ov.trouble.r3.a">Login always fails</td><td data-i18n-html="ov.trouble.r3.b"><code>ADMIN_PASSWORD</code> not set</td><td data-i18n="ov.trouble.r3.c">secret (CLI) or Variables and Secrets (dashboard)</td></tr>
-        <tr><td data-i18n="ov.trouble.r4.a">Console shows the "no database" notice</td><td data-i18n-html="ov.trouble.r4.b">Worker boots without <code>DB</code></td><td data-i18n="ov.trouble.r4.c">same as the first row - this page exists so you are not staring at a 500</td></tr>
-        <tr><td data-i18n-html="ov.trouble.r5.a"><code>origin not allowed</code></td><td data-i18n="ov.trouble.r5.b">site allow-list mismatch</td><td data-i18n="ov.trouble.r5.c">set the exact origin, no trailing slash</td></tr>
-        <tr><td data-i18n-html="ov.trouble.r6.a"><code>No AI binding</code> pill</td><td data-i18n-html="ov.trouble.r6.b"><code>ai</code> binding commented out</td><td data-i18n="ov.trouble.r6.c">uncomment it, or use an OpenAI-compatible provider instead</td></tr>
+        <tr><td data-i18n="ov.trouble.r1.a">Console errors after you rebound or re-created the D1 database</td><td data-i18n="ov.trouble.r1.b">the tables are gone with the old database</td><td data-i18n="ov.trouble.r1.c">reload once: the Worker creates the schema itself. The deployment check reports schema state; if it still fails, run npm run deploy again</td></tr>
+        <tr><td data-i18n-html="ov.trouble.r2.a"><code>no such table</code> in the console</td><td data-i18n="ov.trouble.r2.b">schema not applied yet</td><td data-i18n="ov.trouble.r2.c">reload - the first request builds the schema; or npm run deploy to apply all.sql</td></tr>
+        <tr><td data-i18n-html="ov.trouble.r3.a"><code>D1 binding 'DB' … [10181]</code> on deploy</td><td data-i18n="ov.trouble.r3.b">the id is missing or stale</td><td data-i18n="ov.trouble.r3.c">run npm run deploy (it creates and writes the id); with no token, Wrangler 4.45+ provisions D1</td></tr>
+        <tr><td data-i18n="ov.trouble.r4.a">Login always fails</td><td data-i18n-html="ov.trouble.r4.b"><code>ADMIN_PASSWORD</code> not set</td><td data-i18n="ov.trouble.r4.c">the deployment check page shows the status and both ways to set the secret</td></tr>
+        <tr><td data-i18n-html="ov.trouble.r5.a"><code>No AI binding</code> pill</td><td data-i18n="ov.trouble.r5.b">no provider configured</td><td data-i18n="ov.trouble.r5.c">add an OpenAI-compatible provider in the console, or uncomment the ai binding and redeploy for Workers AI</td></tr>
+        <tr><td data-i18n-html="ov.trouble.r6.a"><code>origin not allowed</code></td><td data-i18n="ov.trouble.r6.b">site allow-list mismatch</td><td data-i18n="ov.trouble.r6.c">set the exact origin, no trailing slash</td></tr>
         <tr><td data-i18n="ov.trouble.r7.a">Answers ignore a page</td><td data-i18n="ov.trouble.r7.b">it was never indexed</td><td data-i18n="ov.trouble.r7.c">Knowledge tab → index the URL, check the doc count</td></tr>
+        <tr><td data-i18n-html="ov.trouble.r8.a"><code>429</code> from the widget</td><td data-i18n="ov.trouble.r8.b">per-visitor daily cap</td><td data-i18n-html="ov.trouble.r8.c">raise <code>limits.perIpPerDay</code> in Assistant → Guard rails</td></tr>
       </tbody>
     </table>
 
     <div class="next">
       <a class="btn primary" href="cloudflare-cli.html" data-i18n="ov.next.cli">Start: CLI guide →</a>
       <a class="btn" href="cloudflare-dashboard.html" data-i18n="ov.next.ui">Start: dashboard guide →</a>
+      <a class="btn" href="https://deploy.workers.cloudflare.com/?url=https://github.com/luvchippy/Site-Mascot" data-i18n="ov.next.btn">One-click deploy ↗</a>
     </div>
   </main>
 </div>

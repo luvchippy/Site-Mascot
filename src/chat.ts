@@ -18,6 +18,9 @@ export interface AnswerResult {
 /**
  * Which model answers this mascot. A mascot can point at a shared provider row
  * (one key, many mascots) or keep its own inline model block.
+ *
+ * 这个客服娘用哪个模型回答。她既可以指向一条共享的 provider 记录（一个 key 服务多位），
+ * 也可以只用自己内联的模型配置。
  */
 export async function resolveModel(env: Env, site: SiteRow, cfg: SiteConfig): Promise<SiteConfig['model']> {
   if (site.provider_id) {
@@ -54,6 +57,8 @@ export async function answer(
   const docIds = [...new Set(hits.map((h) => h.docId))].slice(0, 3);
   let sources: { title: string; score: number }[] = [];
   if (docIds.length) {
+    // One batched lookup for the titles, so the UI can show "answered from" chips.
+    // 一次性把这几个文档的标题查回来，前端好显示「答案来源」标签。
     const marks = docIds.map(() => '?').join(',');
     const rows = await env.DB.prepare(`SELECT id, title FROM docs WHERE id IN (${marks})`)
       .bind(...docIds)
@@ -65,6 +70,10 @@ export async function answer(
       .slice(0, 3);
   }
 
+  // Cheap heuristic for "hand this to a human": either the visitor asks for one
+  // (or mentions money/refunds/legal), or retrieval found nothing at all.
+  // 转人工的粗略判据：访客点名要真人（或提到钱、退款、法务），
+  // 或者检索一条都没命中。宁可多转，也别硬编。
   const handoff =
     /human|person|agent|真人|人工|客服|投诉|退款|refund|lawyer|律师/i.test(lastUser) || hits.length === 0;
 

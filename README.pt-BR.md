@@ -258,7 +258,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 - Erros são JSON: `{"error":"…"}` com 400 / 401 / 403 / 429 / 503.
 
 ### `GET /v1/site/:key` - configuração pública (credenciais removidas)
-### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.1.0","database":true,"ai":true}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
 
 ### Runtime do widget
 

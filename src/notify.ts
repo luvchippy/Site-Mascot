@@ -35,6 +35,9 @@ function text(cfg: SiteConfig, siteName: string, ev: HandoffEvent, consoleUrl: s
 /**
  * Deliver a hand-off ping to every channel the operator configured.
  * Never throws: a broken webhook must not break a visitor's answer.
+ *
+ * 把转人工提醒推送到运营者配好的所有渠道。
+ * 这个函数绝不抛异常：webhook 挂了不能连累访客拿不到回答。
  */
 export async function deliverHandoff(
   env: Env,
@@ -68,6 +71,8 @@ export async function deliverHandoff(
             reason: ev.reason,
             // `text` satisfies Slack incoming webhooks, `content` satisfies Discord;
             // both are ignored by anything that does not care.
+            // text 字段喂给 Slack 的 incoming webhook，content 字段喂给 Discord；
+            // 其它接收方不认这两个字段也无所谓，多带一份不花钱。
             text: message,
             content: message,
             at: new Date().toISOString(),
@@ -114,6 +119,7 @@ export async function deliverHandoff(
   if (!channels.length) return;
 
   // One ping per conversation per window, otherwise a chatty visitor is a pager.
+  // 同一会话在一个时间窗内只提醒一次，否则话多的访客会把你变成寻呼机。
   if (env.DB) {
     const windowMs = Math.min(Math.max(n.windowMinutes || 10, 1), 240) * 60_000;
     try {
@@ -124,7 +130,7 @@ export async function deliverHandoff(
         .first<{ at: number }>();
       if (recent) return;
     } catch {
-      /* table missing on an old install - fall through and send */
+      /* table missing on an old install - fall through and send / 老装没建 notify_log 表，忽略并继续发送 */
     }
   }
 
@@ -147,7 +153,7 @@ export async function deliverHandoff(
     try {
       await env.DB.batch(rows);
     } catch {
-      /* logging is best effort */
+      /* logging is best effort / 写提醒日志属于尽力而为，失败就算了 */
     }
   }
 

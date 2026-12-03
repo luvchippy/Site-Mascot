@@ -10,9 +10,14 @@ import { deliverHandoff } from '../notify';
 
 const pub = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 function allowedOrigin(siteOrigin: string, reqOrigin: string | null): { ok: boolean; allow: string } {
+  // A site row can hold a comma-separated allow-list. Empty list = testing mode
+  // (accept whoever calls); a miss answers with the literal string "null" so the
+  // browser blocks it instead of leaking the response.
+  // 一条 site 记录里可以存逗号分隔的白名单。留空 = 测试模式（谁调都收）；
+  // 不匹配时回字面量 "null"，让浏览器自己拦掉，而不是把响应漏出去。
   const list = siteOrigin
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))
@@ -39,6 +44,9 @@ pub.get('/v1/site/:key', async (c) => {
 });
 
 pub.options('/v1/chat', (c) => {
+  // CORS preflight: the widget posts JSON with an Origin header, so it always
+  // triggers this branch before the real call.
+  // CORS 预检：挂件带 Origin 头 POST JSON，正式请求之前一定会先走到这里。
   c.header('access-control-allow-origin', c.req.header('origin') || '*');
   c.header('access-control-allow-headers', 'content-type, authorization');
   c.header('access-control-allow-methods', 'POST, OPTIONS');
@@ -60,6 +68,10 @@ pub.post('/v1/chat', async (c) => {
   let mode: 'widget' | 'key' = 'widget';
   let keyId = '';
 
+  // Two ways in: a `sm_…` server key (trusted, no Origin check) or the public
+  // widget key from the page (Origin must be on the allow-list).
+  // 两种进来方式：`sm_…` 服务端密钥（可信，不校验 Origin），
+  // 或者页面里的公开 widget key（Origin 必须在白名单里）。
   if (bearer && bearer.startsWith('sm_')) {
     const rec = await siteByKeyHash(c.env, await sha256(bearer));
     if (!rec) return c.json({ error: 'invalid api key', detail: 'Revoked or mistyped key.' }, 401);
@@ -91,6 +103,9 @@ async function handleChat(
   const ip = c.req.header('cf-connecting-ip') || 'local';
   const session = (sessionRaw || '').slice(0, 64) || newId('sess');
 
+  // Counting is keyed by `mode:ip` so a widget visitor and a plugin call from the
+  // same machine do not eat each other's daily quota.
+  // 计数用 `mode:ip` 作键，这样同一台机器上的挂件访客和插件调用不会互相吃掉当日额度。
   const used = await bumpUsage(c.env, site.id, dayKey(), `${mode}:${ip}`);
   if (used > cfg.limits.perIpPerDay) {
     return c.json({ error: 'Daily limit reached for this visitor. Try again tomorrow or use the contact email.' }, 429);
@@ -116,6 +131,9 @@ async function handleChat(
   try {
     const out = await answer(c.env, site, cfg, turns, session);
 
+    // A reply costs money, so notifications are fired through waitUntil: the
+    // visitor gets the answer immediately, the pings finish in the background.
+    // 回答本身要花钱，所以提醒一律走 waitUntil：访客先拿到答案，提醒在后台发完。
     if (out.handoff) {
       const base = new URL(c.req.url).origin;
       c.executionCtx.waitUntil(

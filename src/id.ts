@@ -1,4 +1,4 @@
-/** Cryptographically random, URL-safe id. */
+/** Cryptographically random, URL-safe id. / 密码学随机、URL 安全的 id。 */
 export function newId(prefix = ''): string {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
@@ -9,12 +9,12 @@ export function newId(prefix = ''): string {
   return prefix ? `${prefix}_${body}` : body;
 }
 
-/** Public widget key: safe to paste into HTML. */
+/** Public widget key: safe to paste into HTML. / 挂件的公钥，可以放心写进 HTML。 */
 export function newPublicKey(): string {
   return newId('pk');
 }
 
-/** API key shown once, stored as a SHA-256 hash. */
+/** API key shown once, stored as a SHA-256 hash. / 只在创建时显示一次，库里只存 SHA-256。 */
 export function newApiKey(): string {
   return newId('sm');
 }

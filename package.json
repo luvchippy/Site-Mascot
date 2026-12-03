@@ -1,8 +1,8 @@
 {
   "name": "site-mascot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Site-Mascot - an anime-flavoured AI concierge for your website. One Cloudflare Worker, your own knowledge base, no monthly bill.",
+  "description": "Site-Mascot - an anime-flavoured AI concierge for your website. One Cloudflare Worker, your own D1 knowledge base, no monthly bill. / 给网站加一位 AI 站娘/讲解员/客服：一个 Cloudflare Worker + 自带 D1 知识库，没有月费。",
   "license": "MIT",
   "type": "module",
   "keywords": [
@@ -21,13 +21,17 @@
   "scripts": {
     "dev": "wrangler dev --config wrangler.dev.jsonc --local",
     "dev:ui": "vite",
-    "build": "vite build",
+    "schema": "node scripts/gen-schema.mjs",
+    "build": "node scripts/gen-schema.mjs && vite build",
+    "setup": "node scripts/setup-cloudflare.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p admin/tsconfig.json --noEmit",
+    "deploy:only": "wrangler deploy",
+    "typecheck": "node scripts/gen-schema.mjs && tsc -p tsconfig.json --noEmit && tsc -p admin/tsconfig.json --noEmit",
     "db:local": "node scripts/migrate.mjs --local",
     "db:remote": "node scripts/migrate.mjs --remote",
     "smoke": "node scripts/smoke.mjs",
-    "i18n": "node scripts/i18n.mjs check"
+    "i18n": "node scripts/i18n.mjs check",
+    "prebuild": "node scripts/setup-cloudflare.mjs"
   },
   "dependencies": {
     "hono": "^4.13.23",
@@ -42,5 +46,15 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.1",
     "wrangler": "^4.170.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_PASSWORD": {
+        "description": "Console password. Pick a strong one - you will use it to sign in at `/app/`. / 控制台管理员密码，设强一点，登录 `/app/` 时使用。"
+      },
+      "SESSION_SECRET": {
+        "description": "Optional. Extra entropy for signed session cookies; leave empty to reuse ADMIN_PASSWORD. / 可选。会话 Cookie 的额外签名熵；留空则复用 ADMIN_PASSWORD。"
+      }
+    }
   }
 }

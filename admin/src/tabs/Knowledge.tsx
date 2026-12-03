@@ -6,6 +6,9 @@ import { useI18n } from '../i18n';
 
 export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps) {
   const { t } = useI18n();
+  // Two ingest paths share one `busy` slot so only the button the operator
+  // pressed shows a spinner; the other one just gets disabled.
+  // 两条入库路径共用一个 `busy` 槽位：只有刚点的那个按钮转圈，另一个只是变灰。
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
@@ -14,6 +17,10 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
   const [busy, setBusy] = useState<'text' | 'url' | null>(null);
 
   const docs = bundle.docs;
+  // Header hint: how much text is indexed, not how many chunks - the operator
+  // thinks in pages, not in 900-character slices.
+  // 标题里的提示给的是已索引的字符总量而不是块数——运营者关心的是「收了多少内容」，
+  // 不是被切成多少块 900 字的片段。
   const total = docs.reduce((a, d) => a + (d.chars || 0), 0);
 
   async function addText() {

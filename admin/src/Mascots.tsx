@@ -62,6 +62,9 @@ export default function Mascots(props: {
       .catch(() => props.notify('Clipboard blocked by the browser', true));
   }
 
+  // The loader is served by the Worker itself, so the snippet only needs the
+  // public key - no build step, no second script tag.
+  // 加载脚本由 Worker 自己提供，所以这一行里只要公钥就够了，不用构建、也不用第二个标签。
   const embedFor = (key: string) => `<script src="${location.origin}/e/${key}.js" async></script>`;
 
   return (
@@ -72,19 +75,77 @@ export default function Mascots(props: {
           <div className="sub">{t('One mascot per website. Each has its own knowledge, look and provider.')}</div>
         </div>
         <div className="spacer" />
-        <button className="theme-toggle" onClick={props.onToggleTheme} title="Toggle light / dark">
-          {props.theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+        <button className="theme-toggle" onClick={props.onToggleTheme} title={t('Toggle light / dark')}>
+          {props.theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
         </button>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px', alignItems: 'start' }}>
+      <div className="grid split split-320">
         <div className="stack">
           {rows === null ? (
-            <div className="empty">Loading…</div>
+            <div className="empty">{t('Loading…')}</div>
           ) : rows.length === 0 ? (
-            <div className="card empty">
-              {t('No mascots yet. Create the first one on the right - ten seconds, no build step.')}
-            </div>
+            <section className="hero-start card">
+              <div className="hero-start-copy">
+                <div className="hero-eyebrow">{t('Start here')}</div>
+                <h2>{t('Give your website a voice')}</h2>
+                <p>
+                  {t(
+                    "A mascot answers from your own pages, in the visitor's language, and hands the conversation to you when it should. No separate backend, no monthly bill.",
+                  )}
+                </p>
+                <ol className="hero-steps">
+                  <li>
+                    <span className="num">1</span>
+                    <div>
+                      <b>{t('Create her')}</b>
+                      <span>{t('Name her and add your website origin on the right.')}</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="num">2</span>
+                    <div>
+                      <b>{t('Give her a brain')}</b>
+                      <span>{t('Paste an LLM key in AI providers - Zhipu, DeepSeek, OpenAI, Groq or Ollama.')}</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="num">3</span>
+                    <div>
+                      <b>{t('Teach and embed')}</b>
+                      <span>{t('Add pages or FAQs, then paste one script tag on your site.')}</span>
+                    </div>
+                  </li>
+                </ol>
+                <div className="hero-foot">
+                  <a
+                    className="btn sm"
+                    href="https://luvchippy.github.io/Site-Mascot/docs/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('Read the 10-minute guide ↗')}
+                  </a>
+                  <span className="help">{t('Works on any static site: Astro, Hugo, Next, plain HTML.')}</span>
+                </div>
+              </div>
+              <div className="hero-art" aria-hidden="true">
+                <div className="hero-bubble">
+                  <span className="hero-avatar">🎀</span>
+                  <div>
+                    <b>{t('Hi! Ask me anything about this site.')}</b>
+                    <span>{t('I answer from the pages you gave me.')}</span>
+                  </div>
+                </div>
+                <div className="hero-bubble alt">
+                  <div>
+                    <b>{t('Do you ship to the EU?')}</b>
+                    <span>{t('Yes - here is the shipping page →')}</span>
+                  </div>
+                </div>
+                <div className="hero-chip">D1 · Workers AI · OpenAI-compatible</div>
+              </div>
+            </section>
           ) : (
             rows.map((s) => (
               <article key={s.id} className="card mascot-card">
@@ -123,13 +184,13 @@ export default function Mascots(props: {
 
                 <div className="row wrap" style={{ gap: 8 }}>
                   <Btn kind="primary" size="sm" onClick={() => props.onOpen(s.id)}>
-                    Configure
+                    {t('Configure')}
                   </Btn>
                   <Btn size="sm" onClick={() => copy(embedFor(s.public_key), s.id)}>
-                    {copied === s.id ? 'Copied' : 'Copy embed'}
+                    {copied === s.id ? t('Copied') : t('Copy embed')}
                   </Btn>
                   <Btn size="sm" onClick={() => window.open(`/preview?key=${s.public_key}`, '_blank')}>
-                    Preview
+                    {t('Preview')}
                   </Btn>
                 </div>
               </article>
@@ -137,16 +198,16 @@ export default function Mascots(props: {
           )}
         </div>
 
-        <Card title="New mascot" hint="name it, then teach it">
+        <Card title={t('New mascot')} hint={t('name it, then teach it')}>
           <div className="grid" style={{ gap: 12 }}>
-            <Field label="Who is she">
+            <Field label={t('Who is she')}>
               <Text value={name} onChange={setName} placeholder="Acme's mascot" />
             </Field>
-            <Field label="Website origin" help="Optional. Leave empty to accept any site while testing.">
+            <Field label={t('Website origin')} help={t('Optional. Leave empty to accept any site while testing.')}>
               <Text value={origin} onChange={setOrigin} placeholder="https://acme.com" />
             </Field>
             <Btn kind="primary" onClick={create} disabled={busy || !name.trim()}>
-              {busy ? 'Creating…' : 'Create mascot'}
+              {busy ? t('Creating…') : t('Create mascot')}
             </Btn>
             <div className="help">
               {t(

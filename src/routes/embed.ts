@@ -9,6 +9,9 @@ const embed = new Hono<{ Bindings: Env }>();
 /**
  * `/e/<public_key>.js` returns the widget loader with the site config baked in.
  * One request, no second round-trip, still cacheable for two minutes.
+ *
+ * `/e/<public_key>.js` 返回内联了站点配置的挂件加载脚本。
+ * 一次请求就够，不用再回一次；同时还能缓存两分钟。
  */
 embed.get('/e/:file', async (c) => {
   const raw = c.req.param('file');
@@ -39,7 +42,10 @@ embed.get('/e/:file', async (c) => {
   });
 });
 
-/** Live preview page used by the admin console (and handy for screenshots). */
+/**
+ * Live preview page used by the admin console (and handy for screenshots).
+ * 控制台用的实时预览页，顺手也方便截屏。
+ */
 embed.get('/preview', async (c) => {
   const key = c.req.query('key') || '';
   const theme = c.req.query('theme') === 'dark' ? 'dark' : 'light';

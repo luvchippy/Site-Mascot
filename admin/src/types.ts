@@ -124,3 +124,17 @@ export interface AnswerResponse {
   handoff: boolean;
   error?: string;
 }
+
+/**
+ * Runtime-variable self check served by GET /api/setup.
+ * GET /api/setup 返回的运行时变量自检结果。
+ */
+export interface SetupStatus {
+  ready: boolean;
+  database: boolean;
+  schema: boolean;
+  adminUser: string;
+  missing: string[];
+  docs: string;
+  consolePath: string;
+}

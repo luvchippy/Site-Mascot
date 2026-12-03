@@ -19,6 +19,11 @@ export class ProviderError extends Error {
  *  - workers-ai : binding provided by wrangler.jsonc (free daily quota)
  *  - openai     : any OpenAI-compatible endpoint (Zhipu, DeepSeek, Groq, Ollama…)
  *  - demo       : offline stand-in for `SITEMASCOT_MOCK=1`, used by the smoke test
+ *
+ * 一个函数，三种后端：
+ *  - workers-ai ：走 wrangler.jsonc 里的 binding，有免费日额度
+ *  - openai     ：任何 OpenAI 兼容端点（智谱、DeepSeek、Groq、Ollama…）
+ *  - demo       ：`SITEMASCOT_MOCK=1` 时的离线替身，冒烟测试用它
  */
 export async function complete(
   env: Env,
@@ -27,6 +32,8 @@ export async function complete(
   turns: ChatTurn[],
 ): Promise<Completion> {
   const model = cfg.model.model;
+  // Clamp what the operator typed: a typo in a number field must not become a 5000-token call.
+  // 把运营者填的数字夹到安全区间：打错一位也不至于变成 5000 token 的请求。
   const maxTokens = Math.min(Math.max(cfg.model.maxTokens || 512, 64), 2048);
   const temperature = Math.min(Math.max(cfg.model.temperature ?? 0.3, 0), 1.5);
 
@@ -57,7 +64,7 @@ export async function complete(
     }
   }
 
-  // OpenAI-compatible
+  // OpenAI-compatible / OpenAI 兼容端点
   const base = (cfg.model.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
   if (!cfg.model.apiKey) throw new ProviderError('No API key saved for this model provider.', 400);
 

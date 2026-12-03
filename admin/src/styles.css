@@ -55,7 +55,19 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
 
 /* ---------------------------------------------------------------- layout */
 
-.shell { display: grid; grid-template-columns: 248px 1fr; min-height: 100%; }
+/**
+ * Two-column app shell. The sidebar has a sensible fluid width, the main area
+ * is centered with a generous max width so an ultrawide monitor does not turn
+ * into one giant empty gutter.
+ *
+ * 两栏应用外壳。侧栏宽度随视口轻微伸缩，主区域居中并限制最大宽度，
+ * 超宽屏不会只剩一大片空白。
+ */
+.shell {
+  display: grid;
+  grid-template-columns: clamp(228px, 16vw, 292px) minmax(0, 1fr);
+  min-height: 100vh;
+}
 
 .side {
   background: var(--side);
@@ -68,6 +80,7 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
   top: 0;
   height: 100vh;
   overflow: auto;
+  min-width: 0;
 }
 
 .brandmark { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; }
@@ -80,6 +93,10 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
 .brandmark .ver { font-size: 11px; color: #8b93a3; margin-left: auto; }
 
 .side-controls { display: flex; gap: 6px; padding: 0 6px; }
+/* Things that only exist on the small-screen layout. The compound selector
+ * beats `.side-chip` regardless of source order. / 只在小屏布局里出现的元素；
+ * 用复合选择器，避免被后面的 .side-chip 覆盖。 */
+.side-chip.only-mobile { display: none; }
 .side-chip {
   flex: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -103,10 +120,21 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
 .side-footer a { color: #9aa3b5; text-decoration: none; }
 .side-footer a:hover { color: #fff; }
 
-.main { padding: 26px 30px 60px; max-width: 1180px; }
+.main {
+  width: 100%;
+  /* No hard cap: on a 2K/ultrawide screen a 1560px column leaves a big empty
+   * gutter. The pane fills the window instead, and readability is enforced
+   * where it matters (prose width, not the shell). */
+  /* 不设硬性上限：2K/带鱼屏上 1560px 会留出一大条空白。主区域铺满窗口，
+   * 可读性只在真正需要的地方（正文行宽）约束，而不是整体外壳。 */
+  max-width: none;
+  margin-inline: 0;
+  padding: clamp(18px, 1.8vw, 30px) clamp(16px, 2.2vw, 40px) 72px;
+  min-width: 0;
+}
 
 .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
-.topbar h1 { font-size: 21px; font-weight: 650; }
+.topbar h1 { font-size: clamp(20px, 1.6vw, 24px); font-weight: 650; }
 .topbar .sub { color: var(--muted); font-size: 13px; }
 .topbar .spacer { flex: 1; }
 
@@ -119,13 +147,40 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.02em; }
   box-shadow: var(--shadow);
 }
 
-.card-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+.card, .card-head, .card-body { min-width: 0; }
+.card-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; row-gap: 8px; }
 .card-head h3 { font-size: 14px; font-weight: 620; }
 .card-head .hint { color: var(--muted); font-size: 12px; }
 .card-body { padding: 16px; }
 
-.grid { display: grid; gap: 14px; }
+.grid {
+  display: grid;
+  gap: 14px;
+  /* An implicit single column defaults to max-content, so one long <pre> line
+   * used to widen the whole card past the viewport on phones. minmax(0,1fr)
+   * pins the track to the container. */
+  /* 隐式单列默认按 max-content 撑开，一行长代码就能把整张卡片顶出手机屏幕；
+   * 用 minmax(0,1fr) 把轨道钉在容器宽度里。 */
+  grid-template-columns: minmax(0, 1fr);
+}
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/**
+ * Content + sticky preview / "create" column. Collapses to one column before
+ * the two panes get too narrow to be readable (the old inline 320/360/400px
+ * grids squeezed the editor on laptops).
+ *
+ * 内容区 + 右侧预览/创建栏。窗口变窄时自动折成单列；旧的内联 320/360/400px
+ * 网格在笔记本上会把编辑区挤扁。
+ */
+.grid.split {
+  grid-template-columns: minmax(0, 1fr) var(--split, 340px);
+  align-items: start;
+}
+.grid.split.split-320 { --split: 320px; }
+.grid.split.split-340 { --split: 340px; }
+.grid.split.split-400 { --split: 400px; }
+
 .row { display: flex; gap: 10px; align-items: center; }
 .row.wrap { flex-wrap: wrap; }
 .right { margin-left: auto; }
@@ -218,7 +273,8 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 
 /* ------------------------------------------------------------------ tabs */
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow: auto; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs button {
   border: 0; background: transparent; padding: 9px 12px; cursor: pointer; font-size: 13.5px; color: var(--muted);
   border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
@@ -259,16 +315,253 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
   overflow: auto; white-space: pre; margin: 0; border: 1px solid #1c2330;
 }
 
+/* ------------------------------------------------------- first-run hero */
+
+.hero-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(18px, 3vw, 38px);
+  padding: clamp(20px, 3vw, 34px);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--card)), var(--card) 58%);
+  overflow: hidden;
+}
+.hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--accent); }
+.hero-start h2 { margin: 7px 0 8px; font-size: clamp(22px, 2.4vw, 32px); }
+.hero-start-copy > p { margin: 0; max-width: 56ch; color: var(--muted); font-size: 13.5px; }
+.hero-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+.hero-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.hero-steps .num {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 700;
+  margin-top: 1px;
+}
+.hero-steps b { display: block; font-size: 13.5px; }
+.hero-steps span { color: var(--muted); font-size: 12.5px; }
+.hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.hero-art { position: relative; display: grid; gap: 10px; align-content: center; min-height: 220px; }
+.hero-bubble {
+  display: flex; align-items: flex-start; gap: 10px;
+  max-width: 330px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 16px;
+  background: var(--card); box-shadow: var(--shadow);
+}
+.hero-bubble b { display: block; font-size: 13px; }
+.hero-bubble span { color: var(--muted); font-size: 12px; }
+.hero-bubble.alt { margin-left: auto; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.hero-avatar {
+  width: 30px; height: 30px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(140deg, #f472b6, #6366f1 55%, #22d3ee);
+}
+.hero-chip {
+  justify-self: end;
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 999px; padding: 4px 8px;
+}
+
+/* --------------------------------------------------------------- boot */
+
+.boot-screen {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: radial-gradient(900px 500px at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--bg);
+}
+.boot-logo {
+  width: 52px; height: 52px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 24px;
+  background: linear-gradient(140deg, #f472b6, #6366f1 55%, #22d3ee);
+  box-shadow: 0 12px 30px -12px rgba(99, 102, 241, 0.7);
+}
+.boot-spinner {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  animation: boot-spin 0.8s linear infinite;
+}
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+.boot-text { color: var(--muted); font-size: 13px; }
+
+/* -------------------------------------------------------------- setup */
+
+/**
+ * First-run setup page. This is the first impression after a deploy, so it gets
+ * the same gradient language as the landing page instead of a bare warning box.
+ *
+ * 首次部署的配置页。这是部署后的第一印象，所以沿用介绍页的渐变语言，
+ * 而不是一个光秃秃的黄色警告框。
+ */
+.setup-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  padding: 20px clamp(16px, 4vw, 48px) 36px;
+  background: radial-gradient(1100px 620px at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%), var(--bg);
+}
+.setup-orbs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(420px 240px at 8% 12%, color-mix(in srgb, #f472b6 20%, transparent), transparent 70%),
+    radial-gradient(520px 300px at 92% 2%, color-mix(in srgb, #22d3ee 16%, transparent), transparent 70%),
+    radial-gradient(700px 400px at 50% 110%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+  filter: blur(2px);
+}
+.setup-topbar {
+  position: relative;
+  z-index: 1;
+  max-width: 1140px;
+  margin: 0 auto 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setup-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; font-size: 14.5px; }
+.setup-logo {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center; font-size: 16px;
+  background: linear-gradient(140deg, #f472b6, #6366f1 55%, #22d3ee);
+}
+.setup-top-actions { display: flex; gap: 8px; }
+.setup-card {
+  position: relative;
+  z-index: 1;
+  width: min(1140px, 100%);
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 38px);
+  overflow: hidden;
+}
+.setup-head { max-width: 780px; display: grid; gap: 10px; }
+.setup-eyebrow {
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-weight: 700; color: var(--accent);
+}
+.setup-head h1 { font-size: clamp(23px, 3vw, 38px); line-height: 1.12; }
+.setup-lede { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 72ch; }
+.setup-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(20px, 3vw, 44px);
+  margin-top: 26px;
+}
+.setup-checks { display: grid; gap: 10px; align-content: start; }
+.setup-check {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 14%, transparent); }
+.dot.warn { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 16%, transparent); }
+.setup-check-title { font-size: 13.5px; font-weight: 620; }
+.setup-check-sub { font-size: 12px; color: var(--muted); }
+.setup-check .pill { margin-left: auto; }
+.setup-steps { display: grid; gap: 14px; align-content: start; }
+.setup-steps h2 { font-size: 18px; }
+.setup-hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+.setup-path {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px; display: grid; gap: 10px;
+  background: color-mix(in srgb, var(--ink) 2%, var(--card));
+}
+.setup-path-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 640; }
+.setup-path .num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 700;
+}
+.setup-path .tag {
+  margin-left: auto; font-size: 11px; font-weight: 600;
+  color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent);
+  border-radius: 999px; padding: 2px 8px;
+}
+.setup-path ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.setup-path a { color: var(--accent); }
+.setup-path code, .setup-cmd code { font-family: var(--mono); font-size: 12px; }
+.setup-cmd {
+  display: flex; align-items: center; gap: 10px;
+  background: #0b0e13; color: #dbe2f0;
+  border: 1px solid #1c2330; border-radius: 9px;
+  padding: 10px 12px; overflow-x: auto;
+}
+.setup-copy {
+  margin-left: auto; border: 0; background: transparent;
+  color: #94a3b8; cursor: pointer; font-size: 14px; line-height: 1;
+}
+.setup-copy:hover { color: #fff; }
+.setup-or {
+  text-align: center; font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.setup-note {
+  font-size: 12px; color: var(--muted);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  padding: 2px 0 2px 10px;
+}
+.setup-next {
+  margin-top: 4px; padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  display: grid; gap: 8px;
+}
+.setup-next h3 { font-size: 13.5px; }
+.setup-next ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.setup-footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+  margin-top: 28px; padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.setup-auto { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.setup-docs { margin-left: auto; font-size: 12.5px; color: var(--accent); text-decoration: none; }
+.setup-err { margin-top: 12px; color: var(--err); font-size: 13px; }
+.setup-footnote { position: relative; z-index: 1; max-width: 72ch; margin: 18px auto 0; text-align: center; color: var(--muted); font-size: 12px; }
+.setup-done { display: grid; gap: 10px; justify-items: start; }
+.setup-done-icon {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 20px;
+  color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+
 /* ----------------------------------------------------------------- login */
 
 .login-shell {
-  min-height: 100%; display: grid; place-items: center; padding: 24px;
+  min-height: 100%; display: grid; place-items: center; padding: clamp(64px, 8vh, 96px) 24px 40px;
   background: radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 60%), var(--bg);
 }
-.login-card { width: min(400px, 100%); padding: 26px; display: grid; gap: 14px; }
-.login-controls { position: fixed; top: 18px; right: 18px; display: flex; gap: 8px; }
+.login-stage {
+  width: min(1140px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: clamp(28px, 6vw, 84px);
+  align-items: center;
+}
+.login-story { display: grid; gap: 16px; max-width: 580px; }
+.login-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14.5px; }
+.login-story h1 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.08; letter-spacing: -0.03em; }
+.login-lede { margin: 0; max-width: 54ch; color: var(--muted); font-size: 15px; }
+.login-points { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 12px; }
+.login-points li { display: flex; align-items: flex-start; gap: 11px; }
+.login-points li > span {
+  width: 30px; height: 30px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; font-size: 15px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.login-points b { display: block; font-size: 13.5px; }
+.login-points li div > span { color: var(--muted); font-size: 12.5px; }
+.login-bubbles { display: grid; gap: 10px; margin-top: 4px; }
+.login-bubbles .hero-bubble { max-width: 360px; }
+.login-card { width: min(420px, 100%); min-width: 0; padding: clamp(20px, 5vw, 28px); display: grid; gap: 14px; }
+.login-controls { position: fixed; top: 18px; right: 18px; display: flex; gap: 8px; z-index: 5; }
 .login-card h1 { font-size: 22px; }
 .login-card p { margin: 0; color: var(--muted); font-size: 13px; }
+.login-card .kbd { white-space: normal; overflow-wrap: anywhere; display: inline-block; max-width: 100%; }
+.login-foot { font-size: 12px; }
+.login-foot a { color: var(--muted); }
 
 .toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
@@ -298,9 +591,192 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 }
 .theme-toggle:hover { background: color-mix(in srgb, var(--ink) 5%, var(--card)); }
 
+/* ------------------------------------------------------- responsive */
+
+/**
+ * Breakpoints:
+ *  - 1240px: content + preview columns stack, otherwise the editor gets < 560px.
+ *  - 900px : sidebar becomes a horizontal top bar; no drawer needed for 7 tabs.
+ *  - 560px : phone spacing, full-width controls, smaller preview.
+ *
+ * 断点：
+ *  - 1240px：内容区与预览栏折成单列，否则编辑区会被挤到 560px 以下。
+ *  - 900px ：侧栏变成顶部横向栏，7 个标签页无需抽屉。
+ *  - 560px ：手机间距、控件占满宽度、预览变矮。
+ */
+@media (max-width: 1240px) {
+  .grid.split { grid-template-columns: minmax(0, 1fr); }
+  .preview-wrap { position: static; }
+  .preview-frame { height: 460px; }
+}
+
+@media (max-width: 760px) {
+  .hero-start { grid-template-columns: minmax(0, 1fr); }
+  .hero-art { display: none; }
+}
+
+@media (max-width: 1024px) {
+  .login-stage { grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 34px; }
+}
+
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
-  .side { position: relative; height: auto; }
-  .main { padding: 18px; }
-  .preview-wrap { position: static; }
+
+  .side {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: auto;
+    max-height: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #1b2029;
+    overflow: visible;
+  }
+  .brandmark { padding: 0; flex: none; order: 1; }
+  .brandmark .ver { display: none; }
+  .side-controls { flex: none; width: auto; padding: 0; order: 2; margin-left: auto; }
+  .side-chip { padding: 5px 8px; }
+  .sidenav {
+    flex: 1 0 100%;
+    order: 3;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 1px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .sidenav::-webkit-scrollbar { display: none; }
+  .sidenav .label, .sidenav .sep { display: none; }
+  .sidenav button { white-space: nowrap; padding: 7px 10px; }
+  .side-footer { display: none; }
+  .side-chip.only-mobile { display: inline-flex; }
+
+  .main { padding: 18px 16px 56px; }
+  .setup-body { grid-template-columns: minmax(0, 1fr); }
+  .setup-docs { margin-left: 0; }
+  .login-stage { grid-template-columns: minmax(0, 1fr); width: min(460px, 100%); }
+  .login-story { display: none; }
+  .login-shell { place-items: center; padding: 88px 18px 32px; }
+}
+
+@media (max-width: 560px) {
+  .main { padding: 14px 12px 48px; }
+  .topbar { gap: 8px; margin-bottom: 14px; }
+  .topbar h1 { font-size: 19px; }
+  .tabs { margin-bottom: 14px; }
+  .tabs button { padding: 8px 9px; font-size: 13px; }
+  .card-head, .card-body { padding: 13px; }
+  .preview-frame { height: 380px; }
+  .login-shell { place-items: start center; padding: 88px 14px 28px; }
+  .login-controls { top: 12px; right: 12px; }
+  .setup-shell { padding: 12px 12px 24px; }
+  .setup-topbar { margin-bottom: 12px; }
+  .setup-card { padding: 18px 14px; }
+  .setup-footer { gap: 10px; }
+  .setup-footer .btn { width: 100%; justify-content: center; }
+  .kv { grid-template-columns: 64px 1fr; }
+}
+
+.preset-list { display: grid; gap: 8px; }
+.preset {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 2%, var(--card));
+  padding: 9px 11px;
+}
+.preset:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+.preset-name { font-weight: 600; font-size: 13px; }
+.preset-note { color: var(--muted); font-size: 11.5px; }
+.preset-go { margin-left: auto; color: var(--accent); font-weight: 700; }
+
+/* Forgot-password disclosure on the sign-in card. / 登录卡上的「忘了密码」折叠块。 */
+.login-help { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.login-help summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.login-help p { margin: 8px 0 0; line-height: 1.6; }
+.login-help a { color: var(--accent); }
+
+/**
+ * First-run welcome page (30 second intro, shown once before the deployment
+ * check). Same gradient language as the setup page so the two screens read as
+ * one flow: welcome -> deployment check -> sign in -> console.
+ *
+ * 首次运行欢迎页（30 秒介绍，只在部署自检之前出现一次）。沿用配置页的渐变语言，
+ * 让四屏读起来是一条流程：欢迎 -> 部署自检 -> 登录 -> 控制台。
+ */
+.firstrun-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  padding: 20px clamp(16px, 4vw, 48px) 36px;
+  background: radial-gradient(1100px 620px at 50% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), var(--bg);
+}
+.firstrun-card {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  margin: 0 auto;
+  padding: clamp(22px, 3.4vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 18px;
+}
+.firstrun-eyebrow {
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-weight: 700; color: var(--accent);
+}
+.firstrun-title {
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.1;
+  max-width: 26ch;
+  letter-spacing: -0.025em;
+}
+.firstrun-lede { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
+.firstrun-features {
+  list-style: none; margin: 4px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;
+}
+.firstrun-features li {
+  display: flex; gap: 11px; align-items: flex-start;
+  padding: 13px 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 2%, var(--card));
+}
+.firstrun-features .ic { font-size: 17px; line-height: 1.2; }
+.firstrun-features b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.firstrun-features span { color: var(--muted); font-size: 12.5px; }
+.firstrun-steps {
+  list-style: none; margin: 2px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+}
+.firstrun-steps li {
+  display: flex; gap: 11px;
+  padding: 13px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+.firstrun-steps .num {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 700;
+}
+.firstrun-steps b { display: block; font-size: 13.5px; margin-bottom: 2px; }
+.firstrun-steps span { color: var(--muted); font-size: 12.5px; }
+.firstrun-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.btn.lg { padding: 11px 18px; font-size: 14.5px; border-radius: 11px; }
+.firstrun-note { margin: 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 560px) {
+  .firstrun-shell { padding: 12px 12px 24px; }
+  .firstrun-card { padding: 20px 16px; gap: 14px; }
+  .firstrun-actions .btn { width: 100%; justify-content: center; }
 }

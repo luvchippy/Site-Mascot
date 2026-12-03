@@ -1,4 +1,5 @@
 // One-shot rename: Site-Mascot -> Site-Mascot. Run once, then delete.
+// 一次性改名脚本（Site-Mascot -> Site-Mascot）：跑一次就该删掉的临时工具。
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -21,10 +22,12 @@ walk(root);
 
 const RULES = [
   // npm / wrangler package names must stay lowercase
+  // npm / wrangler 的包名必须保持小写
   [/"name"\s*:\s*"Site-Mascot"/g, '"name": "site-mascot"'],
   [`name = "site-mascot"`, `name = "site-mascot"`],
 
   // identifiers
+  // 标识符：全局变量名
   [/__SITEMASCOT__/g, '__SITEMASCOT__'],
   [/__SITEMASCOT_MOUNTED__/g, '__SITEMASCOT_MOUNTED__'],
   [/SITEMASCOT_MOCK/g, 'SITEMASCOT_MOCK'],
@@ -32,6 +35,7 @@ const RULES = [
   [/sitemascot-shots/g, 'sitemascot-shots'],
 
   // cookies + keys
+  // Cookie 名和密钥前缀
   [/sm_session/g, 'sm_session'],
   [/newId\('nc'\)/g, "newId('sm')"],
   [/startsWith\('nc_'\)/g, "startsWith('sm_')"],
@@ -41,6 +45,7 @@ const RULES = [
   [/`sm_/g, '`sm_'],
 
   // URLs
+  // 仓库地址和线上域名
   [/github\.com\/luvchippy\/Site-Mascot/g, 'github.com/luvchippy/Site-Mascot'],
   [/luvchippy\.github\.io\/Site-Mascot/g, 'luvchippy.github.io/Site-Mascot'],
   [/Site-Mascot\.<your-subdomain>\.workers\.dev/g, 'site-mascot.<your-subdomain>.workers.dev'],
@@ -49,6 +54,7 @@ const RULES = [
   [/Site-Mascot\.com/g, 'site-mascot.com'],
 
   // everything else: brand text
+  // 其余所有场景：给人看的品牌文案
   [/Site-Mascot/gi, 'Site-Mascot'],
 ];
 

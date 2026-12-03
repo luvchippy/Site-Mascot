@@ -1,6 +1,9 @@
 /*!
  * Site-Mascot widget - one file, zero dependencies, Shadow DOM isolated.
  * Served as /e/<public_key>.js with the site config pre-injected.
+ *
+ * Site-Mascot 挂件：单文件、零依赖、用 Shadow DOM 做样式隔离。
+ * 由 /e/<public_key>.js 提供，站点配置已经预先注入。
  */
 (function () {
   'use strict';
@@ -22,6 +25,8 @@
 
   // window.siteMascot = { side:'left', accent:'#0ea5e9' } wins over server config,
   // so one Worker can serve several looks without touching the database.
+  // 页面里的 window.siteMascot = { side:'left', accent:'#0ea5e9' } 优先级高于服务端配置，
+  // 于是一个 Worker 就能服务多种外观，不用改数据库。
   var side = overrides.side || launch.side || 'right';
   var bottom = num(overrides.bottom, launch.bottom, 24);
   var size = num(overrides.size, launch.size, 56);
@@ -57,6 +62,9 @@
   /**
    * Theme resolution. With `auto` we look at the host page background first -
    * a dark widget on a white page looks broken, and OS preference is often wrong.
+   *
+   * 主题判定。`auto` 时先看宿主页面的背景色：白页面配深色挂件一眼就像坏了，
+   * 而且系统的深色偏好常常和页面实际配色对不上。
    */
   function prefersDarkTheme() {
     if (theme === 'dark') return true;
@@ -75,7 +83,7 @@
         }
       }
     } catch (e) {
-      /* fall through to the OS preference */
+      /* fall through to the OS preference / 读不到页面背景就退回系统偏好 */
     }
     return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   }
@@ -223,7 +231,7 @@
         o.stop(t + i * 0.07 + 0.3);
       });
     } catch (e) {
-      /* audio is decoration, never break the widget */
+      /* audio is decoration, never break the widget / 提示音只是装饰，绝不能因此让挂件崩掉 */
     }
   }
 
@@ -405,6 +413,7 @@
   }
 
   // Public hooks so other developers can build on top.
+  // 对外暴露的钩子，方便别人在挂件之上做二次开发。
   window.SiteMascot = {
     key: boot.key,
     open: open,
@@ -423,6 +432,6 @@
     config: function () {
       return cfg;
     },
-    version: '0.1.0',
+    version: '0.2.0',
   };
 })();

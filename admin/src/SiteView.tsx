@@ -49,6 +49,10 @@ export default function SiteView(props: {
   const [origin, setOrigin] = useState('');
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Bumped after every save and reload; it ends up in the iframe URL as `&v=` so
+  // the preview refetches the config instead of showing a cached frame.
+  // 每次保存或手动刷新都会自增，最终拼进 iframe 地址的 `&v=`，
+  // 好让预览页重新拉配置，而不是显示浏览器缓存里的旧画面。
   const [previewNonce, setPreviewNonce] = useState(0);
 
   const reload = useCallback(async () => {
@@ -117,7 +121,7 @@ export default function SiteView(props: {
           ←
         </Btn>
         <div>
-          <h1>{name || 'Untitled site'}</h1>
+          <h1>{name || t('Untitled site')}</h1>
           <div className="sub">
             <span className="kbd">{bundle.site.public_key}</span>
           </div>
@@ -125,19 +129,19 @@ export default function SiteView(props: {
         <div className="spacer" />
         {dirty ? <span className="pill warn">{t('unsaved')}</span> : <span className="pill ok">{t('saved')}</span>}
         <Btn kind="primary" onClick={save} disabled={saving || !dirty}>
-          {saving ? 'Saving…' : 'Save changes'}
+          {saving ? t('Saving…') : t('Save changes')}
         </Btn>
       </div>
 
       <div className="tabs">
-        {TABS.map((t) => (
-          <button key={t.key} className={t.key === current.key ? 'on' : ''} onClick={() => props.onTab(t.key)}>
-            {t.label}
+        {TABS.map((tab) => (
+          <button key={tab.key} className={tab.key === current.key ? 'on' : ''} onClick={() => props.onTab(tab.key)}>
+            {t(tab.label)}
           </button>
         ))}
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 400px', alignItems: 'start' }}>
+      <div className="grid split split-400">
         <div className="grid" style={{ gap: 14 }}>
           {current.render(tabProps)}
         </div>

@@ -9,19 +9,21 @@ export interface Env {
 }
 
 export interface SiteConfig {
+  // Field docs are bilingual, in the form `// english / 中文`.
+  // 字段说明统一中英双语，格式为 `// english / 中文`。
   brand: {
     name: string;
-    avatar: string;          // emoji or image URL
-    accent: string;          // hex
+    avatar: string; // emoji or image URL / emoji 或图片 URL
+    accent: string; // hex / 十六进制色值
     theme: 'auto' | 'light' | 'dark';
   };
   launcher: {
     side: 'right' | 'left';
-    bottom: number;          // px from bottom
-    size: number;            // px
-    peek: boolean;           // half hidden at the edge until hover
+    bottom: number; // px from bottom / 距底部像素
+    size: number; // px / 像素
+    peek: boolean; // half hidden at the edge until hover / 平时半藏在边缘，悬停才出来
     animation: 'slide' | 'fade' | 'scale';
-    speed: number;           // ms
+    speed: number; // ms / 毫秒
   };
   panel: {
     width: number;
@@ -30,18 +32,18 @@ export interface SiteConfig {
     subtitle: string;
     greeting: string;
     placeholder: string;
-    sound: boolean;          // soft chime when the clerk replies
-    notify: boolean;         // unread badge on the launcher
-    sources: boolean;        // show "read from" chips
-    autoOpen: boolean;       // open once after N seconds
+    sound: boolean; // soft chime when the clerk replies / 她回答时来一声轻提示音
+    notify: boolean; // unread badge on the launcher / 气泡上的未读红点
+    sources: boolean; // show "read from" chips / 显示「答案来源」标签
+    autoOpen: boolean; // open once after N seconds / N 秒后自动打开一次
     autoOpenDelay: number;
   };
   prompt: {
-    system: string;          // extra instructions appended to the built-in rules
+    system: string; // extra instructions appended to the built-in rules / 追加在内置规则之后的补充指令
     tone: 'warm' | 'neutral' | 'concise';
     language: 'auto' | 'zh' | 'en';
-    fallback: string;        // answer when nothing is found
-    handoff: string;         // line shown before the contact button
+    fallback: string; // answer when nothing is found / 查不到时用的兜底回答
+    handoff: string; // line shown before the contact button / 联系按钮前的那句话
   };
   contact: {
     email: string;
@@ -50,23 +52,23 @@ export interface SiteConfig {
   };
   model: {
     provider: 'workers-ai' | 'openai' | 'demo';
-    baseUrl: string;         // OpenAI compatible endpoint
-    apiKey: string;          // stored server-side, never sent to browsers
+    baseUrl: string; // OpenAI compatible endpoint / OpenAI 兼容端点
+    apiKey: string; // stored server-side, never sent to browsers / 只存服务端，绝不下发浏览器
     model: string;
     temperature: number;
     maxTokens: number;
   };
   notify: {
-    enabled: boolean;        // master switch
-    onHandoff: boolean;      // ping me when a visitor asks for a human / nothing was found
-    onError: boolean;        // ping me when the model call fails
-    webhook: string;         // any URL, gets a JSON POST (Slack/Discord/Feishu/n8n)
-    telegramToken: string;   // bot token from @BotFather
-    telegramChat: string;    // chat id
+    enabled: boolean; // master switch / 总开关
+    onHandoff: boolean; // ping me when a visitor asks for a human or nothing was found / 访客要真人、或知识库没命中时提醒我
+    onError: boolean; // ping me when the model call fails / 模型调用失败时提醒我
+    webhook: string; // any URL, gets a JSON POST (Slack/Discord/Feishu/n8n) / 任意 URL，会收到 JSON POST（Slack/Discord/飞书/n8n）
+    telegramToken: string; // bot token from @BotFather / @BotFather 给的 bot token
+    telegramChat: string; // chat id / 会话 id
     emailTo: string;
-    emailFrom: string;       // must be verified in Resend
-    resendKey: string;       // https://resend.com API key
-    windowMinutes: number;   // per-conversation cooldown
+    emailFrom: string; // must be verified in Resend / 必须在 Resend 里验证过的发件地址
+    resendKey: string; // https://resend.com API key / Resend 的 API key
+    windowMinutes: number; // per-conversation cooldown / 同一会话的提醒冷却时间
   };
   limits: {
     perIpPerDay: number;
@@ -141,7 +143,10 @@ export const DEFAULT_CONFIG: SiteConfig = {
   },
 };
 
-/** Shallow-merge stored JSON over defaults so old rows keep working after upgrades. */
+/**
+ * Shallow-merge stored JSON over defaults so old rows keep working after upgrades.
+ * 把库里存的 JSON 浅合并到默认值上：升级后老数据不用迁移也不会缺字段。
+ */
 export function mergeConfig(raw: unknown): SiteConfig {
   const base = structuredClone(DEFAULT_CONFIG);
   if (!raw || typeof raw !== 'object') return base;
@@ -155,7 +160,10 @@ export function mergeConfig(raw: unknown): SiteConfig {
   return base;
 }
 
-/** Config safe to hand to a browser: model and notification credentials are stripped. */
+/**
+ * Config safe to hand to a browser: model and notification credentials are stripped.
+ * 可以安全发给浏览器的配置：模型和通知相关的凭证全部清空。
+ */
 export function publicConfig(cfg: SiteConfig): SiteConfig {
   const copy = structuredClone(cfg);
   copy.model.apiKey = '';

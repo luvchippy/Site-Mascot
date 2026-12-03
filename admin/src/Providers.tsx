@@ -4,6 +4,62 @@ import type { Provider } from './types';
 import { Btn, Card, Field, Select, Slider, Text } from './ui';
 import { useI18n } from './i18n';
 
+/**
+ * Well-known OpenAI-compatible endpoints.
+ *
+ * 常见 OpenAI 兼容端点。
+ *
+ * A first-time user should not have to know a base URL and an exact model id
+ * before their mascot can say a word. One click on a preset fills both in; the
+ * key still has to come from that provider's own console, and each preset links
+ * straight there.
+ *
+ * 第一次用的人不该在自家客服娘开口之前先背下 base URL 和模型 id。点一下就填好，
+ * Key 仍然要去那家平台自己拿，每个预设都直接链到对应的 Key 页面。
+ */
+const PRESETS: { label: string; name: string; baseUrl: string; model: string; keyUrl: string; note: string }[] = [
+  {
+    label: 'Zhipu GLM-4-Flash',
+    name: 'Zhipu GLM-4-Flash',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    model: 'glm-4-flash',
+    keyUrl: 'https://open.bigmodel.cn/usercenter/apikeys',
+    note: 'has a free tier',
+  },
+  {
+    label: 'DeepSeek',
+    name: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    keyUrl: 'https://platform.deepseek.com/api_keys',
+    note: 'cheap, strong Chinese',
+  },
+  {
+    label: 'OpenAI',
+    name: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    keyUrl: 'https://platform.openai.com/api-keys',
+    note: 'widest compatibility',
+  },
+  {
+    label: 'Groq',
+    name: 'Groq',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    keyUrl: 'https://console.groq.com/keys',
+    note: 'fast and free-tier',
+  },
+  {
+    label: 'Ollama (local)',
+    name: 'Ollama (local)',
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'qwen2.5:7b',
+    keyUrl: 'https://ollama.com/download',
+    note: 'no key, runs on your machine',
+  },
+];
+
 const BLANK = {
   name: '',
   kind: 'openai' as 'openai' | 'workers-ai',
@@ -25,6 +81,10 @@ export default function Providers(props: {
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState({ ...BLANK });
   const [busy, setBusy] = useState(false);
+  // Per-provider test result line, keyed by provider id: "testing…", then either
+  // "ok · <latency> · <sample>" or "failed · <reason>".
+  // 每个提供商的测试结果行，按 id 存在一个 map 里：先是 "testing…"，
+  // 成功后显示「耗时 + 一小段样例」，失败则显示原因。
   const [tested, setTested] = useState<Record<string, string>>({});
 
   async function load() {
@@ -42,6 +102,17 @@ export default function Providers(props: {
 
   function startNew() {
     setForm({ ...BLANK });
+    setEditing('new');
+  }
+
+  function startPreset(preset: (typeof PRESETS)[number]) {
+    setForm({
+      ...BLANK,
+      name: preset.name,
+      kind: 'openai',
+      baseUrl: preset.baseUrl,
+      model: preset.model,
+    });
     setEditing('new');
   }
 
@@ -103,28 +174,28 @@ export default function Providers(props: {
   }
 
   const formCard = (
-    <Card title={editing === 'new' ? 'New provider' : 'Edit provider'} hint="one key can serve many mascots">
+    <Card title={editing === 'new' ? t('New provider') : t('Edit provider')} hint={t('one key can serve many mascots')}>
       <div className="grid two">
-        <Field label="Name">
+        <Field label={t('Name')}>
           <Text value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="Zhipu GLM-4-Flash" />
         </Field>
-        <Field label="Kind">
+        <Field label={t('Kind')}>
           <Select
             value={form.kind}
             onChange={(v) => setForm({ ...form, kind: v })}
             options={[
-              { value: 'openai', label: 'OpenAI-compatible endpoint' },
-              { value: 'workers-ai', label: 'Cloudflare Workers AI binding' },
+              { value: 'openai', label: t('OpenAI-compatible endpoint') },
+              { value: 'workers-ai', label: t('Cloudflare Workers AI binding') },
             ]}
           />
         </Field>
 
         {form.kind === 'openai' ? (
           <>
-            <Field label="Base URL" help="Zhipu: https://open.bigmodel.cn/api/paas/v4 · DeepSeek: https://api.deepseek.com/v1">
+            <Field label={t('Base URL')} help={t('Zhipu: https://open.bigmodel.cn/api/paas/v4 · DeepSeek: https://api.deepseek.com/v1')}>
               <Text value={form.baseUrl} onChange={(v) => setForm({ ...form, baseUrl: v })} />
             </Field>
-            <Field label="API key" help={editing === 'new' ? 'Stored in your D1 database.' : 'Leave empty to keep the current key.'}>
+            <Field label={t('API key')} help={editing === 'new' ? t('Stored in your D1 database.') : t('Leave empty to keep the current key.')}>
               <Text type="password" value={form.apiKey} onChange={(v) => setForm({ ...form, apiKey: v })} />
             </Field>
           </>
@@ -136,21 +207,21 @@ export default function Providers(props: {
           </div>
         )}
 
-        <Field label="Model id" help="e.g. glm-4-flash, deepseek-chat, @cf/qwen/qwen2.5-7b-instruct">
+        <Field label={t('Model id')} help={t('e.g. glm-4-flash, deepseek-chat, @cf/qwen/qwen2.5-7b-instruct')}>
           <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
         </Field>
-        <Field label="Temperature">
+        <Field label={t('Temperature')}>
           <Slider value={form.temperature} min={0} max={1} step={0.05} onChange={(v) => setForm({ ...form, temperature: v })} />
         </Field>
-        <Field label="Max answer tokens">
+        <Field label={t('Max answer tokens')}>
           <Slider value={form.maxTokens} min={128} max={1200} step={32} onChange={(v) => setForm({ ...form, maxTokens: v })} />
         </Field>
         <div style={{ gridColumn: '1 / -1' }} className="row">
           <Btn kind="primary" onClick={save} disabled={busy || !form.name.trim()}>
-            {busy ? 'Saving…' : 'Save provider'}
+            {busy ? t('Saving…') : t('Save provider')}
           </Btn>
           <Btn kind="ghost" onClick={() => setEditing(null)}>
-            Cancel
+            {t('Cancel')}
           </Btn>
         </div>
       </div>
@@ -167,20 +238,28 @@ export default function Providers(props: {
           </div>
         </div>
         <div className="spacer" />
-        <button className="theme-toggle" onClick={props.onToggleTheme} title="Toggle light / dark">
-          {props.theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+        <button className="theme-toggle" onClick={props.onToggleTheme} title={t('Toggle light / dark')}>
+          {props.theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
         </button>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) 360px', alignItems: 'start' }}>
+      <div className="grid split split-340">
         <div className="stack">
           {list === null ? (
             <div className="empty">Loading…</div>
           ) : list.length === 0 ? (
             <div className="card empty">
-              {t(
-                'No providers yet. Add one on the right - Workers AI needs no key at all, Zhipu’s glm-4-flash is free with a key.',
-              )}
+              <div style={{ display: 'grid', gap: 8, maxWidth: '62ch', margin: '0 auto', textAlign: 'left' }}>
+                <strong>{t('No AI key connected yet')}</strong>
+                <span>
+                  {t(
+                    'Your mascot needs one model to talk. Pick a provider on the right: the base URL and model are filled in for you, you only paste the key.',
+                  )}
+                </span>
+                <span className="help">
+                  {t('No card needed to start - Zhipu GLM-4-Flash and Groq both have free tiers.')}
+                </span>
+              </div>
             </div>
           ) : (
             list.map((p) => (
@@ -216,16 +295,16 @@ export default function Providers(props: {
 
                 <div className="row wrap" style={{ gap: 8 }}>
                   <Btn size="sm" kind="primary" onClick={() => test(p.id)}>
-                    Test
+                    {t('Test')}
                   </Btn>
                   <Btn size="sm" onClick={() => startEdit(p)}>
-                    Edit
+                    {t('Edit')}
                   </Btn>
                   <Btn size="sm" onClick={props.onOpenMascots}>
-                    Assign to a mascot
+                    {t('Assign to a mascot')}
                   </Btn>
                   <Btn size="sm" kind="danger" onClick={() => remove(p)}>
-                    Delete
+                    {t('Delete')}
                   </Btn>
                 </div>
               </article>
@@ -237,17 +316,29 @@ export default function Providers(props: {
           {editing ? (
             formCard
           ) : (
-            <Card title="Add a provider" hint="start here">
+            <Card title={t('Add a provider')} hint={t('start here')}>
               <div className="grid" style={{ gap: 10 }}>
-                <Btn kind="primary" onClick={startNew}>
-                  New provider
+                <p className="help" style={{ margin: 0 }}>
+                  {t('Pick a provider, paste the key it gives you, save. Two fields - the URL and model id are filled in.')}
+                </p>
+                <div className="preset-list">
+                  {PRESETS.map((preset) => (
+                    <button key={preset.label} type="button" className="preset" onClick={() => startPreset(preset)} title={preset.keyUrl}>
+                      <span className="preset-name">{preset.label}</span>
+                      <span className="preset-note">{t(preset.note)}</span>
+                      <span className="preset-go">→</span>
+                    </button>
+                  ))}
+                </div>
+                <Btn kind="ghost" onClick={startNew}>
+                  {t('Other / custom endpoint')}
                 </Btn>
                 <div className="help">
-                  Workers AI: pick it and use a <code>@cf/…</code> model id - the binding is free and needs no key.
+                  {t('Workers AI: pick it and use a')} <code>@cf/…</code>{' '}
+                  {t('model id - the binding is free and needs no key. Enable it in wrangler.jsonc first.')}
                 </div>
                 <div className="help">
-                  OpenAI-compatible: any base URL that speaks <code>/chat/completions</code> - Zhipu, DeepSeek, Groq,
-                  OpenRouter, Ollama.
+                  {t('Where do I get a key?')} {t('Open the provider preset above - each one links to its key page in the form.')}
                 </div>
               </div>
             </Card>

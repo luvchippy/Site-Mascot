@@ -2,8 +2,13 @@
   // Local development only. `npm run dev` and `npm run db:local` use this file,
   // so you can play with the console before you own a database.
   //
+  // 仅用于本地开发。`npm run dev` 和 `npm run db:local` 使用本文件，
+  // 让你在还没有云数据库时就能先把控制台玩起来。
+  //
   // Wrangler simulates D1 on disk (.wrangler/state) - the id below is a dummy and
   // is never sent to Cloudflare. Deploys use wrangler.jsonc, not this file.
+  // Wrangler 会在本地磁盘（.wrangler/state）模拟 D1，下面的 id 是假值，永不发往
+  // Cloudflare。真正部署使用 wrangler.jsonc，不会用本文件。
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "site-mascot-dev",
   "main": "src/index.ts",
@@ -23,6 +28,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Requires a real Workers AI account; local AI calls go remote.
+  // 需要真实的 Workers AI 账号；本地调用也会走远端。
   "ai": {
     "binding": "AI"
   },

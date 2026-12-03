@@ -1,4 +1,4 @@
-import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider } from './types';
+import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -11,6 +11,11 @@ export class ApiError extends Error {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  // Every call is same-origin with the session cookie; a non-JSON body (an HTML
+  // error page from a proxy, say) is folded into `error` instead of throwing a
+  // parse error the UI cannot show.
+  // 所有请求都是同源 + 会话 Cookie；body 不是 JSON 时（比如反代返回的 HTML 错误页）
+  // 就把原文塞进 error，而不是抛一个前端根本没法显示的解析异常。
   const res = await fetch(`/api${path}`, {
     credentials: 'include',
     headers: { 'content-type': 'application/json' },
@@ -31,6 +36,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  /** Public runtime-config self check - no session required. / 公开自检，无需登录。 */
+  setup: () => req<SetupStatus>('/setup'),
+
   me: () => req<{ ok: boolean; configured: boolean; adminUser: string; mock: boolean; ai: boolean }>('/me'),
 
   login: (username: string, password: string) =>

@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 // i18n tooling for the GitHub Pages docs.
+// 文档站（GitHub Pages）的多语言工具。
 //
 //   node scripts/i18n.mjs extract   regenerate docs/i18n/en.json from the HTML
+//   node scripts/i18n.mjs extract   从 HTML 重新生成 docs/i18n/en.json
 //   node scripts/i18n.mjs check     verify every locale covers every key
+//   node scripts/i18n.mjs check     校验每个语种是否覆盖了所有 key
 //
 // English lives in the HTML itself; the extractor reads the `data-i18n*`
 // attributes back out so translators get one flat key -> English table and CI
 // can catch drift.
+//
+// 英文原文就写在 HTML 里，抽取脚本从 `data-i18n*` 属性把它读回来，
+// 这样译者拿到一张扁平的 key -> 英文对照表，CI 也能发现漏翻或多余的 key。
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
@@ -23,15 +29,22 @@ const PAGES = [
 ];
 
 // Language files that must exist: same list as the READMEs.
+// 必须存在的语种文件，和 README 那套列表保持一致。
 export const LOCALES = ["zh-CN", "ja", "ko", "es", "de", "pt-BR"];
 const ATTRS = ["content", "alt", "title", "aria-label", "placeholder"];
 const ATTR_DATA = new Set(ATTRS.map((a) => `data-i18n-${a}`));
 
-/** Collapse source indentation so a translated string is one clean line. */
+/**
+ * Collapse source indentation so a translated string is one clean line.
+ * 压掉源码里的缩进，让每条译文都变成干干净净的一整行。
+ */
 const tidy = (html) => html.replace(/\s+/g, " ").trim();
 const untag = (html) => tidy(html.replace(/<[^>]+>/g, " "));
 
-/** Index of the matching close tag for an opening tag starting at `from`. */
+/**
+ * Index of the matching close tag for an opening tag starting at `from`.
+ * 从 `from` 这个开标签开始，找到与它配对的闭标签位置（按嵌套深度算，不靠正则贪婪）。
+ */
 function closeTagEnd(html, tag, from) {
   const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
   re.lastIndex = from;
@@ -53,7 +66,7 @@ function parseTag(tagText) {
 }
 
 export function extract() {
-  const entries = new Map(); // key -> { en, kind, page }
+  const entries = new Map(); // key -> { en, kind, page } / key -> { 英文, 类型, 来源页 }
   const conflicts = [];
   const seen = new Set();
 
@@ -109,7 +122,10 @@ function loadLocale(dir, code) {
 
 const fmt = (v) => (v.length > 76 ? `${v.slice(0, 73)}...` : v);
 
-/** Inline markup that must survive translation: open tags and link targets. */
+/**
+ * Inline markup that must survive translation: open tags and link targets.
+ * 译文里必须原样保留的行内标记：开闭标签和链接地址。
+ */
 function markup(value) {
   const tags = [...value.matchAll(/<(\/?)([a-zA-Z][\w-]*)\b[^>]*>/g)].map((m) => `${m[1]}${m[2].toLowerCase()}`);
   const hrefs = [...value.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);

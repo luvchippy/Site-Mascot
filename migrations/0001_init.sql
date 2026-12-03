@@ -1,5 +1,7 @@
 -- Site-Mascot schema v1
+-- Site-Mascot 数据库结构 v1
 -- Everything lives in a single D1 database. No vector store, no queue, no cron.
+-- 所有数据都在一个 D1 数据库里：没有向量库、没有队列、没有定时任务。
 
 PRAGMA foreign_keys = ON;
 

@@ -254,7 +254,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 - エラーは JSON です: `{"error":"…"}` で 400 / 401 / 403 / 429 / 503。
 
 ### `GET /v1/site/:key` - 公開設定（認証情報は除去済み）
-### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.1.0","database":true,"ai":true}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
 
 ### ウィジェットランタイム
 

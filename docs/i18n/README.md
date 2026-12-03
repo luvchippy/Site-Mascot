@@ -49,7 +49,39 @@ use `data-i18n-html`.
    `side.`).
 2. `node scripts/i18n.mjs extract` - regenerates `en.json` and `keys.json`.
 3. Translate the new keys into every `docs/i18n/<lang>.js`.
-4. `node scripts/i18n.mjs check` - fails on missing, unknown or empty keys.
+4. `npm run i18n` (= `node scripts/i18n.mjs check`) - fails on missing, unknown
+   or empty keys.
+
+Order matters: `check` validates the dictionaries against the current HTML. If
+you edit the HTML first, run `extract` before `check`, or the check will report
+stale/unknown keys.
+
+## Fallback policy
+
+Every `<lang>.js` must contain every key - a missing key fails the check. When
+the English source of an existing key changes, the old translation is retired
+and the file is seeded with the new English text, because a stale translation is
+worse than an honest untranslated one. The check prints those entries under
+`same as English (check on purpose)`; that is a to-do list, not an error.
+
+- `zh-CN` is maintained alongside English in the same change: every key has a
+  real Chinese translation.
+- `ja`, `ko`, `es`, `de`, `pt-BR` keep their existing translations for all keys
+  whose English did not change; keys added or reworded since the last
+  translation pass fall back to English until a translator picks them up.
+
+When a new key is not translated yet, the dictionary keeps the English string
+and the check prints it under `same as English`. That is a documented fallback,
+not a completed translation - **PRs that fill these in are very welcome** (one
+dictionary per PR is enough). Please do not mark a locale as translated while it
+still contains English fallback values; the check line is the honest status.
+
+The runtime does not depend on that: `i18n.js` already falls back to the
+original English markup if a dictionary is missing a key or fails to load.
+
+中文：新增的 key 在其它语言里**未翻译时回退英文**，`npm run i18n` 会把它列在
+`same as English` 下——这是「待翻译」，不是「已完成」。欢迎提 PR 补齐任意一种语言；
+不要在仍含英文 fallback 时声称该语言已翻译完。
 
 ## Translation rules
 
