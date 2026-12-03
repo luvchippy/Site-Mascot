@@ -66,6 +66,14 @@ const DICT: Record<string, string> = {
   'What is Site-Mascot? ↗': 'Site-Mascot 是什么？↗',
   'Could not sign in.': '登录失败。',
   'Wrong username or password.': '用户名或密码不对。',
+  'Show password': '显示密码',
+  'Hide password': '隐藏密码',
+  Paste: '粘贴',
+  'or long-press the field and choose Paste. Show the password to check it.':
+    '或长按输入框选择「粘贴」；点眼睛可以显示明文核对。',
+  'Clipboard is empty.': '剪贴板是空的。',
+  'The browser blocked clipboard access - long-press the password field and choose Paste.':
+    '浏览器拒绝了剪贴板访问——请长按密码框，选择「粘贴」。',
   'Forgot it?': '忘了密码？',
   'ADMIN_PASSWORD is a Worker secret - it is not stored in this app and cannot be recovered here. Set a new one in Cloudflare: Workers & Pages → this Worker → Settings → Variables and Secrets → ADMIN_PASSWORD → Edit.':
     'ADMIN_PASSWORD 是 Worker Secret，不存于本应用、这里也找不回。去 Cloudflare 重设一个：Workers & Pages → 这个 Worker → Settings → Variables and Secrets → ADMIN_PASSWORD → Edit。',

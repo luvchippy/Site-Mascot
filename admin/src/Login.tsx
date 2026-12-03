@@ -18,6 +18,35 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Shown as plain text only while the eye is on; helps catch a bad paste on a
+  // phone without deleting the whole value first.
+  // 只有点眼睛时才显示明文，手机上粘错一位不用整段删掉重来。
+  const [reveal, setReveal] = useState(false);
+  const [pasted, setPasted] = useState(false);
+
+  /**
+   * Best-effort clipboard read. Chrome/Safari require a user gesture and may
+   * ask for permission once; when the API is unavailable (or the page is not a
+   * secure context) we just tell the user to long-press instead.
+   *
+   * 尽力读取剪贴板。Chrome/Safari 要求用户手势，可能弹一次授权；API 不可用
+   * （或页面不是安全上下文）时，就提示用户长按输入框手动粘贴。
+   */
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        setErr(t('Clipboard is empty.'));
+        return;
+      }
+      setPass(text.trim());
+      setReveal(true);
+      setPasted(true);
+      window.setTimeout(() => setPasted(false), 1600);
+    } catch {
+      setErr(t('The browser blocked clipboard access - long-press the password field and choose Paste.'));
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -128,14 +157,39 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
             <input value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" />
           </div>
           <div className="field">
-            <label>{t('Password')}</label>
-            <input
-              type="password"
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-            />
+            <label htmlFor="sm-pass">{t('Password')}</label>
+            <div className="pass-wrap">
+              <input
+                id="sm-pass"
+                type={reveal ? 'text' : 'password'}
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                autoComplete="current-password"
+                autoFocus
+                // Mobile keyboards love to capitalize or autocorrect secrets.
+                // 手机键盘会给密钥自动首字母大写或纠错，全部关掉。
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              <button
+                type="button"
+                className="pass-eye"
+                onClick={() => setReveal((v) => !v)}
+                aria-label={t(reveal ? 'Hide password' : 'Show password')}
+                title={t(reveal ? 'Hide password' : 'Show password')}
+              >
+                {reveal ? '🙈' : '👁'}
+              </button>
+            </div>
+            <div className="login-paste">
+              <button type="button" className="btn sm" onClick={pasteFromClipboard}>
+                {t('Paste')}
+              </button>
+              <span className="help">
+                {t('or long-press the field and choose Paste. Show the password to check it.')}
+              </span>
+            </div>
             <div className="help">
               {t('Set with')} <span className="kbd">wrangler secret put ADMIN_PASSWORD</span>
             </div>

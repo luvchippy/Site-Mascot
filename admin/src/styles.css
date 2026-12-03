@@ -539,13 +539,13 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
   background: radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 60%), var(--bg);
 }
 .login-stage {
-  width: min(1140px, 100%);
+  width: min(1280px, 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
   gap: clamp(28px, 6vw, 84px);
   align-items: center;
 }
-.login-story { display: grid; gap: 16px; max-width: 580px; }
+.login-story { display: grid; gap: 16px; max-width: 640px; }
 .login-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14.5px; }
 .login-story h1 { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.08; letter-spacing: -0.03em; }
 .login-lede { margin: 0; max-width: 54ch; color: var(--muted); font-size: 15px; }
@@ -560,7 +560,37 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .login-points li div > span { color: var(--muted); font-size: 12.5px; }
 .login-bubbles { display: grid; gap: 10px; margin-top: 4px; }
 .login-bubbles .hero-bubble { max-width: 360px; }
-.login-card { width: min(420px, 100%); min-width: 0; padding: clamp(20px, 5vw, 28px); display: grid; gap: 14px; }
+.login-card { width: min(440px, 100%); min-width: 0; padding: clamp(20px, 5vw, 30px); display: grid; gap: 14px; }
+
+/**
+ * Password field with an eye toggle and a paste shortcut.
+ *
+ * 带眼睛开关和粘贴按钮的密码框。
+ *
+ * Long-pressing a password input on Android is the only way some browsers offer
+ * Paste, so the field must keep native text selection and the long-press callout
+ * menu enabled - a stray `user-select: none` anywhere up the tree silently kills
+ * it. The explicit rules below make that impossible to regress.
+ *
+ * Android 上有些浏览器只有长按密码框才会出现「粘贴」，所以必须保留原生文本
+ * 选择和长按菜单；祖先上任何一处 `user-select: none` 都会悄悄把它废掉。
+ * 下面显式写死，防止以后回退。
+ */
+input, textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.pass-wrap { position: relative; display: flex; align-items: center; }
+.pass-wrap > input { padding-right: 42px; }
+.pass-eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; cursor: pointer;
+  font-size: 15px; line-height: 1; padding: 6px; border-radius: 8px; color: var(--muted);
+}
+.pass-eye:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.login-paste { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.login-paste .help { flex: 1 1 180px; min-width: 0; }
 .login-controls { position: fixed; top: 18px; right: 18px; display: flex; gap: 8px; z-index: 5; }
 .login-card h1 { font-size: 22px; }
 .login-card p { margin: 0; color: var(--muted); font-size: 13px; }
