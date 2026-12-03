@@ -750,6 +750,23 @@ input, textarea {
   .kv { grid-template-columns: 64px 1fr; }
 }
 
+/**
+ * Wide screens: a one-card list stretched across 1900px looks broken, so the
+ * mascot list becomes a card grid the way project dashboards do it.
+ *
+ * 宽屏下单张卡片被拉到 1900px 宽会显得很怪，所以站娘列表改成卡片网格，
+ * 常见项目管理面板都是这么排的。
+ */
+@media (min-width: 1500px) {
+  .card-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; align-items: start; }
+  .card-list > .mascot-card { margin: 0; }
+  /* Hero, empty state and the next-step strip are full-width rows, not cards
+   * in the masonry. / 引导卡、空状态和「下一步」横跨整行，不参与卡片分栏。 */
+  .card-list > .hero-start,
+  .card-list > .empty,
+  .card-list > .span-all { grid-column: 1 / -1; }
+}
+
 .next-steps { display: grid; gap: 8px; }
 .next-step {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;

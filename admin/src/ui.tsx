@@ -147,10 +147,18 @@ export function Btn(props: {
   );
 }
 
-export function Card(props: { title?: string; hint?: string; children: ReactNode; actions?: ReactNode }) {
+export function Card(props: {
+  title?: string;
+  hint?: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  /** Layout escape hatch (e.g. span every column of a card grid). */
+  /** 布局逃生舱（例如在卡片网格里横跨整行）。 */
+  className?: string;
+}) {
   const { t } = useI18n();
   return (
-    <div className="card">
+    <div className={props.className ? `card ${props.className}` : 'card'}>
       {props.title ? (
         <div className="card-head">
           <h3>{t(props.title)}</h3>

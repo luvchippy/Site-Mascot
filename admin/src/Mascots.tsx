@@ -77,7 +77,7 @@ export default function Mascots(props: {
       </div>
 
       <div className="grid split split-320">
-        <div className="stack">
+        <div className="stack card-list">
           {rows === null ? (
             <div className="empty">{t('Loading…')}</div>
           ) : rows.length === 0 ? (
@@ -153,8 +153,15 @@ export default function Mascots(props: {
                       {s.origin ? s.origin.replace(/^https?:\/\//, '') : t('any origin (tighten before launch)')}
                     </div>
                   </div>
+                  {/* "Live" used to show even with no provider assigned, which
+                    * promised something the mascot cannot do yet. / 以前没分配模型也
+                    * 显示「运行中」，等于承诺了做不到的事。 */}
                   <div className="right row" style={{ gap: 8 }}>
-                    <span className="pill ok">{t('live')}</span>
+                    {s.provider_id ? (
+                      <span className="pill ok">{t('live')}</span>
+                    ) : (
+                      <span className="pill warn">{t('needs a model')}</span>
+                    )}
                   </div>
                 </div>
 
@@ -198,7 +205,7 @@ export default function Mascots(props: {
             * instead of decoration. / 只有一两位站娘时左栏很早就结束了，看上去
             * 像「空页面」。用下一步真正要做的事把它填起来，而不是塞装饰。 */}
           {rows && rows.length > 0 ? (
-            <Card title={t('What to do next')} hint={t('three clicks from a live concierge')}>
+            <Card className="span-all" title={t('What to do next')} hint={t('three clicks from a live concierge')}>
               <div className="next-steps">
                 {[
                   ['knowledge', '📚', t('Feed her knowledge'), t('Crawl a URL, paste text or write FAQ pairs.')],
