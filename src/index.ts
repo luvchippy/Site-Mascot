@@ -42,6 +42,7 @@ app.route('/api', admin);
  * console. The marketing page still exists at /welcome.html.
  */
 app.get('/', (c) => c.redirect('/app/', 302));
+app.get('/index.html', (c) => c.redirect('/app/', 302));
 
 app.route('/', pub);
 app.route('/', embed);
