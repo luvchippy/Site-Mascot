@@ -213,7 +213,7 @@ export default function App() {
           <div>
             <div className="word">Site-Mascot</div>
           </div>
-          <div className="ver">v0.3</div>
+          <div className="ver">v0.2</div>
         </div>
 
         <div className="side-controls">
@@ -304,15 +304,11 @@ export default function App() {
             onOpen={(id) => go({ name: 'site', id, tab: 'assistant' })}
             onOpenTab={(id, tab) => go({ name: 'site', id, tab })}
             notify={notify}
-            theme={theme}
-            onToggleTheme={toggle}
           />
         ) : route.name === 'providers' ? (
           <Providers
             notify={notify}
             onOpenMascots={() => go({ name: 'mascots' })}
-            theme={theme}
-            onToggleTheme={toggle}
           />
         ) : (
           <SiteView

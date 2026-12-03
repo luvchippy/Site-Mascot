@@ -70,12 +70,7 @@ const BLANK = {
   maxTokens: 512,
 };
 
-export default function Providers(props: {
-  notify: (m: string, err?: boolean) => void;
-  onOpenMascots: () => void;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
-}) {
+export default function Providers(props: { notify: (m: string, err?: boolean) => void; onOpenMascots: () => void }) {
   const [list, setList] = useState<Provider[] | null>(null);
   const { t } = useI18n();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
@@ -237,10 +232,6 @@ export default function Providers(props: {
             {t('Where the words come from. Assign one per mascot - or share one key across several.')}
           </div>
         </div>
-        <div className="spacer" />
-        <button className="theme-toggle" onClick={props.onToggleTheme} title={t('Toggle light / dark')}>
-          {props.theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
-        </button>
       </div>
 
       <div className="grid split split-340">
@@ -330,8 +321,8 @@ export default function Providers(props: {
                     </button>
                   ))}
                 </div>
-                <Btn kind="ghost" onClick={startNew}>
-                  {t('Other / custom endpoint')}
+                <Btn kind="ghost" className="hug" onClick={startNew}>
+                  ＋ {t('Other / custom endpoint')}
                 </Btn>
                 <div className="help">
                   {t('Workers AI: pick it and use a')} <code>@cf/…</code>{' '}

@@ -226,6 +226,8 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 :root[data-theme='dark'] .btn.primary { color: #0b0e13; }
 .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
 .btn.ghost { border-color: transparent; background: transparent; }
+/* A ghost button used as "other / custom" should hug its label. / 「其它」这类幽灵按钮贴住文字，不要拉满整行。 */
+.btn.ghost.hug { width: max-content; justify-content: flex-start; padding-left: 4px; color: var(--accent); }
 .btn.ghost:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .btn.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 30%, var(--line)); }
 .btn.sm { padding: 5px 9px; font-size: 12.5px; }
@@ -596,6 +598,28 @@ input, textarea {
 .login-card p { margin: 0; color: var(--muted); font-size: 13px; }
 .login-card .kbd { white-space: normal; overflow-wrap: anywhere; display: inline-block; max-width: 100%; }
 .login-foot { font-size: 12px; }
+.login-shell-foot {
+  position: fixed; left: 0; right: 0; bottom: 16px;
+  display: flex; justify-content: center; align-items: center; gap: 10px;
+  font-size: 12px; color: var(--muted); z-index: 4;
+}
+.login-shell-foot a { color: var(--muted); text-decoration: none; }
+.login-shell-foot a:hover { color: var(--ink); }
+
+/* Very wide screens: scale the sign-in page up so it does not read as a small
+ * card floating in an empty room. / 超宽屏下把登录页整体放大，别像小卡片漂在空房间。 */
+@media (min-width: 1600px) {
+  .login-stage { width: min(1420px, 94vw); gap: clamp(48px, 5vw, 110px); }
+  .login-story { max-width: 700px; }
+  .login-story h1 { font-size: clamp(40px, 2.7vw, 56px); }
+  .login-lede { font-size: 16.5px; max-width: 56ch; }
+  .login-card { width: min(480px, 100%); }
+  .login-card h1 { font-size: 24px; }
+  .login-card p, .field > label { font-size: 14px; }
+}
+@media (max-width: 560px) {
+  .login-shell-foot { display: none; }
+}
 .login-foot a { color: var(--muted); }
 
 .toast {

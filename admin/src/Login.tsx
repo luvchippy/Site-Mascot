@@ -230,6 +230,23 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
           </div>
         </form>
       </div>
+
+      {/* A quiet footer gives the wide-screen layout a floor instead of letting
+        * the card float in a big empty field. / 一条安静的页脚给宽屏一个「地面」，
+        * 免得卡片漂在一大片空白里。 */}
+      <footer className="login-shell-foot">
+        <a href="https://github.com/luvchippy/Site-Mascot" target="_blank" rel="noreferrer">
+          GitHub ↗
+        </a>
+        <span>·</span>
+        <a href="https://luvchippy.github.io/Site-Mascot/docs/" target="_blank" rel="noreferrer">
+          {t('Deployment docs ↗')}
+        </a>
+        <span>·</span>
+        <a href="/welcome" target="_blank" rel="noreferrer">
+          {t('What is Site-Mascot? ↗')}
+        </a>
+      </footer>
     </div>
   );
 }

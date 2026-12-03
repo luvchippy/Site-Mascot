@@ -124,12 +124,20 @@ export function Btn(props: {
   disabled?: boolean;
   style?: CSSProperties;
   title?: string;
+  /** Extra classes for one-off shapes (e.g. a ghost button that hugs its label). */
+  /** 一次性形态用的附加类名（例如贴住文字的幽灵按钮）。 */
+  className?: string;
 }) {
   const { t } = useI18n();
   // Labels are written in English and translated at render time; free-form
   // children (icons, JSX fragments) are rendered as-is.
   // 按钮文案统一写英文、渲染时翻译；非字符串 children（图标、JSX 片段）原样输出。
-  const cls = ['btn', props.kind && props.kind !== 'plain' ? props.kind : '', props.size === 'sm' ? 'sm' : '']
+  const cls = [
+    'btn',
+    props.kind && props.kind !== 'plain' ? props.kind : '',
+    props.size === 'sm' ? 'sm' : '',
+    props.className || '',
+  ]
     .filter(Boolean)
     .join(' ');
   return (

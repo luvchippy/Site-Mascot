@@ -15,8 +15,6 @@ export default function Mascots(props: {
   /** Jump straight to one of a mascot's tabs. / 直接跳到某位站娘的某个标签页。 */
   onOpenTab: (id: string, tab: string) => void;
   notify: (m: string, err?: boolean) => void;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const { t } = useI18n();
@@ -76,10 +74,6 @@ export default function Mascots(props: {
           <h1>{t('Mascots')}</h1>
           <div className="sub">{t('One mascot per website. Each has its own knowledge, look and provider.')}</div>
         </div>
-        <div className="spacer" />
-        <button className="theme-toggle" onClick={props.onToggleTheme} title={t('Toggle light / dark')}>
-          {props.theme === 'dark' ? `☀️ ${t('Light')}` : `🌙 ${t('Dark')}`}
-        </button>
       </div>
 
       <div className="grid split split-320">
