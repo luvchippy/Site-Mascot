@@ -194,3 +194,22 @@ export interface SetupStatus {
   docs: string;
   consolePath: string;
 }
+/** 0.3: one visitor conversation in the visitor log. / 0.3：访客记录里的一条会话。 */
+export interface ConversationSummary {
+  session: string;
+  messages: number;
+  startedAt: number;
+  lastAt: number;
+  lastQuestion: string;
+  lastAnswer: string;
+  handoff: boolean;
+  openQuestion: boolean;
+}
+
+export interface ConversationMessage {
+  id: string;
+  role: string;
+  body: string;
+  sources: string;
+  created_at: number;
+}

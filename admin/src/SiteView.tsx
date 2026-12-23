@@ -12,6 +12,7 @@ import ProviderTab from './tabs/ProviderTab';
 import EmbedTab from './tabs/Embed';
 import ApiTab from './tabs/Api';
 import QuestionsTab from './tabs/Questions';
+import VisitorsTab from './tabs/Visitors';
 import { UsageView } from './Usage';
 
 export interface TabProps {
@@ -30,6 +31,7 @@ const TABS: { key: string; label: string; render: (p: TabProps) => ReactNode }[]
   { key: 'assistant', label: 'Assistant', render: (p) => <AssistantTab {...p} /> },
   { key: 'questions', label: 'Questions', render: (p) => <QuestionsTab siteId={p.site.id} notify={p.notify} /> },
   { key: 'usage', label: 'Usage', render: (p) => <UsageTab siteId={p.site.id} /> },
+  { key: 'visitors', label: 'Visitors', render: (p) => <VisitorsTab siteId={p.site.id} notify={p.notify} /> },
   { key: 'look', label: 'Look & feel', render: (p) => <LookTab {...p} /> },
   { key: 'knowledge', label: 'Knowledge', render: (p) => <KnowledgeTab {...p} /> },
   { key: 'faqs', label: 'FAQ', render: (p) => <FaqTab {...p} /> },

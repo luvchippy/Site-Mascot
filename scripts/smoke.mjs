@@ -317,6 +317,47 @@ async function main() {
   const wsQuestions = await call('/api/questions');
   ok('cross-site question feed answers', wsQuestions.status === 200 && Array.isArray(wsQuestions.data.questions), wsQuestions.data);
 
+  // ---- 0.3 visitor log (/api/sites/:id/conversations)
+  // ---- 0.3 访客记录
+  const convs = await call(`/api/sites/${site.id}/conversations`);
+  ok(
+    'visitor log lists conversations with message counts',
+    convs.status === 200 && Array.isArray(convs.data.conversations) && convs.data.conversations.length >= 1 && convs.data.conversations.every((c) => c.messages >= 1),
+    convs.data.conversations?.length,
+  );
+  const firstConv = convs.data.conversations?.[0];
+  ok(
+    'conversation summary carries the last question',
+    !!firstConv && typeof firstConv.lastQuestion === 'string' && firstConv.lastQuestion.length > 0,
+    firstConv && { session: firstConv.session, q: firstConv.lastQuestion, messages: firstConv.messages },
+  );
+  const transcript = await call(`/api/sites/${site.id}/conversations/${encodeURIComponent(firstConv?.session ?? '')}`);
+  ok(
+    'conversation transcript returns user and assistant turns in order',
+    transcript.status === 200 &&
+      Array.isArray(transcript.data.messages) &&
+      transcript.data.messages.some((m) => m.role === 'user') &&
+      transcript.data.messages.some((m) => m.role === 'assistant') &&
+      transcript.data.messages.every((m, i, arr) => i === 0 || arr[i - 1].created_at <= m.created_at),
+    transcript.data.messages?.length,
+  );
+  const searchConv = await call(`/api/sites/${site.id}/conversations?q=canada`);
+  ok(
+    'conversation search filters by question text',
+    searchConv.status === 200 && Array.isArray(searchConv.data.conversations),
+    searchConv.data.conversations?.length,
+  );
+  const delConv = await call(`/api/sites/${site.id}/conversations/${encodeURIComponent(firstConv?.session ?? '')}`, {
+    method: 'DELETE',
+  });
+  ok('conversation can be deleted', delConv.status === 200 && delConv.data.ok === true, delConv.data);
+  const afterDel = await call(`/api/sites/${site.id}/conversations`);
+  ok(
+    'deleted conversation disappears from the log',
+    afterDel.status === 200 && !afterDel.data.conversations.some((c) => c.session === firstConv?.session),
+    afterDel.data.conversations?.length,
+  );
+
   const cleanup = await call(`/api/sites/${site.id}`, { method: 'DELETE' });
   ok('delete site', cleanup.status === 200, cleanup.data);
 

@@ -14,7 +14,7 @@ import { chunkText, tokenize } from '../retrieval';
 import { extractLinks, fetchPage, htmlToText, pageTitle } from '../html';
 import { answer, configOf } from '../chat';
 import { normalizeTurns } from '../prompt';
-import { deleteQuestion, importantQuestions, listQuestions, updateQuestion, usageBySite, usageSummary } from '../insights';
+import { deleteConversation, deleteQuestion, getConversation, importantQuestions, listConversations, listQuestions, updateQuestion, usageBySite, usageSummary } from '../insights';
 
 const api = new Hono<{ Bindings: Env }>();
 
@@ -509,6 +509,24 @@ api.get('/sites/:id/questions', async (c) => {
 
 /** Cross-site important questions feed for the overview page. / 总览页用的跨站重要问题。 */
 api.get('/questions', async (c) => c.json({ questions: await importantQuestions(c.env, 20) }));
+
+/** Visitor conversations for one mascot (newest first). / 单个客服娘的访客会话记录（最新在前）。 */
+api.get('/sites/:id/conversations', async (c) => {
+  const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 50), 1), 200);
+  const query = (c.req.query('q') || '').slice(0, 100);
+  return c.json({ conversations: await listConversations(c.env, c.req.param('id'), limit, query) });
+});
+
+/** One conversation transcript, oldest message first. / 某次会话的完整对话记录，最早的在前。 */
+api.get('/sites/:id/conversations/:session', async (c) => {
+  const messages = await getConversation(c.env, c.req.param('id'), c.req.param('session'));
+  return c.json({ messages });
+});
+
+api.delete('/sites/:id/conversations/:session', async (c) => {
+  await deleteConversation(c.env, c.req.param('id'), c.req.param('session'));
+  return c.json({ ok: true });
+});
 
 api.patch('/sites/:id/questions/:qid', async (c) => {
   const body = await readBody<{ starred?: boolean; resolved?: boolean }>(c);

@@ -304,3 +304,111 @@ export async function usageBySite(
     .all<{ siteId: string; siteName: string; calls: number; tokens: number; failed: number }>();
   return rows.results ?? [];
 }
+
+/* ------------------------------------------- conversations / 访客记录 */
+
+export interface ConversationSummary {
+  session: string;
+  messages: number;
+  startedAt: number;
+  lastAt: number;
+  lastQuestion: string;
+  lastAnswer: string;
+  handoff: boolean;
+  openQuestion: boolean;
+}
+
+export interface ConversationMessage {
+  id: string;
+  role: string;
+  body: string;
+  sources: string;
+  created_at: number;
+}
+
+/**
+ * Recent visitor conversations for one mascot, newest first. Reads the newest
+ * messages (bounded) and folds them by session in JS, then joins question
+ * flags (hand-off / still open) by session.
+ *
+ * 某位客服娘最近的访客会话，最新的在前。读取最新的一批消息（有上限），在 JS 里
+ * 按会话折叠，再按会话关联问题标记（是否转人工 / 是否有待处理问题）。
+ */
+export async function listConversations(
+  env: Env,
+  siteId: string,
+  limit = 50,
+  query = '',
+): Promise<ConversationSummary[]> {
+  const rows = await env.DB.prepare(
+    'SELECT session, role, body, created_at FROM messages WHERE site_id = ? ORDER BY created_at DESC LIMIT 600',
+  )
+    .bind(siteId)
+    .all<{ session: string; role: string; body: string; created_at: number }>();
+
+  const qRows = await env.DB.prepare('SELECT session, handoff, resolved FROM questions WHERE site_id = ?')
+    .bind(siteId)
+    .all<{ session: string; handoff: number; resolved: number }>();
+  const flagged = new Map<string, { handoff: boolean; openQuestion: boolean }>();
+  for (const q of qRows.results ?? []) {
+    const cur = flagged.get(q.session) ?? { handoff: false, openQuestion: false };
+    if (q.handoff) cur.handoff = true;
+    if (!q.resolved) cur.openQuestion = true;
+    flagged.set(q.session, cur);
+  }
+
+  const bySession = new Map<string, ConversationSummary>();
+  for (const r of rows.results ?? []) {
+    const existing = bySession.get(r.session);
+    if (existing) {
+      existing.messages += 1;
+      existing.startedAt = Math.min(existing.startedAt, r.created_at);
+      continue;
+    }
+    if (bySession.size >= limit) continue;
+    const flag = flagged.get(r.session);
+    bySession.set(r.session, {
+      session: r.session,
+      messages: 1,
+      startedAt: r.created_at,
+      lastAt: r.created_at,
+      lastQuestion: '',
+      lastAnswer: '',
+      handoff: !!flag?.handoff,
+      openQuestion: !!flag?.openQuestion,
+    });
+  }
+
+  // Fill in the latest question/answer per session (first match while scanning
+  // newest -> oldest).
+  for (const r of rows.results ?? []) {
+    const c = bySession.get(r.session);
+    if (!c) continue;
+    if (r.role === 'user' && !c.lastQuestion) c.lastQuestion = r.body;
+    if (r.role === 'assistant' && !c.lastAnswer) c.lastAnswer = r.body;
+  }
+
+  let list = [...bySession.values()].sort((a, b) => b.lastAt - a.lastAt);
+  const needle = query.trim().toLowerCase();
+  if (needle) {
+    list = list.filter(
+      (c) => c.lastQuestion.toLowerCase().includes(needle) || c.lastAnswer.toLowerCase().includes(needle) || c.session.toLowerCase().includes(needle),
+    );
+  }
+  return list;
+}
+
+/** Full transcript of one conversation, oldest message first. / 某次会话的完整对话记录，最早的在前。 */
+export async function getConversation(env: Env, siteId: string, session: string): Promise<ConversationMessage[]> {
+  const rows = await env.DB.prepare(
+    'SELECT id, role, body, sources, created_at FROM messages WHERE site_id = ? AND session = ? ORDER BY created_at ASC LIMIT 200',
+  )
+    .bind(siteId, session)
+    .all<ConversationMessage>();
+  return rows.results ?? [];
+}
+
+/** Delete one conversation (all its messages). / 删除一次会话（它的全部消息）。 */
+export async function deleteConversation(env: Env, siteId: string, session: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM messages WHERE site_id = ? AND session = ?').bind(siteId, session).run();
+}

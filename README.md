@@ -221,6 +221,7 @@ Two new console tabs (and a workspace **Usage** page) turn a live mascot into so
 - **Usage.** Every model call writes one `model_usage` row with token counts (provider-reported, or estimated for the
   mock), latency, success/failure, model and provider. The mascot's **Usage** tab, and the workspace **Usage** page in
   the sidebar, break the last 14 days down by day, model and provider.
+- **Visitors.** Every visitor conversation is kept in the `messages` table and listed in a mascot's **Visitors** tab, newest first, expandable to the full transcript with the sources each answer used, and deletable one by one.
 - No background jobs and no extra bindings: both tables are in `migrations/all.sql` and the Worker self-heals them on
   the first request, like every other table.
 

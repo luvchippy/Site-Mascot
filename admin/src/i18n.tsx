@@ -593,6 +593,24 @@ const DICT: Record<string, string> = {
   'model calls · 14d': '模型调用 · 14 天',
   'Open questions': '打开问题',
   'Open usage': '打开用量',
+  /* ---------------------------------------- 0.3 visitor log / 访客记录 */
+  Visitors: '访客',
+  'Could not load visitors': '加载访客记录失败',
+  'Could not load this conversation': '加载对话记录失败',
+  'Conversation deleted': '对话记录已删除',
+  'Search conversations…': '搜索对话记录…',
+  'Search': '搜索',
+  'Every visitor conversation on your site, newest first.': '你站点上的每一次访客对话，最新的在前。',
+  'Visitor conversations': '访客对话记录',
+  '{n} conversations': '{n} 次会话',
+  'No conversations yet. They appear as soon as a visitor talks to the mascot on your site.':
+    '还没有对话记录。访客在站点上和客服娘说话后就会出现在这里。',
+  messages: '条消息',
+  'handed off': '已转人工',
+  'open question': '有待处理问题',
+  'No messages.': '没有消息。',
+  Visitor: '访客',
+  'Delete conversation': '删除对话记录',
 };
 
 interface Ctx {

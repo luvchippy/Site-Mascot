@@ -1,4 +1,4 @@
-import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus, UsageSummary, UsageWorkspace, QuestionRow, ImportantQuestion } from './types';
+import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus, UsageSummary, UsageWorkspace, QuestionRow, ImportantQuestion, ConversationSummary, ConversationMessage } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -132,4 +132,13 @@ export const api = {
     req<{ ok: boolean }>(`/sites/${id}/questions/${qid}`, { method: 'DELETE' }),
 
   workspaceQuestions: () => req<{ questions: ImportantQuestion[] }>('/questions'),
+
+  conversations: (id: string, q = '') =>
+    req<{ conversations: ConversationSummary[] }>(`/sites/${id}/conversations?q=${encodeURIComponent(q)}`),
+
+  conversation: (id: string, session: string) =>
+    req<{ messages: ConversationMessage[] }>(`/sites/${id}/conversations/${encodeURIComponent(session)}`),
+
+  deleteConversation: (id: string, session: string) =>
+    req<{ ok: boolean }>(`/sites/${id}/conversations/${encodeURIComponent(session)}`, { method: 'DELETE' }),
 };
