@@ -120,7 +120,7 @@ const DICT: Record<string, string> = {
   'Stored in your D1 database.': '保存在你的 D1 数据库里。',
   'Leave empty to keep the current key.': '留空则保留当前 Key。',
   'Model id': '模型 ID',
-  'e.g. glm-4-flash, deepseek-chat, @cf/qwen/qwen2.5-7b-instruct': '例如 glm-4-flash、deepseek-chat、@cf/qwen/qwen2.5-7b-instruct',
+  'e.g. glm-4-flash, deepseek-chat, @cf/zai-org/glm-4.7-flash': '例如 glm-4-flash、deepseek-chat、@cf/zai-org/glm-4.7-flash',
   Temperature: '温度',
   'Max answer tokens': '回答最大 token 数',
   'Saving…': '保存中…',

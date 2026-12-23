@@ -252,7 +252,7 @@ export default {
   "cli.s6.title": "6. 登录并建站娘",
   "cli.s6.li1": "打开 <code>https://&lt;worker&gt;.&lt;subdomain&gt;.workers.dev/app</code>，用 <code>admin</code> + 第 3 步的密码登录。",
   "cli.s6.li2": "两个靠谱选择：",
-  "cli.s6.li2a": "<em>Workers AI</em>——kind: binding，模型：<code>@cf/qwen/qwen2.5-7b-instruct</code>。不需要 key。需要取消 <code>wrangler.jsonc</code> 里 <code>ai</code> 绑定的注释并重新部署。",
+  "cli.s6.li2a": "<em>Workers AI</em>——kind: binding，模型：<code>@cf/zai-org/glm-4.7-flash</code>。不需要 key。需要取消 <code>wrangler.jsonc</code> 里 <code>ai</code> 绑定的注释并重新部署。",
   "cli.s6.li2b": "<em>OpenAI 兼容</em>——比如智谱 <code>https://open.bigmodel.cn/api/paas/v4</code>，模型 <code>glm-4-flash</code>，加你的 key。也支持 DeepSeek、OpenAI、Groq、OpenRouter、本地 Ollama。",
   "cli.s6.li2c": "点 <strong>Test</strong>，看到 <code>ok · …ms</code> 就对了。Key 存在 D1，永远不写进 Worker 变量。",
   "cli.s6.li3": "<strong>Mascots → New mascot</strong>。给她起名字，填你的站点来源（例如 <code>https://yoursite.com</code>）。",

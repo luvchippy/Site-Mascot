@@ -63,12 +63,13 @@
   // ═══════════════════════════════════════════════════════════════════════
   // OPTIONAL: WORKERS AI / 可选：Workers AI
   // ═══════════════════════════════════════════════════════════════════════
-  // Free daily neuron allowance, no API key. Uncomment if you want the
-  // "Workers AI" provider; otherwise paste any OpenAI-compatible key in the
-  // console instead. / 每天有免费额度、无需 Key。想用 Workers AI 就取消注释；
-  // 否则登录后在控制台里填任意 OpenAI 兼容 Key 即可。
+  // Free daily neuron allowance, no API key. Enabled by default so a fresh
+  // deploy can answer with the Workers AI provider out of the box; remove
+  // this line if you only want to bring your own OpenAI-compatible key.
+  // 每天有免费额度、无需 Key。默认启用，新部署无需配置就能用 Workers AI；
+  // 如果只想用自己填的 OpenAI 兼容 Key，删掉这一行即可。
   //
-  // "ai": { "binding": "AI" },
+  "ai": { "binding": "AI" },
 
   // ═══════════════════════════════════════════════════════════════════════
   // RUNTIME VARIABLES / 运行时变量

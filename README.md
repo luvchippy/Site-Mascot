@@ -232,7 +232,7 @@ Two new console tabs (and a workspace **Usage** page) turn a live mascot into so
 |---|---|---|---|
 | `DB` | D1 binding | auto-created by `npm run deploy` / Wrangler 4.45+; id written into `wrangler.jsonc` | mascots, pages, FAQ, providers, messages, usage |
 | `ASSETS` | static assets binding | `wrangler.jsonc` → `assets` | intro page, console, `embed.js` |
-| `AI` | Workers AI binding, optional | uncomment `"ai": { "binding": "AI" }` | free daily allowance, no key; needs a redeploy |
+| `AI` | Workers AI binding, optional | enabled in `wrangler.jsonc` by default | free daily allowance, no key |
 | `ADMIN_USER` | plain variable | `wrangler.jsonc` → `vars`, already `admin` | console login name |
 | `ADMIN_PASSWORD` | **secret (required)** | `npx wrangler secret put ADMIN_PASSWORD` or dashboard → Variables and Secrets | the only credential you must set |
 | `SESSION_SECRET` | secret, optional | `npx wrangler secret put SESSION_SECRET` | keeps sessions valid across a password rotation; falls back to `ADMIN_PASSWORD` |
@@ -244,7 +244,7 @@ stripped from every public response, and never reach a browser.
 
 | Kind | What to put in the console | Notes |
 |---|---|---|
-| **Workers AI** | a `@cf/…` model id, e.g. `@cf/qwen/qwen2.5-7b-instruct` | needs the `ai` binding uncommented; free daily allowance, no key |
+| **Workers AI** | a `@cf/…` model id, e.g. `@cf/zai-org/glm-4.7-flash` | uses the `ai` binding (enabled by default); free daily allowance, no key |
 | **OpenAI-compatible** | base URL + key + model | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash` is free with a key), DeepSeek, OpenAI, Groq, OpenRouter, local Ollama |
 
 New to LLM keys? Start with Zhipu `glm-4-flash` (free with a key) or Workers AI (free allowance, no key at all).
@@ -342,7 +342,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "Yes - 5 to 7 business days, tracked.",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "Shipping & returns", "score": 4.12 }],
   "handoff": false,

@@ -125,7 +125,7 @@ const KIND_META: Record<ProviderKind, { label: string; path: string; baseHint: s
     label: 'Cloudflare Workers AI',
     path: 'binding',
     baseHint: '',
-    modelHint: '@cf/qwen/qwen2.5-7b-instruct',
+    modelHint: '@cf/zai-org/glm-4.7-flash',
   },
 };
 

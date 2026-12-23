@@ -139,7 +139,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
     provider: 'workers-ai',
     baseUrl: 'https://api.openai.com/v1',
     apiKey: '',
-    model: '@cf/qwen/qwen2.5-7b-instruct',
+    model: '@cf/zai-org/glm-4.7-flash',
     temperature: 0.3,
     maxTokens: 512,
   },

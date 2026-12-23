@@ -145,7 +145,7 @@ npm run deploy
 
 | 종류 | 콘솔에 넣을 것 | 비고 |
 |---|---|---|
-| **Workers AI** | `@cf/…` 모델 id, 예: `@cf/qwen/qwen2.5-7b-instruct` | `ai` 바인딩의 주석을 해제해야 합니다. 매일 무료 할당량, 키 불필요 |
+| **Workers AI** | `@cf/…` 모델 id, 예: `@cf/zai-org/glm-4.7-flash` | `ai` 바인딩의 주석을 해제해야 합니다. 매일 무료 할당량, 키 불필요 |
 | **OpenAI 호환** | base URL + 키 + 모델 | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash`는 무료), DeepSeek, Groq, OpenRouter, 로컬 Ollama |
 
 ---
@@ -241,7 +241,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "Yes - 5 to 7 business days, tracked.",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "Shipping & returns", "score": 4.12 }],
   "handoff": false,

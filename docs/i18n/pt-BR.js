@@ -252,7 +252,7 @@ export default {
   "cli.s6.title": "6. Sign in and build the mascot",
   "cli.s6.li1": "Open <code>https://&lt;worker&gt;.&lt;subdomain&gt;.workers.dev/app</code> and sign in with <code>admin</code> + the password from step 3.",
   "cli.s6.li2": "Two sensible choices:",
-  "cli.s6.li2a": "<em>Workers AI</em> - kind: binding, model: <code>@cf/qwen/qwen2.5-7b-instruct</code>. No key. Needs the <code>ai</code> binding uncommented in <code>wrangler.jsonc</code> and a redeploy.",
+  "cli.s6.li2a": "<em>Workers AI</em> - kind: binding, model: <code>@cf/zai-org/glm-4.7-flash</code>. No key. Needs the <code>ai</code> binding uncommented in <code>wrangler.jsonc</code> and a redeploy.",
   "cli.s6.li2b": "<em>OpenAI-compatible</em> - e.g. Zhipu <code>https://open.bigmodel.cn/api/paas/v4</code> with model <code>glm-4-flash</code> and your key. Also DeepSeek, OpenAI, Groq, OpenRouter, local Ollama.",
   "cli.s6.li2c": "Press <strong>Test</strong>; you want <code>ok · …ms</code>. Keys are stored in D1, never in a Worker variable.",
   "cli.s6.li3": "<strong>Mascots → New mascot</strong>. Give her a name and your site origin (e.g. <code>https://yoursite.com</code>).",

@@ -215,7 +215,7 @@ upload 辅助函数换成 R2 调用即可。
 |---|---|---|---|
 | `DB` | D1 binding | `npm run deploy` / Wrangler 4.45+ 自动创建；id 写进 `wrangler.jsonc` | 站娘、页面、FAQ、提供商、消息、用量 |
 | `ASSETS` | 静态资源 binding | `wrangler.jsonc` → `assets` | 介绍页、控制台、`embed.js` |
-| `AI` | Workers AI binding，可选 | 取消 `"ai": { "binding": "AI" }` 注释 | 免费日额度、无需 key；要重新部署 |
+| `AI` | Workers AI binding，可选 | `wrangler.jsonc` 默认已启用 | 免费日额度、无需 key |
 | `ADMIN_USER` | 普通变量 | `wrangler.jsonc` → `vars`，默认已是 `admin` | 控制台登录名 |
 | `ADMIN_PASSWORD` | **Secret（必须）** | `npx wrangler secret put ADMIN_PASSWORD`，或控制台 Variables and Secrets | 唯一必须自己设的凭证 |
 | `SESSION_SECRET` | Secret，可选 | `npx wrangler secret put SESSION_SECRET` | 换密码时不让所有会话失效；不填回退用 `ADMIN_PASSWORD` |
@@ -226,7 +226,7 @@ upload 辅助函数换成 R2 调用即可。
 
 | 类型 | 控制台里怎么填 | 说明 |
 |---|---|---|
-| **Workers AI** | `@cf/…` 模型 id，例如 `@cf/qwen/qwen2.5-7b-instruct` | 需要取消 `ai` 绑定注释；每天免费额度，不需要 key |
+| **Workers AI** | `@cf/…` 模型 id，例如 `@cf/zai-org/glm-4.7-flash` | 走 `ai` 绑定（默认已启用）；每天免费额度，不需要 key |
 | **OpenAI 兼容** | base URL + key + model | 智谱 `https://open.bigmodel.cn/api/paas/v4`（`glm-4-flash` 有 key 就免费）、DeepSeek、OpenAI、Groq、OpenRouter、本地 Ollama |
 
 第一次用大模型 Key？先用智谱 `glm-4-flash`（有 key 免费），或者 Workers AI（免费额度、连 key 都不用）。
@@ -318,7 +318,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "发的，5 到 7 个工作日，带物流单号。",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "配送与退货", "score": 4.12 }],
   "handoff": false,

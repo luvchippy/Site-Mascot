@@ -150,7 +150,7 @@ Danach `https://site-mascot.<your-subdomain>.workers.dev/app` öffnen, anmelden,
 
 | Art | Was in die Konsole gehört | Hinweise |
 |---|---|---|
-| **Workers AI** | eine Modell-ID `@cf/…`, z. B. `@cf/qwen/qwen2.5-7b-instruct` | erfordert ein entkommentiertes `ai`-Binding; kostenloses Tageskontingent, kein Key |
+| **Workers AI** | eine Modell-ID `@cf/…`, z. B. `@cf/zai-org/glm-4.7-flash` | erfordert ein entkommentiertes `ai`-Binding; kostenloses Tageskontingent, kein Key |
 | **OpenAI-kompatibel** | Basis-URL + Key + Modell | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash` ist kostenlos), DeepSeek, Groq, OpenRouter, lokales Ollama |
 
 ---
@@ -249,7 +249,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "Yes - 5 to 7 business days, tracked.",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "Shipping & returns", "score": 4.12 }],
   "handoff": false,

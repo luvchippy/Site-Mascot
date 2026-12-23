@@ -145,7 +145,7 @@ npm run deploy
 
 | 種類 | コンソールに入力するもの | 備考 |
 |---|---|---|
-| **Workers AI** | `@cf/…` のモデル ID、例: `@cf/qwen/qwen2.5-7b-instruct` | `ai` バインディングのコメント解除が必要。無料の日次枠あり、キー不要 |
+| **Workers AI** | `@cf/…` のモデル ID、例: `@cf/zai-org/glm-4.7-flash` | `ai` バインディングのコメント解除が必要。無料の日次枠あり、キー不要 |
 | **OpenAI 互換** | ベース URL + キー + モデル | Zhipu `https://open.bigmodel.cn/api/paas/v4`（`glm-4-flash` は無料）、DeepSeek、Groq、OpenRouter、ローカル Ollama |
 
 ---
@@ -241,7 +241,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "Yes - 5 to 7 business days, tracked.",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "Shipping & returns", "score": 4.12 }],
   "handoff": false,

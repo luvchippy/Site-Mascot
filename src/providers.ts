@@ -84,10 +84,25 @@ export async function complete(
         messages: [{ role: 'system', content: system }, ...turns],
         max_tokens: maxTokens,
         temperature,
-      })) as { response?: string };
-      const text = (res?.response ?? '').trim();
+      })) as {
+        // Older text-generation models return a single `response` string; newer
+        // ones return OpenAI-shaped `choices[0].message.content`. Accept both.
+        // 旧的文本生成模型返回单个 `response`；新模型返回 OpenAI 形状的
+        // `choices[0].message.content`。两种都认。
+        response?: string;
+        choices?: { message?: { content?: string } }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+      };
+      const text = ((res?.response ?? res?.choices?.[0]?.message?.content) ?? '').trim();
       if (!text) throw new ProviderError('The model returned an empty answer.');
-      return { text, model };
+      const usage = res?.usage
+        ? {
+            prompt: res.usage.prompt_tokens ?? 0,
+            completion: res.usage.completion_tokens ?? 0,
+            total: res.usage.total_tokens ?? 0,
+          }
+        : undefined;
+      return { text, model, usage };
     } catch (err) {
       throw new ProviderError(`Workers AI call failed: ${(err as Error).message}`);
     }

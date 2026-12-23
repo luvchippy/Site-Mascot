@@ -148,7 +148,7 @@ Depois abra `https://site-mascot.<your-subdomain>.workers.dev/app`, entre, adici
 
 | Tipo | O que colocar no console | Observações |
 |---|---|---|
-| **Workers AI** | um id de modelo `@cf/…`, ex. `@cf/qwen/qwen2.5-7b-instruct` | exige o binding `ai` descomentado; cota diária gratuita, sem chave |
+| **Workers AI** | um id de modelo `@cf/…`, ex. `@cf/zai-org/glm-4.7-flash` | exige o binding `ai` descomentado; cota diária gratuita, sem chave |
 | **Compatível com OpenAI** | URL base + chave + modelo | Zhipu `https://open.bigmodel.cn/api/paas/v4` (`glm-4-flash` é gratuito), DeepSeek, Groq, OpenRouter, Ollama local |
 
 ---
@@ -245,7 +245,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 ```json
 {
   "reply": "Yes - 5 to 7 business days, tracked.",
-  "model": "@cf/qwen/qwen2.5-7b-instruct",
+  "model": "@cf/zai-org/glm-4.7-flash",
   "provider": "workers-ai",
   "sources": [{ "title": "Shipping & returns", "score": 4.12 }],
   "handoff": false,
