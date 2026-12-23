@@ -32,8 +32,19 @@ export default function Mascots(props: {
     }
   }
 
+  const [questionCount, setQuestionCount] = useState<number>(0);
+  const [usageTotals, setUsageTotals] = useState<{ calls: number; tokens: number; failed: number } | null>(null);
+
   useEffect(() => {
     void load();
+    api
+      .workspaceQuestions()
+      .then((r) => setQuestionCount(r.questions.length))
+      .catch(() => {});
+    api
+      .workspaceUsage(14)
+      .then((r) => setUsageTotals({ calls: r.totals.calls, tokens: r.totals.totalTokens, failed: r.totals.failed }))
+      .catch(() => {});
   }, []);
 
   async function create() {
@@ -73,6 +84,14 @@ export default function Mascots(props: {
         <div>
           <h1>{t('Mascots')}</h1>
           <div className="sub">{t('One mascot per website. Each has its own knowledge, look and provider.')}</div>
+        </div>
+        <div className="row wrap insights-strip">
+          <button className="insight-chip" onClick={() => props.onOpenTab(rows?.[0]?.id ?? '', 'questions')} disabled={!rows?.length} title={t('Open questions')}>
+            <b>{questionCount}</b> <span>{t('open questions')}</span>
+          </button>
+          <button className="insight-chip" onClick={() => (location.hash = '#/usage')} title={t('Open usage')}>
+            <b>{usageTotals ? usageTotals.calls : 0}</b> <span>{t('model calls · 14d')}</span>
+          </button>
         </div>
       </div>
 

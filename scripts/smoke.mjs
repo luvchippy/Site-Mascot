@@ -262,6 +262,61 @@ async function main() {
   });
   ok('chat via api key', viaKey.status === 200 && !!viaKey.data.reply, viaKey.data);
 
+  // ---- 0.3 insights: model usage + important visitor questions
+  // ---- 0.3 洞察：模型用量 + 重要访客问题
+  const usage = await call(`/api/sites/${site.id}/usage?days=14`);
+  ok(
+    'model usage records every answered call with token totals',
+    usage.status === 200 && usage.data.totals?.calls >= 1 && usage.data.totals?.totalTokens > 0,
+    usage.data.totals,
+  );
+  ok(
+    'model usage breaks down by model and provider',
+    Array.isArray(usage.data.byModel) && usage.data.byModel.length >= 1 && Array.isArray(usage.data.byProvider) && usage.data.byProvider.length >= 1,
+    { byModel: usage.data.byModel?.length, byProvider: usage.data.byProvider?.length },
+  );
+  ok(
+    'model usage has a daily series',
+    Array.isArray(usage.data.daily) && usage.data.daily.length >= 1,
+    usage.data.daily,
+  );
+
+  const qs = await call(`/api/sites/${site.id}/questions`);
+  ok(
+    'unanswered / hand-off questions are captured',
+    qs.status === 200 && Array.isArray(qs.data.questions) && qs.data.questions.length >= 1,
+    qs.data.questions?.length,
+  );
+  const firstQ = qs.data.questions?.[0];
+  ok(
+    'captured question carries text and a reason',
+    !!firstQ && typeof firstQ.text === 'string' && firstQ.text.length > 0 && ['fallback', 'handoff'].includes(firstQ.source),
+    firstQ && { text: firstQ.text, source: firstQ.source, handoff: firstQ.handoff },
+  );
+  const starred = await call(`/api/sites/${site.id}/questions/${firstQ?.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ starred: true }),
+  });
+  ok('question can be starred', starred.status === 200 && starred.data.question?.starred === 1, starred.data);
+  const resolved = await call(`/api/sites/${site.id}/questions/${firstQ?.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ resolved: true }),
+  });
+  ok('question can be resolved', resolved.status === 200 && resolved.data.question?.resolved === 1, resolved.data);
+  const qOpen = await call(`/api/sites/${site.id}/questions?status=open`);
+  ok('resolved question drops out of the open filter', qOpen.status === 200 && qOpen.data.questions.every((q) => q.resolved === 0), qOpen.data.questions?.length);
+  const delQ = await call(`/api/sites/${site.id}/questions/${firstQ?.id}`, { method: 'DELETE' });
+  ok('question can be deleted', delQ.status === 200 && delQ.data.ok === true, delQ.data);
+
+  const wsUsage = await call('/api/usage');
+  ok(
+    'workspace usage aggregates across sites',
+    wsUsage.status === 200 && wsUsage.data.totals?.calls >= 1 && Array.isArray(wsUsage.data.sites),
+    wsUsage.data.totals,
+  );
+  const wsQuestions = await call('/api/questions');
+  ok('cross-site question feed answers', wsQuestions.status === 200 && Array.isArray(wsQuestions.data.questions), wsQuestions.data);
+
   const cleanup = await call(`/api/sites/${site.id}`, { method: 'DELETE' });
   ok('delete site', cleanup.status === 200, cleanup.data);
 

@@ -6,6 +6,7 @@ import Providers from './Providers';
 import Setup from './Setup';
 import FirstRun, { markWelcomeSeen, welcomeSeen } from './FirstRun';
 import SiteView from './SiteView';
+import { UsageOverview } from './Usage';
 import { Toast } from './ui';
 import { useI18n } from './i18n';
 import { useTheme } from './theme';
@@ -18,7 +19,11 @@ export interface Me {
   ai: boolean;
 }
 
-type Route = { name: 'mascots' } | { name: 'providers' } | { name: 'site'; id: string; tab: string };
+type Route =
+  | { name: 'mascots' }
+  | { name: 'providers' }
+  | { name: 'usage' }
+  | { name: 'site'; id: string; tab: string };
 
 const DOCS = 'https://luvchippy.github.io/Site-Mascot/docs/';
 
@@ -27,6 +32,7 @@ function parseHash(): Route {
   const parts = raw.split('/').filter(Boolean);
   if (parts[0] === 's' && parts[1]) return { name: 'site', id: parts[1], tab: parts[2] || 'assistant' };
   if (parts[0] === 'providers') return { name: 'providers' };
+  if (parts[0] === 'usage') return { name: 'usage' };
   return { name: 'mascots' };
 }
 
@@ -116,7 +122,13 @@ export default function App() {
 
   const go = (next: Route) => {
     location.hash =
-      next.name === 'mascots' ? '#/' : next.name === 'providers' ? '#/providers' : `#/s/${next.id}/${next.tab}`;
+      next.name === 'mascots'
+        ? '#/'
+        : next.name === 'providers'
+          ? '#/providers'
+          : next.name === 'usage'
+            ? '#/usage'
+            : `#/s/${next.id}/${next.tab}`;
     setRoute(next);
   };
 
@@ -213,7 +225,7 @@ export default function App() {
           <div>
             <div className="word">Site-Mascot</div>
           </div>
-          <div className="ver">v0.2</div>
+          <div className="ver">v0.3</div>
         </div>
 
         <div className="side-controls">
@@ -244,6 +256,9 @@ export default function App() {
           </button>
           <button className={route.name === 'providers' ? 'on' : ''} onClick={() => go({ name: 'providers' })}>
             <span>🧠</span> {t('AI providers')}
+          </button>
+          <button className={route.name === 'usage' ? 'on' : ''} onClick={() => go({ name: 'usage' })}>
+            <span>📊</span> {t('Usage')}
           </button>
 
           {route.name === 'site' ? (
@@ -310,6 +325,8 @@ export default function App() {
             notify={notify}
             onOpenMascots={() => go({ name: 'mascots' })}
           />
+        ) : route.name === 'usage' ? (
+          <UsageOverview notify={notify} />
         ) : (
           <SiteView
             key={route.id}

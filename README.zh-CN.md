@@ -197,6 +197,16 @@ upload 辅助函数换成 R2 调用即可。
   webhook 或邮箱，同一会话只提醒一次。
 - **插件化。** `POST /v1/chat`（Bearer key）+ `siteMascot.open/ask/close` + `sitemascot:*` 事件。
 
+### 0.3 —— 值得看的问题，以及模型到底花了多少
+
+新增两个控制台标签页（外加一个工作区的**用量**页），把「活着的客服娘」变成可运营的资产：
+
+- **问题。** 每一条*知识库没命中*或*触发转人工*的对话都会写入 `questions` 表，按归一化文本分组并累计次数。
+  打开某位客服娘的**问题**标签页，可以标星、标为已解决、删除或搜索——这就是回头补 FAQ / 知识库的清单。
+- **用量。** 每次模型调用写一行 `model_usage`：Token 数（提供商回报，mock 为估算）、耗时、成功/失败、模型与
+  提供商。客服娘的**用量**标签页和侧栏的**用量**总览页，把近 14 天按天、按模型、按提供商拆开看。
+- 不需要后台任务，也不需要额外绑定：两张表都在 `migrations/all.sql` 里，Worker 首次请求自动建表，和别的表一样。
+
 ---
 
 ## 绑定与变量
@@ -340,7 +350,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 
 `missing` 目前只会出现 `ADMIN_PASSWORD`。这个响应里没有逐项变量明细。
 
-### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
+### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.3.0","database":true,"ai":true}`
 
 ### 挂件运行时
 
@@ -427,7 +437,7 @@ src/            Worker：路由（admin、public、embed）、认证、D1 访问
 admin/          React 控制台（Vite）→ 构建进 public/app
 public/         落地页、embed.js 挂件、favicon
 docs/           GitHub Pages：落地页 + 部署指南
-migrations/     D1 表结构（0001 初始、0002 通知、0003 提供商、all.sql）
+migrations/     D1 表结构（0001 初始、0002 通知、0003 提供商、0005 上传、0006 问题与用量、all.sql）
 scripts/        setup-cloudflare、migrate、smoke、i18n
 ```
 

@@ -1,4 +1,4 @@
-import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus } from './types';
+import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus, UsageSummary, UsageWorkspace, QuestionRow, ImportantQuestion } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -113,4 +113,23 @@ export const api = {
     req<AnswerResponse>(`/sites/${id}/test`, { method: 'POST', body: JSON.stringify({ messages, config }) }),
 
   stats: (id: string) => req<Stats>(`/sites/${id}/stats`),
+
+  // ---- 0.3 insights / 洞察
+  usage: (id: string, days = 14) => req<UsageSummary>(`/sites/${id}/usage?days=${days}`),
+
+  workspaceUsage: (days = 14) => req<UsageWorkspace>(`/usage?days=${days}`),
+
+  questions: (id: string, status: 'all' | 'open' | 'starred' | 'handoff' = 'all') =>
+    req<{ questions: QuestionRow[] }>(`/sites/${id}/questions?status=${status}`),
+
+  updateQuestion: (id: string, qid: string, patch: { starred?: boolean; resolved?: boolean }) =>
+    req<{ question: QuestionRow }>(`/sites/${id}/questions/${qid}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  deleteQuestion: (id: string, qid: string) =>
+    req<{ ok: boolean }>(`/sites/${id}/questions/${qid}`, { method: 'DELETE' }),
+
+  workspaceQuestions: () => req<{ questions: ImportantQuestion[] }>('/questions'),
 };

@@ -124,6 +124,54 @@ export interface Stats {
   totalAnswers: number;
 }
 
+/** 0.3: one model call record aggregated. / 0.3：模型调用的聚合记录。 */
+export interface UsageSummary {
+  totals: {
+    calls: number;
+    failed: number;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    avgMs: number;
+  };
+  daily: { day: string; calls: number; tokens: number; failed: number }[];
+  byModel: { model: string; providerKind: string; calls: number; tokens: number; avgMs: number; failed: number }[];
+  byProvider: { providerId: string; providerName: string; calls: number; tokens: number; failed: number }[];
+}
+
+export interface UsageWorkspace extends UsageSummary {
+  sites: { siteId: string; siteName: string; calls: number; tokens: number; failed: number }[];
+}
+
+/** 0.3: a visitor question worth the operator's attention. / 0.3：值得运营者关注的访客问题。 */
+export interface QuestionRow {
+  id: string;
+  site_id: string;
+  session: string;
+  text: string;
+  norm: string;
+  answer: string;
+  source: string;
+  hits: number;
+  handoff: number;
+  starred: number;
+  resolved: number;
+  count: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface ImportantQuestion {
+  id: string;
+  siteId: string;
+  siteName: string;
+  text: string;
+  source: string;
+  count: number;
+  handoff: number;
+  starred: number;
+}
+
 export interface AnswerResponse {
   reply: string;
   model: string;

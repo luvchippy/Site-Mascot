@@ -11,6 +11,8 @@ import FaqTab from './tabs/Faq';
 import ProviderTab from './tabs/ProviderTab';
 import EmbedTab from './tabs/Embed';
 import ApiTab from './tabs/Api';
+import QuestionsTab from './tabs/Questions';
+import { UsageView } from './Usage';
 
 export interface TabProps {
   site: SiteBundle['site'];
@@ -26,6 +28,8 @@ export interface TabProps {
 
 const TABS: { key: string; label: string; render: (p: TabProps) => ReactNode }[] = [
   { key: 'assistant', label: 'Assistant', render: (p) => <AssistantTab {...p} /> },
+  { key: 'questions', label: 'Questions', render: (p) => <QuestionsTab siteId={p.site.id} notify={p.notify} /> },
+  { key: 'usage', label: 'Usage', render: (p) => <UsageTab siteId={p.site.id} /> },
   { key: 'look', label: 'Look & feel', render: (p) => <LookTab {...p} /> },
   { key: 'knowledge', label: 'Knowledge', render: (p) => <KnowledgeTab {...p} /> },
   { key: 'faqs', label: 'FAQ', render: (p) => <FaqTab {...p} /> },
@@ -33,6 +37,23 @@ const TABS: { key: string; label: string; render: (p: TabProps) => ReactNode }[]
   { key: 'embed', label: 'Embed', render: (p) => <EmbedTab {...p} /> },
   { key: 'api', label: 'API & plugins', render: (p) => <ApiTab {...p} /> },
 ];
+
+function UsageTab(props: { siteId: string }) {
+  const { t } = useI18n();
+  const [data, setData] = useState<import('./types').UsageSummary | null>(null);
+  useEffect(() => {
+    api.usage(props.siteId, 14).then(setData).catch(() => setData(null));
+  }, [props.siteId]);
+  return (
+    <>
+      {data ? (
+        <div className="card"><div className="card-head"><h3>{t('Usage')}</h3><span className="hint">{t('last 14 days for this mascot')}</span></div><div className="card-body"><UsageView data={data} /></div></div>
+      ) : (
+        <div className="empty">{t('Loading…')}</div>
+      )}
+    </>
+  );
+}
 
 export default function SiteView(props: {
   id: string;

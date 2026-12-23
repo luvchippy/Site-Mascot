@@ -6,6 +6,7 @@ import { packContext, search } from './retrieval';
 import { complete, ProviderError } from './providers';
 import { mergeConfig } from './env';
 import { newId } from './id';
+import { recordModelUsage, recordQuestion } from './insights';
 
 export interface AnswerResult {
   reply: string;
@@ -13,6 +14,8 @@ export interface AnswerResult {
   sources: { title: string; score: number }[];
   handoff: boolean;
   provider: string;
+  /** Token counts reported by the provider (or estimated for the demo model). / 提供方回报的 token 数。 */
+  usage?: { prompt: number; completion: number; total: number };
 }
 
 /**
@@ -64,7 +67,43 @@ export async function answer(
 
   const model = await resolveModel(env, site, cfg);
   const system = buildSystem(cfg, site.name, packContext(hits), faqs);
-  const out = await complete(env, { ...cfg, model }, system, turns.slice(-8));
+
+  // Model calls are metered from 0.3 on: every call (success or failure) writes
+  // one model_usage row so the console can show spend per model/provider/site.
+  // 0.3 起每次模型调用都记账（成功或失败各一行 model_usage），控制台可按模型、
+  // 提供商、站点看用量。
+  const providerId = site.provider_id || '';
+  const started = Date.now();
+  let out;
+  try {
+    out = await complete(env, { ...cfg, model }, system, turns.slice(-8));
+  } catch (err) {
+    await recordModelUsage(env, {
+      siteId: site.id,
+      providerId,
+      providerKind: model.provider,
+      model: model.model || '',
+      ok: false,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      ms: Date.now() - started,
+    }).catch(() => {});
+    throw err;
+  }
+  const ms = Date.now() - started;
+  const usage = out.usage ?? { prompt: 0, completion: 0, total: 0 };
+  await recordModelUsage(env, {
+    siteId: site.id,
+    providerId,
+    providerKind: model.provider,
+    model: out.model || model.model || '',
+    ok: true,
+    promptTokens: usage.prompt,
+    completionTokens: usage.completion,
+    totalTokens: usage.total,
+    ms,
+  }).catch(() => {});
 
   const docIds = [...new Set(hits.map((h) => h.docId))].slice(0, 3);
   let sources: { title: string; score: number }[] = [];
@@ -98,12 +137,28 @@ export async function answer(
     sources: JSON.stringify(sources),
   });
 
+  // Questions that missed the knowledge base or need a human are the ones the
+  // operator actually cares about: fold them into the "questions" feed.
+  // 没命中知识库或需要转人工的问题才是运营者真正关心的：折进「问题」列表。
+  if (lastUser && (handoff || hits.length === 0)) {
+    await recordQuestion(env, {
+      siteId: site.id,
+      session,
+      text: lastUser,
+      answer: out.text,
+      source: hits.length === 0 ? 'fallback' : 'handoff',
+      hits: hits.length,
+      handoff,
+    }).catch(() => {});
+  }
+
   return {
     reply: out.text,
     model: out.model,
     provider: model.provider,
     sources: cfg.panel.sources ? sources : [],
     handoff,
+    usage,
   };
 }
 

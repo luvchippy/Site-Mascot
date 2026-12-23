@@ -211,6 +211,19 @@ Concretely:
   contact, and pings Telegram, a webhook or your inbox - de-duplicated per conversation.
 - **Plugins.** `POST /v1/chat` with a bearer key, plus `siteMascot.open/ask/close` and `sitemascot:*` events.
 
+### 0.3 - questions worth a look, and what the model actually costs
+
+Two new console tabs (and a workspace **Usage** page) turn a live mascot into something you can operate:
+
+- **Questions.** Every chat that *missed the knowledge base* or *triggered a hand-off* is saved to the `questions`
+  table, grouped by normalised text with a repeat count. Open a mascot's **Questions** tab to star, resolve, delete, or
+  search them; this is the list to fix your FAQ or knowledge base from.
+- **Usage.** Every model call writes one `model_usage` row with token counts (provider-reported, or estimated for the
+  mock), latency, success/failure, model and provider. The mascot's **Usage** tab, and the workspace **Usage** page in
+  the sidebar, break the last 14 days down by day, model and provider.
+- No background jobs and no extra bindings: both tables are in `migrations/all.sql` and the Worker self-heals them on
+  the first request, like every other table.
+
 ---
 
 ## Bindings and variables
@@ -362,7 +375,7 @@ form. Response shape:
 
 `missing` currently only ever contains `ADMIN_PASSWORD`. There is no per-variable dump in this response.
 
-### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.2.0","database":true,"ai":true}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.3.0","database":true,"ai":true}`
 
 ### Widget runtime
 
@@ -452,7 +465,7 @@ src/            Worker: routes (admin, public, embed), auth, D1 access, BM25 ret
 admin/          React console (Vite) → built into public/app
 public/         landing page, embed.js widget, favicon
 docs/           GitHub Pages: landing + deployment guides
-migrations/     D1 schema (0001 init, 0002 notify, 0003 providers, all.sql)
+migrations/     D1 schema (0001 init, 0002 notify, 0003 providers, 0005 uploads, 0006 questions & usage, all.sql)
 scripts/        setup-cloudflare, migrate, smoke, i18n
 ```
 
