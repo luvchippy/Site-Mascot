@@ -1,0 +1,204 @@
+# Site-Mascot 交接文档 / Handoff
+
+> 生成时间：2026-12-23
+> 仓库：`D:\code\dsh\program\Site-Mascot`
+> 线上：<https://site-mascot.zht93060.workers.dev>（Worker）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
+
+---
+
+## 0.9 0.3 版本（本会话）——先读这一段
+
+| 项目 | 状态 |
+|---|---|
+| 版本 | **0.3.0**（package.json / /v1/health / 控制台侧栏 v0.3 / 挂件 version） |
+| 新表 | `questions`（重要访客问题）、`model_usage`（模型调用用量），见 `migrations/0006_questions_usage.sql`，已同步进 `migrations/all.sql`；Worker 首次请求自动建表（`src/schema.ts` 探针已含这两张表） |
+| 后端 | `src/insights.ts`：问题采集/归并/标星/已解决/删除；用量记账（成功与失败各一行、Token/耗时/模型/提供商）；`/api/sites/:id/usage`、`/api/usage`、`/api/sites/:id/questions`、`/api/questions`、PATCH/DELETE 单条问题 |
+| 采集时机 | 仅在「知识库未命中」或「触发转人工」时记问题（按归一化文本折叠，count++）；每次模型调用都记一行用量 |
+| 前端 | 客服娘标签页新增 **Questions**（标星/解决/删除/搜索/筛选）与 **Usage**；侧栏新增 **Usage** 总览页；Mascots 顶栏新增洞察小胶囊（待处理问题数、14 天调用数） |
+| 测试 | `npm run smoke` 41 项全过（新增 11 项 0.3 用例）；typecheck/build 全绿 |
+| 部署 | 线上 Worker 仍是旧版本；本轮用新 Cloudflare 令牌部署（新账号：原有 0.2 的 Workers 与 D1 不在这个账号里） |
+
+**线上（本轮部署后）**：Worker `site-mascot`（该 Cloudflare 账号首次部署），D1 由 `npm run deploy` 自动创建并绑定；`ADMIN_PASSWORD` 走 Worker Secret 或环境变量传入，不写进仓库。管理员密码/令牌只存在于会话环境，**不入库、不提交**。
+
+---
+
+# 以下为 0.2 会话的交接（历史）
+
+
+
+> 生成时间：2026-12-23
+> 仓库：`D:\code\dsh\program\Site-Mascot`（**所有提交都在本地，未推送远程**）
+> 线上：<https://site-mascot.zht93060.workers.dev>（Worker）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
+
+---
+
+## 0. 先读这一段（本会话结束时的状态）
+
+| 项目 | 状态 |
+|---|---|
+| 本地仓库 HEAD | `df4040a fix(providers): a local runtime may run without an API key` |
+| 远程 `origin` | 已被改成 **本地路径**（`D:\code\dsh\program\Site-Mascot`），不再是 GitHub，防止误推 |
+| 本地 vs GitHub | 本地领先远程 **2 个提交**（`c386a7b`、`df4040a`） |
+| CI | GitHub 最新跑的 `c386a7b` 的 ci + pages 构建都 success |
+| 线上 Worker | 版本 **0.2.0**，bundle `index-Bz9FwWiX.js`，**尚未包含最后两个本地提交** |
+| Cloudflare 令牌 | **已彻底吊销**（见第 6 节）。新会话需要重新提供 |
+| 线上管理员密码 | `<已脱敏，见 Worker Secret ADMIN_PASSWORD>`（用户名 `admin`） |
+| 线上 D1 | `site-mascot` / `d0252545-1601-4138-bb8a-e3a60caabf06`，已含 `uploads` 表与 `providers.caps` 列 |
+
+**恢复远程的正确做法**（新会话需要推送时）：
+
+```powershell
+cd D:\code\dsh\program\Site-Mascot
+git remote set-url origin git@github.com:luvchippy/Site-Mascot.git
+git log origin/main..main          # 先看清差异
+git push origin main
+```
+
+---
+
+## 1. 本会话做了什么（按主题）
+
+### 1.1 修复「重绑 D1 后控制台报错」
+- 根因：D1 被重新绑定到一个**旧 schema 的库**（有表但缺 `providers` 表 / `sites.provider_id` 列）。
+- 方案：`src/schema.ts` 改成「探针 + 建表 + 补列」自愈：
+  - 一个轻量 `PROBE_SQL` 判断表/列是否齐全（每 isolate 一次）；
+  - 不齐就跑 `migrations/all.sql`（全部 `IF NOT EXISTS`）；
+  - 再按 `COLUMN_PATCHES` 给旧库补列（`sites.provider_id`、`providers.caps`）。
+- 已用「旧 schema 库」实测：首个请求自动补齐，`/api/sites`、`/api/providers` 全部 200。
+
+### 1.2 零配置部署（D1 自动创建 + 绑定 + ADMIN_USER）
+- `scripts/setup-cloudflare.mjs`：
+  - 有 `CLOUDFLARE_API_TOKEN` → 走 REST API 建库、写回 `database_id`、跑 `all.sql`；
+  - 没有 token 但 `wrangler login` 过 → 走 CLI（`wrangler d1 list --json` / `d1 create`）；
+  - 都没有 → 安静跳过（CI 加 `quietCi` 分支），交给 Wrangler 4.45+ 自动创建，**绝不让构建失败**。
+- 挂在 `package.json` 的 `prebuild`，所以 Git 构建里 `npx wrangler deploy` 之前库已就绪。
+- `wrangler.jsonc`：不带 `database_id`、`keep_vars: true`、`vars.ADMIN_USER=admin`。
+- **已知坑**：Workers Builds 的构建令牌默认只有 Workers/KV/R2 权限，**不含 D1**。全新账号要纯 Git 构建自动建库，需给构建令牌补 `D1: Edit`；否则手动建一次库并绑成 `DB`（表结构 Worker 自己建）。README/docs 已写。
+
+### 1.3 首次访问流程
+- `/app/` 首次访问：**30 秒欢迎页**（`admin/src/FirstRun.tsx`，localStorage 标记，可跳过）→ **部署自检页**（`Setup.tsx`，四项检查 + 两条设置路径 + 5 秒轮询）→ **登录页** → **控制台**。
+- `/api/setup` 打不通时不再落到登录页，而是显示「Worker 没有响应 + 重试」。
+
+### 1.4 控制台 UI
+- 去掉 1560px 硬上限（2K 屏不再右侧大片空白）；
+- 修掉「隐式 grid 单列被长代码行撑破」——手机/窄屏不再横向溢出；卡片 `min-width: 0`；
+- 宽屏（≥1500px）客服娘列表变卡片网格；登录页加页脚 + ≥1600px 整体放大；
+- 去掉页头重复的主题开关；手机端顶部补「退出登录」；
+- 客服娘状态胶囊：无提供商时显示「还缺模型」而不是「运行中」；
+- 新增「接下来做什么」卡片（喂知识 / 挑模型 / 贴代码，直达对应标签页）。
+
+### 1.5 多语言（重点）
+- docs 站：GitHub 前置条件、首次访问说明、`Live demo` 自指链接改指向 `#shots`。
+- 控制台：7 个标签页 + 列表页 + 详情页头 **96 条文案、66 条新词条**全部走 `t()`（placeholder / toast / confirm / 空态 / 选项 / tooltip）。
+- `admin/src/api.ts`：后端错误优先显示 `messageZh` / `errorZh`（中文界面不再冒英文报错）。
+- 刻意保留英文：shell 命令、URL、代码片段、模型 ID、产品名、`Base URL` / `API Key` 等字段名（说明文字已翻）。
+
+### 1.6 提供商 / 自定义端点
+- 三种线上协议 + Workers AI 绑定：`openai`（`POST {base}/chat/completions`）、`anthropic`（`POST {base}/messages`，`x-api-key` + `anthropic-version: 2023-06-01`）、`responses`（`POST {base}/responses`，`instructions` + `input`）。分发在 `src/providers.ts`。
+- 自定义端点：Base URL 与模型 ID **默认留空**（不再预填智谱参数），表单实时显示最终请求路径。
+- 能力声明：`providers.caps`（CSV，`text` / `image`），`text` 锁定必选。
+- **本地运行时可不填 Key**（最后一条提交）：Base URL 指向 `localhost` / `127.0.0.1` / 私有网段时 Key 可空；其它端点仍必填，返回双语提示。
+- 预设：智谱 / DeepSeek / OpenAI / Anthropic / Groq / Ollama（附 Key 页面链接）。
+
+### 1.7 访客看图（vision）
+- `migrations/0005_uploads.sql`：`uploads` 表（base64 `data`、`expires_at`）。
+- **存储选型：D1，不用 R2 / KV**。理由：R2 要按账号开通（绑卡）会破坏一键部署；KV 不适合二进制且逐行 TTL 不便。行大小由 Worker 限制在 ~450 KB 原图。
+- 生命周期：访客关面板 → 挂件调 `POST /v1/uploads/clear` 立即删；没删也 30 分钟后被扫掉；**永不进知识库**。
+- 接口：`POST /v1/uploads`（只有分配了「图像」能力的提供商才放行）、`POST /v1/uploads/clear`、`/v1/chat` 最后一轮可带 `imageId`。
+- 各协议报文体：`image_url`（openai）/ `image + source.base64`（anthropic）/ `input_image`（responses）；Workers AI 绑定明确报「这里只支持文本」。
+- 挂件：相机按钮（仅当模型声明 vision）、前端压缩 + 450KB 守卫、预览条、关闭时释放 blob URL。
+- 已用本地 mock 验证：图片真的以数组形式发出、`clear` 后回落为纯文本。
+
+---
+
+## 2. 提交清单
+
+```
+df4040a fix(providers): a local runtime may run without an API key   <- 未推送、未上线
+c386a7b chore: drop one-off scripts from the rename and retrieval debugging
+35709ef feat: visitor pictures (vision), full console i18n, honest capability UI
+c10306e feat(providers): three wire formats + declared capabilities
+2eda897 docs(landing): the Live demo link pointed at the page it was on
+76b9eb1 polish(desktop): mascot list becomes a card grid on wide screens
+b81616c polish(login): widen the form column to match the card on 2K screens
+1e5fa8d polish(desktop): balanced sign-in page, decluttered headers, next-step CTA
+0fd34e3 feat(console): "what to do next" strip on the mascots page
+7dd2041 fix(login): mobile paste + reveal toggle, wider stage on big screens
+3700498 fix(a11y): dark-theme primary buttons use ink text
+a12f06b feat: 0.2 - zero-touch D1, first-run wizard, responsive console
+```
+
+---
+
+## 3. 常用命令
+
+```bash
+npm i
+npm run dev            # wrangler dev --local，读 .dev.vars（ADMIN_PASSWORD=dev, SITEMASCOT_MOCK=1）
+npm run smoke          # 本地端到端 30 项（需 dev 在跑，默认 http://127.0.0.1:8787）
+npm run typecheck      # gen-schema + tsc（root + admin）
+npm run build          # gen-schema + vite -> public/app/
+npm run deploy         # build（prebuild 会先跑 setup 脚本）-> wrangler deploy
+npm run schema         # 只重新生成 src/schema.generated.ts
+npm run i18n           # docs 翻译完整性校验
+```
+
+注意：`typecheck` / `build` 会跑 `scripts/gen-schema.mjs`，从 `migrations/all.sql` 重写 `src/schema.generated.ts`。
+
+---
+
+## 4. 关键文件地图
+
+| 路径 | 作用 |
+|---|---|
+| `src/index.ts` | Worker 入口、`/app/` 重定向、错误兜底 |
+| `src/schema.ts` | 自愈建表 + 补列（`COLUMN_PATCHES`、`PROBE_SQL`） |
+| `src/providers.ts` | 各协议分发、图片报文组装、本地端点免 Key |
+| `src/chat.ts` | `resolveModel`（把 provider 的 kind/caps 传下去） |
+| `src/routes/public.ts` | `/v1/chat`、`/v1/uploads`、`/v1/uploads/clear` |
+| `src/routes/admin.ts` | 登录、sites、providers（含 caps / Key 校验） |
+| `src/routes/embed.ts` | `/e/<key>.js`（把 caps 注入 bootstrap） |
+| `admin/src/{FirstRun,Setup,Login,App}.tsx` | 首次访问四屏流程 |
+| `admin/src/Providers.tsx` | 预设、协议、能力、Key 可空 |
+| `admin/src/styles.css` | 响应式断点（900 / 1240 / 1500 / 1600） |
+| `public/embed.js` | 挂件（含相机按钮、上传、清理） |
+| `scripts/setup-cloudflare.mjs` | 零配置建库/绑定/建表 |
+| `migrations/*.sql` + `all.sql` | 表结构唯一真源 |
+
+---
+
+## 5. 待办 / 下一步建议（按优先级）
+
+1. **发布最后两个提交**：`c386a7b`（删脚本）和 `df4040a`（本地端点免 Key）。推送后 Cloudflare git 构建会自动上线；也可用新令牌 `wrangler deploy`。
+2. **手机端粘贴问题**：用户手机上长按密码框没有粘贴入口（自己用手机端 dsh 排查）。已加「粘贴」按钮 + 眼睛开关 + `user-select: text`，但未在真机验收。
+3. **图像输入的下一步**：目前能「看一张图」，但没做多图、没做图片进知识库、挂件端只做了大小限制没做裁剪缩放。要升级存储到 R2，替换 `src/db.ts` 里 `purgeUploads/saveUpload/getUpload/clearUploads` 即可。
+4. **其余语言 README**（ja/ko/es/de/pt-BR）还没同步「Git 构建路线」「首次访问流程」「看图」三节。
+5. **Workers Builds 的 D1 权限**：在全新测试账号上实测「一键按钮 / 纯 Git 构建」能否自动建库（需要 D1: Edit）。
+6. 云端 UI 验收：新会话里要做浏览器验证请用 instabox 云机器（见 `instabox-cloud-pc` skill），**不要碰本机 Chrome**。
+7. 线上测试数据：`Demo mascot` 与 `Dots (test)` 已删除；线上 `Zhipu GLM-4-Flash` 提供商是用户自己建的，保留。
+
+---
+
+## 6. 安全 / 凭证处理记录
+
+- 本轮结束时对 Cloudflare 令牌 `<旧令牌前缀，已吊销>` 执行了**吊销**：
+  - 先删了 `5d4928a9…`（名为 `1`），但同一串令牌仍可用；
+  - 再删了 `f923d5b1…`（名为 `sitemascot`），之后所有 Cloudflare API 调用返回 **401 / 403**，令牌彻底失效。
+- 仓库与工作区**没有任何令牌留存**（`git grep cfat_` 为空）。
+- 其它在账号里的令牌（`gcp`、`imgbed`、`openchatcut`）**未触碰**。
+- 本会话产生的临时文件（下载的 bundle、mock 服务、JSON 请求体、commit message 临时文件、Chrome 临时 profile、`legacy-state` 本地 D1、审核报告等共 53 项）已从 `D:\code\dsh\cloud` 删除。
+- 线上管理员密码：`<已脱敏，见 Worker Secret ADMIN_PASSWORD>`。换机器就用 `wrangler secret put ADMIN_PASSWORD` 或控制台改。
+
+---
+
+## 7. 给下一个会话的开场建议
+
+```
+继续开发 D:\code\dsh\program\Site-Mascot（本地仓库，origin 已指向本地路径，需要推送时先改回 GitHub）。
+上一轮结束状态见仓库根目录 HANDOFF.md：
+- HEAD df4040a，本地领先 GitHub 两个提交（c386a7b、df4040a），线上 Worker 还未包含；
+- 线上管理密码 <已脱敏，见 Worker Secret ADMIN_PASSWORD>，D1 = d0252545-1601-4138-bb8a-e3a60caabf06；
+- CF 令牌已吊销，需要我重新提供；
+- 待办：发布、手机端粘贴真机验证、多图/图片进知识库、其余语言 README、Workers Builds 的 D1 权限实测。
+先跑 npm run typecheck && npm run smoke 确认基线，再决定发布方式。
+```
