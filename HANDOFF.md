@@ -1,8 +1,8 @@
 # Site-Mascot 交接文档 / Handoff
 
 > 生成时间：2026-12-23
-> 仓库：`D:\code\dsh\program\Site-Mascot`
-> 线上：<https://site-mascot.zht93060.workers.dev>（Worker）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
+> 仓库：`D:\code\dsh\program\Site-Mascot`（本地 = GitHub `luvchoppy/Site-Mascot` main）
+> 线上：<https://site-mascot.zht93060-7b7.workers.dev>（0.3 Worker）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
 
 ---
 
@@ -16,9 +16,10 @@
 | 采集时机 | 仅在「知识库未命中」或「触发转人工」时记问题（按归一化文本折叠，count++）；每次模型调用都记一行用量；每条消息照旧写 `messages` |
 | 前端 | 客服娘标签页新增 **Questions**（标星/解决/删除/搜索/筛选）、**Usage**、**Visitors**（访客记录：会话列表 + 展开完整对话 + 来源标签 + 删除）；侧栏新增 **Usage** 总览页；Mascots 顶栏新增洞察小胶囊（待处理问题数、14 天调用数） |
 | Workers AI | 修复：当前 Workers AI 模型返回 `choices[0].message.content` + `usage`（旧代码只读 `response`）——两种形状都认并记录 Token；默认模型从已下线的 `@cf/qwen/qwen2.5-7b-instruct` 换成 `@cf/zai-org/glm-4.7-flash`；`wrangler.jsonc` 默认启用免费 AI 绑定 |
-| 测试 | `npm run smoke` 47 项全过（新增 11 项 0.3 用例 + 6 项访客记录用例）；typecheck/build/i18n 全绿 |
+| 测试 | `npm run smoke` 48 项全过（新增 11 项 0.3 用例 + 6 项访客记录用例 + 1 项删除站点清理用量）；typecheck/build/i18n 全绿 |
+| 修复 | `deleteSite()` 现在同时清理 `questions`、`model_usage`、`uploads`（之前删除客服娘会留下孤儿行） |
 | 部署 | ✅ 已用新 Cloudflare 令牌部署上线，线上地址 <https://site-mascot.zht93060-7b7.workers.dev>（该账号首次部署，D1 `site-mascot` 自动创建并绑定） |
-| 线上验证 | 通过云电脑访问线上 Worker 跑通：Workers AI 回答 + 出处、usage 记账（2 次调用 / 1361 tokens / avg 7756ms）、问题采集（"What is your refund policy?"）、控制台 Questions/Usage 页面截图确认 |
+| 线上验证 | 通过云电脑访问线上 Worker 跑通：Workers AI 回答 + 出处、usage 记账、问题采集（"What is your refund policy?"）、控制台 Questions/Usage/Visitors 页面截图确认；挂件在 `/preview` 页实际提问并收到带来源标签的回答，且新对话进入访客记录 |
 | 凭证 | `ADMIN_PASSWORD` 已作为 Worker Secret 写到线上；令牌与密码只在会话环境出现，仓库中已脱敏，**不提交** |
 
 ---
