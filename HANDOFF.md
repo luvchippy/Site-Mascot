@@ -10,13 +10,15 @@
 
 | 项目 | 状态 |
 |---|---|
-| 版本 | **0.3.0**（package.json / /v1/health / 控制台侧栏 v0.3 / 挂件 version） |
+| 版本 | **0.3.1**（package.json / /v1/health / 控制台侧栏 v0.3.1 / 挂件 version） |
+| 0.3.1 界面改动 | 登录页标题改为「一段代码，给你的网站轻松加入 AI 客服娘」，删除两张示例气泡卡；AI 提供商表单默认只显示名称 / Base URL / Key / 模型 ID，**温度、回答最大 token、模型能力、路由转发、模型列表** 全部折叠进「高级设置」；温度默认关闭（仅用户主动启用才发送 `temperature`）；名称为空时没有 placeholder；新增 **获取模型**（默认 `GET {base}/v1/models`，Base URL 以 `/v1`、`/v4` 结尾时用 `{base}/models`，可自定义路径）；知识库「来源」卡片新增 **添加文件** 与拖拽区（文本 / Markdown / CSV / TSV / JSON，CSV/TSV 转成 `列名: 值` 可读行）；去掉页内重复标签栏，侧边栏为唯一导航（含问题 / 用量 / 访客） |
+| 0.3.1 数据 | `migrations/0007_provider_routing.sql`：`providers.temperature_enabled`（默认 0）、`providers.route_path`、`providers.models_path`；`src/schema.ts` 补列与探针已更新；`POST /api/providers/models` 新接口 |
 | 新表 | `questions`（重要访客问题）、`model_usage`（模型调用用量），见 `migrations/0006_questions_usage.sql`，已同步进 `migrations/all.sql`；Worker 首次请求自动建表（`src/schema.ts` 探针已含这两张表） |
 | 后端 | `src/insights.ts`：问题采集/归并/标星/已解决/删除；用量记账（成功与失败各一行、Token/耗时/模型/提供商）；访客会话列表/对话正文/删除；`/api/sites/:id/usage`、`/api/usage`、`/api/sites/:id/questions`、`/api/questions`、`/api/sites/:id/conversations`（+ `/:session` GET/DELETE）、单条问题 PATCH/DELETE |
 | 采集时机 | 仅在「知识库未命中」或「触发转人工」时记问题（按归一化文本折叠，count++）；每次模型调用都记一行用量；每条消息照旧写 `messages` |
 | 前端 | 客服娘标签页新增 **Questions**（标星/解决/删除/搜索/筛选）、**Usage**、**Visitors**（访客记录：会话列表 + 展开完整对话 + 来源标签 + 删除）；侧栏新增 **Usage** 总览页；Mascots 顶栏新增洞察小胶囊（待处理问题数、14 天调用数） |
 | Workers AI | 修复：当前 Workers AI 模型返回 `choices[0].message.content` + `usage`（旧代码只读 `response`）——两种形状都认并记录 Token；默认模型从已下线的 `@cf/qwen/qwen2.5-7b-instruct` 换成 `@cf/zai-org/glm-4.7-flash`；`wrangler.jsonc` 默认启用免费 AI 绑定 |
-| 测试 | `npm run smoke` 48 项全过（新增 11 项 0.3 用例 + 6 项访客记录用例 + 1 项删除站点清理用量）；typecheck/build/i18n 全绿 |
+| 测试 | `npm run smoke` 54 项全过（0.3 新增 11 项 + 访客记录 6 项 + 删除站点清理 1 项 + 0.3.1 提供商路由/温度/获取模型 6 项）；typecheck/build/i18n 全绿 |
 | 修复 | `deleteSite()` 现在同时清理 `questions`、`model_usage`、`uploads`（之前删除客服娘会留下孤儿行） |
 | 部署 | ✅ 已用新 Cloudflare 令牌部署上线，线上地址 <https://site-mascot.zht93060-7b7.workers.dev>（该账号首次部署，D1 `site-mascot` 自动创建并绑定） |
 | 线上验证 | 通过云电脑访问线上 Worker 跑通：Workers AI 回答 + 出处、usage 记账、问题采集（"What is your refund policy?"）、控制台 Questions/Usage/Visitors 页面截图确认；挂件在 `/preview` 页实际提问并收到带来源标签的回答，且新对话进入访客记录 |

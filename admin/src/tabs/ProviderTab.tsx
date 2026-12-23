@@ -79,7 +79,7 @@ export default function ProviderTab({ site, reload, notify }: TabProps) {
               <dd className="mono">{current.base_url || t('(binding)')}</dd>
               <dt>{t('Params')}</dt>
               <dd className="mono">
-                {t('temp')} {current.temperature} · {t('max')} {current.max_tokens} {t('tokens')}
+                {current.temperature_enabled ? `${t('temp')} ${current.temperature}` : t('temp off')} · {t('max')} {current.max_tokens} {t('tokens')}
               </dd>
             </dl>
           ) : (

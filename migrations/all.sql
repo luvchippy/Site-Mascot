@@ -169,3 +169,9 @@ CREATE TABLE IF NOT EXISTS model_usage (
 );
 CREATE INDEX IF NOT EXISTS idx_model_usage_site ON model_usage(site_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_model_usage_day ON model_usage(day);
+
+-- 0.3.1: provider routing & model discovery settings.
+-- 0.3.1：提供商的路由路径、模型列表路径，以及温度开关。
+ALTER TABLE providers ADD COLUMN temperature_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE providers ADD COLUMN route_path TEXT NOT NULL DEFAULT '';
+ALTER TABLE providers ADD COLUMN models_path TEXT NOT NULL DEFAULT '';

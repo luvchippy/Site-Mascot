@@ -87,7 +87,7 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
             <span className="setup-logo">🎀</span>
             <span>Site-Mascot</span>
           </div>
-          <h1>{t('Your website, with a concierge who never sleeps')}</h1>
+          <h1>{t('One line of code, an AI concierge for your website')}</h1>
           <p className="login-lede">
             {t(
               'A mascot-shaped AI guide that answers from your own pages, speaks the visitor’s language, and hands the conversation to you when it matters.',
@@ -116,21 +116,6 @@ export default function Login(props: { onDone: () => void | Promise<void> }) {
               </div>
             </li>
           </ul>
-          <div className="login-bubbles" aria-hidden="true">
-            <div className="hero-bubble">
-              <span className="hero-avatar">🎀</span>
-              <div>
-                <b>{t('Where is the pricing page?')}</b>
-                <span>{t('Right here - it is the second link in the footer →')}</span>
-              </div>
-            </div>
-            <div className="hero-bubble alt">
-              <div>
-                <b>{t('Can I talk to a person?')}</b>
-                <span>{t('Of course - leaving a message for the owner now.')}</span>
-              </div>
-            </div>
-          </div>
         </section>
 
         <form className="card login-card" onSubmit={submit}>

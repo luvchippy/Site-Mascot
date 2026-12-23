@@ -175,11 +175,15 @@ api.delete('/sites/:id', async (c) => {
  *
  * 控制台看到的提供商结构：key 打码，能力转成数组。caps 以 CSV 存库，因为 SQLite 没有数组类型。
  */
-function providerOut<T extends { api_key: string; caps?: string }>(p: T) {
+function providerOut<T extends { api_key: string; caps?: string; temperature_enabled?: number; route_path?: string; models_path?: string }>(p: T) {
+  const rest = p as unknown as Record<string, unknown>;
   return {
-    ...p,
+    ...rest,
     api_key: p.api_key ? '••••••' : '',
     caps: (p.caps || 'text').split(',').map((s) => s.trim()).filter(Boolean),
+    temperature_enabled: !!p.temperature_enabled,
+    route_path: p.route_path || '',
+    models_path: p.models_path || '',
   };
 }
 
@@ -221,7 +225,10 @@ api.post('/providers', async (c) => {
     apiKey?: string;
     model?: string;
     temperature?: number;
+    temperatureEnabled?: boolean;
     maxTokens?: number;
+    routePath?: string;
+    modelsPath?: string;
   }>(c);
 
   const name = (body.name || '').trim();
@@ -260,8 +267,11 @@ api.post('/providers', async (c) => {
     api_key: (body.apiKey || '').trim(),
     model,
     temperature: Math.min(Math.max(Number(body.temperature ?? 0.3), 0), 1.5),
+    temperature_enabled: body.temperatureEnabled ? 1 : 0,
     max_tokens: Math.min(Math.max(Number(body.maxTokens ?? 512), 64), 2048),
     caps: normalizeCaps(body.caps),
+    route_path: (body.routePath || '').trim(),
+    models_path: (body.modelsPath || '').trim(),
   });
   const created = await getProvider(c.env, id);
   return c.json({ provider: created ? providerOut(created) : null });
@@ -276,7 +286,10 @@ api.patch('/providers/:id', async (c) => {
     apiKey?: string;
     model?: string;
     temperature?: number;
+    temperatureEnabled?: boolean;
     maxTokens?: number;
+    routePath?: string;
+    modelsPath?: string;
   }>(c);
 
   // An empty apiKey means "keep the stored one" - the UI never sees it back.
@@ -293,6 +306,9 @@ api.patch('/providers/:id', async (c) => {
   }
   if (typeof body.temperature === 'number') patch.temperature = Math.min(Math.max(body.temperature, 0), 1.5);
   if (typeof body.maxTokens === 'number') patch.max_tokens = Math.min(Math.max(body.maxTokens, 64), 2048);
+  if (typeof body.temperatureEnabled === 'boolean') patch.temperature_enabled = body.temperatureEnabled ? 1 : 0;
+  if (typeof body.routePath === 'string') patch.route_path = body.routePath.trim();
+  if (typeof body.modelsPath === 'string') patch.models_path = body.modelsPath.trim();
 
   const updated = await updateProvider(c.env, c.req.param('id'), patch);
   if (!updated) return c.json({ error: 'not found' }, 404);
@@ -324,7 +340,9 @@ api.post('/providers/:id/test', async (c) => {
     apiKey: provider.api_key,
     model: provider.model,
     temperature: provider.temperature,
+    temperatureEnabled: !!provider.temperature_enabled,
     maxTokens: Math.min(provider.max_tokens, 64),
+    routePath: provider.route_path || '',
   };
 
   try {
@@ -336,6 +354,114 @@ api.post('/providers/:id/test', async (c) => {
   } catch (err) {
     return c.json({ ok: false, error: (err as Error).message }, 400);
   }
+});
+
+/**
+ * "Fetch models": ask an endpoint for its model list so the operator picks a
+ * real model id instead of typing one from memory.
+ *
+ * GET {base}/{modelsPath} with the provider's key. Default modelsPath is
+ * /v1/models; providers like Zhipu publish theirs under /v4/models.
+ *
+ * 「获取模型」：问端点要模型列表，运营者从真实模型里挑，而不是凭记忆手打。
+ * 默认请求 {base}/v1/models；智谱这类提供商的列表在 /v4/models。
+ */
+api.post('/providers/models', async (c) => {
+  const body = await readBody<{ id?: string; baseUrl?: string; apiKey?: string; modelsPath?: string; kind?: string }>(c);
+
+  // Saved provider: use its key (the UI never gets the plaintext back).
+  // 已保存的提供商：用它库里的 Key（前端拿不到明文）。
+  let baseUrl = (body.baseUrl || '').trim();
+  let apiKey = (body.apiKey || '').trim();
+  let modelsPath = (body.modelsPath || '').trim();
+  if (body.id) {
+    const provider = await getProvider(c.env, body.id);
+    if (!provider) return c.json({ error: 'not found' }, 404);
+    baseUrl = baseUrl || provider.base_url;
+    if (!apiKey || apiKey.includes('•')) apiKey = provider.api_key;
+    modelsPath = modelsPath || provider.models_path || '';
+  }
+  if (!/^https?:\/\//i.test(baseUrl)) {
+    return c.json(
+      { error: 'Enter a Base URL first, e.g. https://api.deepseek.com/v1', errorZh: '请先填写 Base URL，例如 https://api.deepseek.com/v1' },
+      400,
+    );
+  }
+
+  // Join base + path; respect a path the operator typed verbatim.
+  // 拼接 base 与路径；运营者自己填的路径原样保留。
+  // When no path is given: if the Base URL already ends with a version segment
+  // (/v1, /v4, …) the models list lives at `{base}/models`; otherwise at
+  // `{base}/v1/models`. Zhipu's base (`…/api/paas/v4`) therefore works as-is
+  // and `/v4/models` can still be typed explicitly.
+  // 留空时：Base URL 已经以版本段（/v1、/v4…）结尾就用 `{base}/models`，
+  // 否则用 `{base}/v1/models`。智谱 `…/api/paas/v4` 因此开箱即用，
+  // 也可以显式填 `/v4/models`。
+  const base = baseUrl.replace(/\/+$/, '');
+  let autoPath = '/v1/models';
+  try {
+    const basePath = new URL(base).pathname.replace(/\/+$/, '');
+    if (/\/v\d+$/.test(basePath)) autoPath = '/models';
+  } catch {
+    // Malformed URL is reported by the fetch below.
+    // 畸形地址会被下面的 fetch 报错。
+  }
+  const path = (modelsPath || autoPath).replace(/^\/+/, '');
+  const url = `${base}/${path}`;
+
+  const headers: Record<string, string> = {};
+  if (apiKey) {
+    if (body.kind === 'anthropic') {
+      headers['x-api-key'] = apiKey;
+      headers['anthropic-version'] = '2023-06-01';
+    } else {
+      headers.authorization = `Bearer ${apiKey}`;
+    }
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, { headers });
+  } catch (err) {
+    return c.json(
+      { error: `Could not reach ${url}: ${(err as Error).message}`, errorZh: `无法连接 ${url}：${(err as Error).message}` },
+      400,
+    );
+  }
+  const text = await res.text();
+  if (!res.ok) {
+    return c.json(
+      { error: `${url} returned ${res.status}: ${text.slice(0, 200)}`, errorZh: `${url} 返回 ${res.status}：${text.slice(0, 200)}` },
+      400,
+    );
+  }
+
+  // Accept the common shapes: { data: [{ id }] } (OpenAI), { data: [{ id/name }] }
+  // (Anthropic), { models: [...] } / { result: [...] } (others).
+  // 兼容常见结构：OpenAI 的 data[].id、Anthropic 的 data[].id、其它家的 models[]/result[]。
+  let models: string[] = [];
+  try {
+    const json = JSON.parse(text) as Record<string, unknown>;
+    const list = (json.data ?? json.models ?? json.result ?? []) as unknown[];
+    models = list
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const o = item as Record<string, unknown>;
+          return String(o.id ?? o.name ?? '');
+        }
+        return '';
+      })
+      .filter(Boolean);
+  } catch {
+    // Non-JSON body: report it instead of pretending we found nothing.
+    // 非 JSON 响应：如实报告，而不是假装没找到。
+    return c.json(
+      { error: `${url} did not return JSON; check the Models path.`, errorZh: `${url} 返回的不是 JSON，请检查「模型列表」路径。` },
+      400,
+    );
+  }
+  return c.json({ url, models: [...new Set(models)].slice(0, 500) });
 });
 
 /* ---------------------------------------------- knowledge / 知识库 */

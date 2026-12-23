@@ -30,12 +30,16 @@ export interface SiteConfig {
   };
   contact: { email: string; url: string; label: string };
   model: {
-    provider: 'workers-ai' | 'openai' | 'demo';
+    provider: 'workers-ai' | 'openai' | 'anthropic' | 'responses' | 'demo';
     baseUrl: string;
     apiKey: string;
     model: string;
     temperature: number;
+    temperatureEnabled?: boolean;
     maxTokens: number;
+    routePath?: string;
+    modelsPath?: string;
+    caps?: string[];
   };
   notify: {
     enabled: boolean;
@@ -80,7 +84,13 @@ export interface Provider {
   api_key: string;
   model: string;
   temperature: number;
+  /** Whether the temperature parameter is sent at all / 是否发送温度参数 */
+  temperature_enabled?: boolean;
   max_tokens: number;
+  /** Custom chat path ('' = default) / 自定义对话路径（空=默认） */
+  route_path?: string;
+  /** Path for GET models ('' = /v1/models) / 获取模型列表的路径（空=/v1/models） */
+  models_path?: string;
   /** Stored as CSV server-side, always an array here. / 服务端存 CSV，这里始终是数组。 */
   caps?: ProviderCap[];
   created_at?: number;

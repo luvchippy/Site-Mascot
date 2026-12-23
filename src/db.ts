@@ -20,9 +20,15 @@ export interface ProviderRow {
   api_key: string;
   model: string;
   temperature: number;
+  /** 0 = omit the temperature param, 1 = send it / 0=不发 temperature，1=发送 */
+  temperature_enabled: number;
   max_tokens: number;
   /** CSV of declared capabilities, currently "text" and/or "image" / 声明能力，逗号分隔 */
   caps: string;
+  /** Override of the chat path ('' = default for `kind`) / 自定义对话路径（空=按协议默认） */
+  route_path: string;
+  /** Path for GET models ('' = /v1/models) / 获取模型列表的路径（空=/v1/models） */
+  models_path: string;
   created_at: number;
   updated_at: number;
 }
@@ -42,10 +48,13 @@ export async function getProvider(env: Env, id: string): Promise<ProviderRow | n
 export async function createProvider(env: Env, p: Omit<ProviderRow, 'created_at' | 'updated_at'>) {
   const t = Date.now();
   await env.DB.prepare(
-    `INSERT INTO providers (id, name, kind, base_url, api_key, model, temperature, max_tokens, caps, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO providers (id, name, kind, base_url, api_key, model, temperature, temperature_enabled, max_tokens, caps, route_path, models_path, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(p.id, p.name, p.kind, p.base_url, p.api_key, p.model, p.temperature, p.max_tokens, p.caps, t, t)
+    .bind(
+      p.id, p.name, p.kind, p.base_url, p.api_key, p.model, p.temperature, p.temperature_enabled,
+      p.max_tokens, p.caps, p.route_path, p.models_path, t, t,
+    )
     .run();
 }
 
@@ -57,8 +66,8 @@ export async function updateProvider(
   const current = await getProvider(env, id);
   if (!current) return null;
   await env.DB.prepare(
-    `UPDATE providers SET name = ?, kind = ?, base_url = ?, api_key = ?, model = ?, temperature = ?, max_tokens = ?, caps = ?,
-       updated_at = ? WHERE id = ?`,
+    `UPDATE providers SET name = ?, kind = ?, base_url = ?, api_key = ?, model = ?, temperature = ?, temperature_enabled = ?,
+       max_tokens = ?, caps = ?, route_path = ?, models_path = ?, updated_at = ? WHERE id = ?`,
   )
     .bind(
       patch.name ?? current.name,
@@ -67,8 +76,11 @@ export async function updateProvider(
       patch.api_key ?? current.api_key,
       patch.model ?? current.model,
       patch.temperature ?? current.temperature,
+      patch.temperature_enabled ?? current.temperature_enabled,
       patch.max_tokens ?? current.max_tokens,
       patch.caps ?? current.caps,
+      patch.route_path ?? current.route_path,
+      patch.models_path ?? current.models_path,
       Date.now(),
       id,
     )

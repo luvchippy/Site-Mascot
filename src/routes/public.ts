@@ -24,7 +24,7 @@ import { deliverHandoff } from '../notify';
 
 const pub = new Hono<{ Bindings: Env }>();
 type Ctx = Context<{ Bindings: Env }>;
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 function allowedOrigin(siteOrigin: string, reqOrigin: string | null): { ok: boolean; allow: string } {
   // A site row can hold a comma-separated allow-list. Empty list = testing mode

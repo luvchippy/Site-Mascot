@@ -1,6 +1,6 @@
 {
   "name": "site-mascot",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Site-Mascot - an anime-flavoured AI concierge for your website. One Cloudflare Worker, your own D1 knowledge base, no monthly bill. / 给网站加一位 AI 站娘/讲解员/客服：一个 Cloudflare Worker + 自带 D1 知识库，没有月费。",
   "license": "MIT",

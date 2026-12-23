@@ -222,6 +222,9 @@ Two new console tabs (and a workspace **Usage** page) turn a live mascot into so
   mock), latency, success/failure, model and provider. The mascot's **Usage** tab, and the workspace **Usage** page in
   the sidebar, break the last 14 days down by day, model and provider.
 - **Visitors.** Every visitor conversation is kept in the `messages` table and listed in a mascot's **Visitors** tab, newest first, expandable to the full transcript with the sources each answer used, and deletable one by one.
+- **Provider form.** Name, Base URL, key and model id are the only visible fields. **Fetch models** asks the endpoint for its model list (`GET {base}/v1/models`, or `{base}/models` when the Base URL already ends in `/v1` or `/v4`) and lets you pick one. Everything else - optional temperature (off by default, because many reasoning models reject it), max answer tokens, image capability, a custom chat path ("Route path") and a custom model-list path - lives under **Advanced settings**.
+- **Knowledge files.** The Sources card has an **Add files** button and a drop zone: pick or drop text, Markdown, JSON and CSV/TSV files. CSV/TSV rows are flattened into readable `column: value` lines before indexing.
+- **One navigation.** The sidebar is the only navigation: Assistant, Questions, Usage, Visitors, Look & feel, Knowledge, FAQ, Provider, Embed, API & plugins - the in-page tab strip was removed so options are not duplicated.
 - No background jobs and no extra bindings: both tables are in `migrations/all.sql` and the Worker self-heals them on
   the first request, like every other table.
 

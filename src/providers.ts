@@ -41,7 +41,16 @@ export async function complete(
   // Clamp what the operator typed: a typo in a number field must not become a 5000-token call.
   // 把运营者填的数字夹到安全区间：打错一位也不至于变成 5000 token 的请求。
   const maxTokens = Math.min(Math.max(cfg.model.maxTokens || 512, 64), 2048);
+  // Temperature is opt-in: a number of reasoning models reject it with a 400.
+  // 温度是可选开关：不少推理模型会直接 400 拒绝 temperature 参数。
+  const temperatureEnabled = cfg.model.temperatureEnabled === true;
   const temperature = Math.min(Math.max(cfg.model.temperature ?? 0.3, 0), 1.5);
+  const routePath = (cfg.model.routePath || '').trim();
+  /**
+   * Build a request path: a custom route wins; otherwise the wire format default.
+   * 拼接请求路径：自定义路由优先，否则用协议默认路径。
+   */
+  const path = (fallback: string) => (routePath ? routePath.replace(/^\/+/, '') : fallback);
 
   // A visitor can attach one picture. Only a provider that declares the image
   // capability may receive it: guessing is how you get a 400 from a text-only
@@ -83,7 +92,7 @@ export async function complete(
       const res = (await env.AI.run(model as never, {
         messages: [{ role: 'system', content: system }, ...turns],
         max_tokens: maxTokens,
-        temperature,
+        ...(temperatureEnabled ? { temperature } : {}),
       })) as {
         // Older text-generation models return a single `response` string; newer
         // ones return OpenAI-shaped `choices[0].message.content`. Accept both.
@@ -128,15 +137,15 @@ export async function complete(
   const apiKey = cfg.model.apiKey || 'local'
 
   if (cfg.model.provider === 'anthropic') {
-    return await callAnthropic(base, apiKey, model, system, turns, temperature, maxTokens);
+    return await callAnthropic(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/messages'));
   }
   if (cfg.model.provider === 'responses') {
-    return await callResponses(base, apiKey, model, system, turns, temperature, maxTokens);
+    return await callResponses(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/responses'));
   }
 
   let res: Response;
   try {
-    res = await fetch(`${base}/chat/completions`, {
+    res = await fetch(`${base}/${path('/chat/completions')}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -145,7 +154,7 @@ export async function complete(
       body: JSON.stringify({
         model,
         messages: openAiMessages(system, turns),
-        temperature,
+        ...(temperatureEnabled ? { temperature } : {}),
         max_tokens: maxTokens,
         stream: false,
       }),
@@ -191,10 +200,12 @@ async function callAnthropic(
   turns: ChatTurn[],
   temperature: number,
   maxTokens: number,
+  temperatureEnabled: boolean,
+  path: string,
 ): Promise<Completion> {
   let res: Response;
   try {
-    res = await fetch(`${base}/messages`, {
+    res = await fetch(`${base}/${path}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -207,7 +218,7 @@ async function callAnthropic(
         model,
         system,
         messages: anthropicMessages(turns),
-        temperature,
+        ...(temperatureEnabled ? { temperature } : {}),
         max_tokens: maxTokens,
       }),
     });
@@ -253,10 +264,12 @@ async function callResponses(
   turns: ChatTurn[],
   temperature: number,
   maxTokens: number,
+  temperatureEnabled: boolean,
+  path: string,
 ): Promise<Completion> {
   let res: Response;
   try {
-    res = await fetch(`${base}/responses`, {
+    res = await fetch(`${base}/${path}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -266,7 +279,7 @@ async function callResponses(
         model,
         instructions: system,
         input: responsesInput(turns),
-        temperature,
+        ...(temperatureEnabled ? { temperature } : {}),
         max_output_tokens: maxTokens,
         stream: false,
       }),

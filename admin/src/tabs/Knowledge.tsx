@@ -1,8 +1,82 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
 import { Area, Btn, Card, Check, Field, Slider, Text } from '../ui';
 import { useI18n } from '../i18n';
+
+/**
+ * File types we can index client-side as plain text. "Tables" are CSV/TSV rows:
+ * each row is flattened into "column: value" lines so the model reads them as
+ * sentences instead of a wall of commas.
+ *
+ * 可以在浏览器端按纯文本索引的文件类型。CSV/TSV「表格」的每一行会被整理成
+ * 「列名: 值」的句子，模型读起来比一墙逗号清楚得多。
+ */
+const TEXT_EXT = new Set(['txt', 'md', 'markdown', 'json', 'html', 'htm', 'xml', 'yaml', 'yml', 'log', 'rst', 'ini']);
+const TABLE_EXT = new Set(['csv', 'tsv']);
+
+function fileExt(name: string): string {
+  const m = /\.([a-z0-9]+)$/i.exec(name.trim());
+  return m ? m[1].toLowerCase() : '';
+}
+
+/**
+ * Turn a CSV/TSV text into readable lines. The first row is treated as the
+ * header; every data row becomes "Header: value" pairs joined with " · ".
+ *
+ * 把 CSV/TSV 文本整理成可读的行：第一行当表头，每个数据行变成
+ * 「列名: 值」并用「 · 」连接。
+ */
+function tableToText(text: string, delimiter: string): string {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      quoted = true;
+    } else if (ch === delimiter) {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n') {
+      row.push(cell.trim());
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else if (ch !== '\r') {
+      cell += ch;
+    }
+  }
+  if (cell.trim() || row.length) {
+    row.push(cell.trim());
+    rows.push(row);
+  }
+  const nonEmpty = rows.filter((r) => r.some((c) => c.length > 0));
+  if (nonEmpty.length < 2) return nonEmpty.map((r) => r.join(' ')).join('\n');
+  const header = nonEmpty[0];
+  return nonEmpty
+    .slice(1)
+    .map((r) =>
+      r
+        .map((value, i) => `${header[i] || `Column ${i + 1}`}: ${value}`)
+        .filter((line) => !line.endsWith(': '))
+        .join(' · '),
+    )
+    .filter(Boolean)
+    .join('\n');
+}
 
 export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps) {
   const { t } = useI18n();
@@ -14,7 +88,12 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
   const [url, setUrl] = useState('');
   const [crawl, setCrawl] = useState(true);
   const [max, setMax] = useState(10);
-  const [busy, setBusy] = useState<'text' | 'url' | null>(null);
+  const [busy, setBusy] = useState<'text' | 'url' | 'files' | null>(null);
+  // Name of the file currently being indexed, for the drop zone's status line.
+  // 当前正在索引的文件名，显示在拖拽区的状态行里。
+  const [uploading, setUploading] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   const docs = bundle.docs;
   // Header hint: how much text is indexed, not how many chunks - the operator
@@ -69,6 +148,52 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
     }
   }
 
+  /**
+   * Index local files: text formats are read as-is, CSV/TSV become readable
+   * "column: value" lines. Each file becomes one document named after the file.
+   *
+   * 索引本地文件：文本格式原样读取，CSV/TSV 转成「列名: 值」的行；
+   * 每个文件生成一篇以文件名命名的文档。
+   */
+  async function addFiles(files: File[]) {
+    if (!files.length) return;
+    setBusy('files');
+    let added = 0;
+    const skipped: string[] = [];
+    try {
+      for (const file of files) {
+        const ext = fileExt(file.name);
+        if (!TEXT_EXT.has(ext) && !TABLE_EXT.has(ext)) {
+          skipped.push(file.name);
+          continue;
+        }
+        if (file.size > 1024 * 1024) {
+          notify(t('{name} is larger than 1 MB and was skipped.').replace('{name}', file.name), true);
+          continue;
+        }
+        setUploading(file.name);
+        try {
+          let text = await file.text();
+          if (TABLE_EXT.has(ext)) text = tableToText(text, ext === 'tsv' ? '\t' : ',');
+          if (!text.trim()) continue;
+          const res = await api.addText(site.id, file.name, text, ext);
+          if (res.doc) added++;
+        } catch (err) {
+          notify(`${file.name}: ${err instanceof ApiError ? err.message : t('Indexing failed')}`, true);
+        }
+      }
+      setUploading('');
+      await reload();
+      if (added) notify(t('Indexed {n} files').replace('{n}', String(added)));
+      if (skipped.length) {
+        notify(t('Skipped unsupported files: {names}').replace('{names}', skipped.join(', ')), true);
+      }
+    } finally {
+      setUploading('');
+      setBusy(null);
+    }
+  }
+
   async function remove(docId: string) {
     try {
       await api.deleteDoc(site.id, docId);
@@ -86,7 +211,61 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
         hint={`${docs.length} ${t(docs.length === 1 ? 'document' : 'documents')} · ${total.toLocaleString()} ${t(
           'characters',
         )}`}
+        actions={
+          <Btn size="sm" onClick={() => fileRef.current?.click()} disabled={busy === 'files'}>
+            ＋ {t('Add files')}
+          </Btn>
+        }
       >
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          accept=".txt,.md,.markdown,.csv,.tsv,.json,.html,.htm,.xml,.yaml,.yml,.log,.rst,.ini"
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            if (files.length) void addFiles(files);
+          }}
+        />
+
+        <div
+          className={'dropzone' + (dragOver ? ' over' : '') + (busy === 'files' ? ' busy' : '')}
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            if (busy !== 'files') fileRef.current?.click();
+          }}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && busy !== 'files') {
+              e.preventDefault();
+              fileRef.current?.click();
+            }
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            const files = Array.from(e.dataTransfer.files ?? []);
+            if (files.length) void addFiles(files);
+          }}
+        >
+          <span className="dropzone-icon">📄</span>
+          <div>
+            <b>{busy === 'files' ? t('Indexing…') : t('Add files')}</b>
+            <span>
+              {uploading
+                ? uploading
+                : t('Drop files here, or click to pick them. Text, Markdown, CSV/TSV tables and JSON.')}
+            </span>
+          </div>
+        </div>
+
         {docs.length === 0 ? (
           <div className="empty">
             {t(

@@ -48,6 +48,21 @@ const COLUMN_PATCHES: { table: string; column: string; sql: string }[] = [
     column: 'caps',
     sql: "ALTER TABLE providers ADD COLUMN caps TEXT NOT NULL DEFAULT 'text'",
   },
+  {
+    table: 'providers',
+    column: 'temperature_enabled',
+    sql: 'ALTER TABLE providers ADD COLUMN temperature_enabled INTEGER NOT NULL DEFAULT 0',
+  },
+  {
+    table: 'providers',
+    column: 'route_path',
+    sql: "ALTER TABLE providers ADD COLUMN route_path TEXT NOT NULL DEFAULT ''",
+  },
+  {
+    table: 'providers',
+    column: 'models_path',
+    sql: "ALTER TABLE providers ADD COLUMN models_path TEXT NOT NULL DEFAULT ''",
+  },
 ];
 
 /** One cheap round trip that answers "is this database usable?". */
@@ -59,7 +74,10 @@ const PROBE_SQL = `SELECT
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'questions') AS questions,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'model_usage') AS model_usage,
   (SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'provider_id')     AS provider_id,
-  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps`;
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps,
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'temperature_enabled') AS provider_temp,
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'route_path')  AS provider_route,
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'models_path') AS provider_models`;
 
 interface Probe {
   sites: number;
@@ -67,6 +85,9 @@ interface Probe {
   messages: number;
   provider_id: number;
   provider_caps: number;
+  provider_temp: number;
+  provider_route: number;
+  provider_models: number;
   uploads: number;
   questions: number;
   model_usage: number;
@@ -92,7 +113,10 @@ function isReady(p: Probe | null): boolean {
     p.questions > 0 &&
     p.model_usage > 0 &&
     p.provider_id > 0 &&
-    p.provider_caps > 0
+    p.provider_caps > 0 &&
+    p.provider_temp > 0 &&
+    p.provider_route > 0 &&
+    p.provider_models > 0
   );
 }
 

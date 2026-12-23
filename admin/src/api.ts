@@ -82,12 +82,16 @@ export const api = {
       body: '{}',
     }),
 
+  /** Fetch the model list from an endpoint (saved provider or form values). / 从端点获取模型列表。 */
+  discoverModels: (p: { id?: string; baseUrl?: string; apiKey?: string; modelsPath?: string; kind?: string }) =>
+    req<{ url: string; models: string[] }>('/providers/models', { method: 'POST', body: JSON.stringify(p) }),
+
   deleteSite: (id: string) => req<{ ok: boolean }>(`/sites/${id}`, { method: 'DELETE' }),
 
-  addText: (id: string, title: string, body: string) =>
+  addText: (id: string, title: string, body: string, kind = 'text') =>
     req<{ doc: { id: string; chunks: number; chars: number } | null }>(`/sites/${id}/docs/text`, {
       method: 'POST',
-      body: JSON.stringify({ title, body, kind: 'text' }),
+      body: JSON.stringify({ title, body, kind }),
     }),
 
   addUrl: (id: string, url: string, crawl: boolean, max: number) =>

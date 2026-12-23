@@ -61,7 +61,6 @@ export default function SiteView(props: {
   id: string;
   tab: string;
   me: Me;
-  onTab: (tab: string) => void;
   onBack: () => void;
   notify: (m: string, err?: boolean) => void;
 }) {
@@ -154,14 +153,6 @@ export default function SiteView(props: {
         <Btn kind="primary" onClick={save} disabled={saving || !dirty}>
           {saving ? t('Saving…') : t('Save changes')}
         </Btn>
-      </div>
-
-      <div className="tabs">
-        {TABS.map((tab) => (
-          <button key={tab.key} className={tab.key === current.key ? 'on' : ''} onClick={() => props.onTab(tab.key)}>
-            {t(tab.label)}
-          </button>
-        ))}
       </div>
 
       <div className="grid split split-400">

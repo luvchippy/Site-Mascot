@@ -141,8 +141,14 @@ interface FormState {
   apiKey: string;
   model: string;
   temperature: number;
+  /** Off by default: many reasoning models reject a temperature parameter. / 默认关闭：很多推理模型不接受温度参数。 */
+  temperatureEnabled: boolean;
   maxTokens: number;
   caps: ProviderCap[];
+  /** Custom chat path, '' = wire-format default. / 自定义对话路径，空=按协议默认。 */
+  routePath: string;
+  /** Path used by "Fetch models", '' = automatic (/v1/models or /models when base ends with /v1). / 「获取模型」的路径。 */
+  modelsPath: string;
   /** Key page of the chosen preset; '' for a custom endpoint. / 预设对应的 Key 页面。 */
   keyUrl: string;
 }
@@ -157,8 +163,11 @@ const BLANK: FormState = {
   apiKey: '',
   model: '',
   temperature: 0.3,
+  temperatureEnabled: false,
   maxTokens: 512,
   caps: ['text'],
+  routePath: '',
+  modelsPath: '',
   keyUrl: '',
 };
 
@@ -173,6 +182,15 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
   // 每个提供商的测试结果行，按 id 存在一个 map 里：先是 "testing…"，
   // 成功后显示「耗时 + 一小段样例」，失败则显示原因。
   const [tested, setTested] = useState<Record<string, string>>({});
+  // Advanced settings are folded away by default: a first-time user only needs
+  // name, URL, key and model.
+  // 高级设置默认折叠：第一次用的人只需要名称、地址、Key 和模型。
+  const [advanced, setAdvanced] = useState(false);
+  // Models returned by "Fetch models", and the URL that answered.
+  // 「获取模型」返回的模型列表，以及实际请求的地址。
+  const [models, setModels] = useState<string[]>([]);
+  const [modelsUrl, setModelsUrl] = useState('');
+  const [fetchingModels, setFetchingModels] = useState(false);
 
   async function load() {
     try {
@@ -187,8 +205,14 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
     void load();
   }, []);
 
+  function resetModels() {
+    setModels([]);
+    setModelsUrl('');
+  }
+
   function startNew() {
     setForm({ ...BLANK });
+    resetModels();
     setEditing('new');
   }
 
@@ -202,6 +226,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       caps: preset.caps,
       keyUrl: preset.keyUrl,
     });
+    resetModels();
     setEditing('new');
   }
 
@@ -213,11 +238,46 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       apiKey: '',
       model: p.model,
       temperature: p.temperature,
+      temperatureEnabled: !!p.temperature_enabled,
       maxTokens: p.max_tokens,
       caps: p.caps && p.caps.length ? p.caps : ['text'],
+      routePath: p.route_path || '',
+      modelsPath: p.models_path || '',
       keyUrl: '',
     });
+    resetModels();
     setEditing(p.id);
+  }
+
+  /**
+   * Ask the endpoint for its model list. Uses the form values for a new
+   * provider, or the saved provider (and its stored key) when editing.
+   *
+   * 向端点询问模型列表：新建时用表单里的值，编辑时用已保存的提供商（含库里的 Key）。
+   */
+  async function discoverModels() {
+    if (!/^https?:\/\//i.test(form.baseUrl.trim())) {
+      props.notify(t('Enter a Base URL first, e.g. https://api.deepseek.com/v1'), true);
+      return;
+    }
+    setFetchingModels(true);
+    resetModels();
+    try {
+      const res = await api.discoverModels({
+        id: editing && editing !== 'new' ? editing : undefined,
+        baseUrl: form.baseUrl.trim(),
+        apiKey: form.apiKey.trim(),
+        modelsPath: form.modelsPath.trim(),
+        kind: form.kind,
+      });
+      setModels(res.models);
+      setModelsUrl(res.url);
+      if (!res.models.length) props.notify(t('The endpoint returned no models.'), true);
+    } catch (err) {
+      props.notify(err instanceof ApiError ? err.message : t('Could not fetch the model list.'), true);
+    } finally {
+      setFetchingModels(false);
+    }
   }
 
   function toggleCap(cap: ProviderCap) {
@@ -241,8 +301,11 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
         apiKey: form.apiKey,
         model: form.model,
         temperature: form.temperature,
+        temperatureEnabled: form.temperatureEnabled,
         maxTokens: form.maxTokens,
         caps: form.caps,
+        routePath: form.routePath,
+        modelsPath: form.modelsPath,
       };
       if (editing === 'new') {
         await api.createProvider(payload);
@@ -292,11 +355,17 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
     (form.baseUrl || '').trim(),
   );
 
+  // The effective chat path shown under Base URL: custom route wins, otherwise
+  // the wire format default. / Base URL 下显示的最终路径：自定义路由优先，否则按协议默认。
+  const effectivePath = form.routePath.trim()
+    ? `/${form.routePath.trim().replace(/^\/+/, '')}`
+    : meta.path;
+
   const formCard = (
     <Card title={editing === 'new' ? t('New provider') : t('Edit provider')} hint={t('one key can serve many mascots')}>
       <div className="grid two">
         <Field label={t('Name')}>
-          <Text value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="Zhipu GLM-4-Flash" />
+          <Text value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="" />
         </Field>
         <Field label={t('Kind')} help={isBinding ? t('no URL, no key - the binding is enough') : t('what the endpoint speaks')}>
           <Select
@@ -313,7 +382,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
           <>
             <Field
               label={t('Base URL')}
-              help={`${t('requests go to')} ${form.baseUrl.replace(/\/+$/, '') || meta.baseHint}${meta.path.startsWith('/') ? meta.path : ''}`}
+              help={`${t('requests go to')} ${form.baseUrl.replace(/\/+$/, '') || meta.baseHint}${effectivePath.startsWith('/') ? effectivePath : ''}`}
             >
               {/* No placeholder: a grey example inside the box looks like a
                 * prefilled value and users tried to edit it. The hint under the
@@ -344,30 +413,129 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
           </div>
         )}
 
-        <Field label={t('Model id')} help={meta.modelHint}>
-          <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder="" />
-        </Field>
-        <Field label={t('Temperature')}>
-          <Slider value={form.temperature} min={0} max={1} step={0.05} onChange={(v) => setForm({ ...form, temperature: v })} />
-        </Field>
-        <Field label={t('Max answer tokens')}>
-          <Slider value={form.maxTokens} min={128} max={1200} step={32} onChange={(v) => setForm({ ...form, maxTokens: v })} />
+        <Field label={t('Model id')} help={meta.modelHint} wide>
+          <div className="row" style={{ gap: 8 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder="" />
+            </div>
+            <Btn size="sm" onClick={discoverModels} disabled={fetchingModels || isBinding}>
+              {fetchingModels ? t('Fetching…') : t('Fetch models')}
+            </Btn>
+          </div>
         </Field>
 
-        <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <label>{t('What can this model handle?')}</label>
-          <div className="caps">
-            {CAPS.map((cap) => (
-              <Check
-                key={cap.key}
-                checked={form.caps.includes(cap.key)}
-                onChange={() => toggleCap(cap.key)}
-                label={cap.label}
-                help={cap.help}
-              />
-            ))}
+        {models.length ? (
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label>
+              {t('Models from the endpoint')} <span className="help">({models.length})</span>
+            </label>
+            <div className="model-picks">
+              {models.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={'model-pick' + (form.model === m ? ' on' : '')}
+                  onClick={() => setForm({ ...form, model: m })}
+                  title={m}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            {modelsUrl ? (
+              <div className="help">
+                {t('Fetched from')} <span className="mono">{modelsUrl}</span>
+              </div>
+            ) : null}
           </div>
+        ) : null}
+
+        <div style={{ gridColumn: '1 / -1' }} className="adv-toggle">
+          <Btn size="sm" onClick={() => setAdvanced((v) => !v)}>
+            {advanced ? t('Hide advanced settings') : t('Advanced settings')}
+          </Btn>
+          <span className="help">
+            {t('Temperature, max tokens, model capabilities, routing and model list path.')}
+          </span>
         </div>
+
+        {advanced ? (
+          <>
+            <Field
+              label={t('Temperature')}
+              help={t('Off by default - many reasoning models reject the temperature parameter.')}
+              wide
+            >
+              <div className="row wrap" style={{ gap: 12 }}>
+                <Check
+                  checked={form.temperatureEnabled}
+                  onChange={(v) => setForm({ ...form, temperatureEnabled: v })}
+                  label={t('Send temperature')}
+                />
+                {form.temperatureEnabled ? (
+                  <div style={{ flex: 1, minWidth: 140 }}>
+                    <Slider
+                      value={form.temperature}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      onChange={(v) => setForm({ ...form, temperature: v })}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </Field>
+            <Field label={t('Max answer tokens')} wide>
+              <Slider
+                value={form.maxTokens}
+                min={128}
+                max={1200}
+                step={32}
+                onChange={(v) => setForm({ ...form, maxTokens: v })}
+              />
+            </Field>
+
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label>{t('What can this model handle?')}</label>
+              <div className="caps">
+                {CAPS.map((cap) => (
+                  <Check
+                    key={cap.key}
+                    checked={form.caps.includes(cap.key)}
+                    onChange={() => toggleCap(cap.key)}
+                    label={cap.label}
+                    help={cap.help}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {!isBinding ? (
+              <>
+                <Field
+                  label={t('Route path')}
+                  help={t('Optional. Appended to the Base URL instead of the default path, e.g. /chat/completions or /v1/chat/completions.')}
+                >
+                  <Text
+                    value={form.routePath}
+                    onChange={(v) => setForm({ ...form, routePath: v })}
+                    placeholder={meta.path}
+                  />
+                </Field>
+                <Field
+                  label={t('Model list path')}
+                  help={t('Optional. Used by Fetch models. Empty = /v1/models, or /models when the Base URL already ends in /v1 or /v4 (Zhipu: /v4/models).')}
+                >
+                  <Text
+                    value={form.modelsPath}
+                    onChange={(v) => setForm({ ...form, modelsPath: v })}
+                    placeholder="/v1/models"
+                  />
+                </Field>
+              </>
+            ) : null}
+          </>
+        ) : null}
 
         {form.keyUrl ? (
           <div style={{ gridColumn: '1 / -1' }} className="help">
@@ -442,7 +610,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                   <dd className="mono">{p.api_key || '(none)'}</dd>
                   <dt>{t('Params')}</dt>
                   <dd className="mono">
-                    temp {p.temperature} · max {p.max_tokens}
+                    {p.temperature_enabled ? `temp ${p.temperature}` : t('temp off')} · max {p.max_tokens}
                   </dd>
                 </dl>
 
@@ -500,7 +668,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                 </Btn>
                 <div className="help">
                   {t('Workers AI: pick it and use a')} <code>@cf/…</code>{' '}
-                  {t('model id - the binding is free and needs no key. Enable it in wrangler.jsonc first.')}
+                  {t('model id - the free binding is enabled by default and needs no key.')}
                 </div>
                 <div className="help">
                   {t('Where do I get a key?')} {t('Open the provider preset above - each one links to its key page in the form.')}

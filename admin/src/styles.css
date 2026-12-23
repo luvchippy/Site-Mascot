@@ -1033,3 +1033,35 @@ input, textarea {
   .conv-q { flex-basis: 100%; order: 3; }
   .conv-meta { margin-left: auto; }
 }
+
+/* ------------------------------------------------- 0.3.1 provider form */
+.adv-toggle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
+.adv-toggle .help { margin: 0; }
+.model-picks {
+  display: flex; flex-wrap: wrap; gap: 6px; max-height: 168px; overflow: auto;
+  padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--field);
+}
+.model-pick {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+  border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px;
+  font-family: var(--mono); cursor: pointer; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.model-pick:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+.model-pick.on { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+
+/* ------------------------------------------------- 0.3.1 knowledge drop zone */
+.dropzone {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; margin-bottom: 12px;
+  border: 1.5px dashed var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 3%, var(--field));
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  min-width: 0;
+}
+.dropzone:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); background: var(--accent-soft); }
+.dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone.busy { cursor: default; opacity: 0.8; }
+.dropzone-icon { font-size: 20px; line-height: 1; flex: none; }
+.dropzone b { display: block; font-size: 13.5px; }
+.dropzone span:not(.dropzone-icon) { font-size: 12px; color: var(--muted); word-break: break-word; }

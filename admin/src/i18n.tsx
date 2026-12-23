@@ -50,6 +50,7 @@ const DICT: Record<string, string> = {
 
   /* ------------------------------------------ login story / 登录页文案 */
   'Your website, with a concierge who never sleeps': '给你的网站，配一位不睡觉的接待员',
+  'One line of code, an AI concierge for your website': '一段代码，给你的网站轻松加入 AI 客服娘',
   'A mascot-shaped AI guide that answers from your own pages, speaks the visitor’s language, and hands the conversation to you when it matters.':
     '一位客服娘造型的 AI 向导：只用你自己的页面回答，自动说访客的语言，该转人工时就把对话交给你。',
   'Grounded in your content': '只用你的内容作答',
@@ -134,8 +135,8 @@ const DICT: Record<string, string> = {
     '挑一家提供商，把它给你的 Key 粘进去，保存。只要填两个字段——URL 和模型 ID 已经替你填好。',
   'Other / custom endpoint': '其它 / 自定义端点',
   'Workers AI: pick it and use a': 'Workers AI：选它并用',
-  'model id - the binding is free and needs no key. Enable it in wrangler.jsonc first.':
-    '模型 ID——绑定免费、不需要 Key，但要先在 wrangler.jsonc 里启用。',
+  'model id - the free binding is enabled by default and needs no key.':
+    '模型 ID——免费绑定默认已启用、不需要 Key。',
   'Where do I get a key?': 'Key 去哪拿？',
   'Open the provider preset above - each one links to its key page in the form.':
     '点上面的预设，表单里会给出对应平台的 Key 页面链接。',
@@ -611,6 +612,36 @@ const DICT: Record<string, string> = {
   'No messages.': '没有消息。',
   Visitor: '访客',
   'Delete conversation': '删除对话记录',
+  /* ------------------------------------------ 0.3.1 provider form / 表单新版 */
+  'Fetch models': '获取模型',
+  'Fetching…': '获取中…',
+  'Models from the endpoint': '端点返回的模型',
+  'Fetched from': '请求地址',
+  'Advanced settings': '高级设置',
+  'Hide advanced settings': '收起高级设置',
+  'Temperature, max tokens, model capabilities, routing and model list path.':
+    '温度、回答最大 token 数、模型能力、路由转发与模型列表路径。',
+  'Off by default - many reasoning models reject the temperature parameter.':
+    '默认关闭——很多推理模型不接受 temperature 参数。',
+  'Send temperature': '启用温度',
+  'Route path': '路由转发',
+  'Optional. Appended to the Base URL instead of the default path, e.g. /chat/completions or /v1/chat/completions.':
+    '可选。替代默认路径拼在 Base URL 后面，例如 /chat/completions 或 /v1/chat/completions。',
+  'Model list path': '模型列表',
+  'Optional. Used by Fetch models. Empty = /v1/models, or /models when the Base URL already ends in /v1 or /v4 (Zhipu: /v4/models).':
+    '可选。「获取模型」使用的路径。留空 = /v1/models；Base URL 已以 /v1、/v4 结尾时用 /models（智谱：/v4/models）。',
+  'Enter a Base URL first, e.g. https://api.deepseek.com/v1':
+    '请先填写 Base URL，例如 https://api.deepseek.com/v1',
+  'The endpoint returned no models.': '端点没有返回任何模型。',
+  'Could not fetch the model list.': '获取模型列表失败。',
+  /* ------------------------------------------ 0.3.1 knowledge files / 知识库文件 */
+  'Add files': '添加文件',
+  'temp off': '温度关闭',
+  'Drop files here, or click to pick them. Text, Markdown, CSV/TSV tables and JSON.':
+    '把文件拖到这里，或点击选择。支持文本、Markdown、CSV/TSV 表格和 JSON。',
+  'Indexed {n} files': '已索引 {n} 个文件',
+  'Skipped unsupported files: {names}': '已跳过不支持的文件：{names}',
+  '{name} is larger than 1 MB and was skipped.': '{name} 超过 1 MB，已跳过。',
 };
 
 interface Ctx {

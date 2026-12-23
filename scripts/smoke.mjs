@@ -189,6 +189,99 @@ async function main() {
   const provTest = await call(`/api/providers/${providerId}/test`, { method: 'POST', body: '{}' });
   ok('provider test bench answers', provTest.status === 200 && provTest.data.ok === true, provTest.data);
 
+  // ---- 0.3.1 provider routing / temperature / model discovery
+  // ---- 0.3.1 提供商路由 / 温度开关 / 获取模型
+  ok(
+    'provider defaults to temperature off and empty routing paths',
+    prov.data.provider?.temperature_enabled === false &&
+      prov.data.provider?.route_path === '' &&
+      prov.data.provider?.models_path === '',
+    prov.data.provider && {
+      temperature_enabled: prov.data.provider.temperature_enabled,
+      route_path: prov.data.provider.route_path,
+      models_path: prov.data.provider.models_path,
+    },
+  );
+  const provRouting = await call(`/api/providers/${providerId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      temperatureEnabled: true,
+      temperature: 0.6,
+      routePath: '/custom/chat',
+      modelsPath: '/custom/models',
+    }),
+  });
+  ok(
+    'provider routing, temperature flag and model list path are stored',
+    provRouting.status === 200 &&
+      provRouting.data.provider?.temperature_enabled === true &&
+      provRouting.data.provider?.temperature === 0.6 &&
+      provRouting.data.provider?.route_path === '/custom/chat' &&
+      provRouting.data.provider?.models_path === '/custom/models',
+    provRouting.data.provider,
+  );
+  // Reset back so later chat checks use the defaults.
+  // 改回默认，后面的对话检查用默认参数。
+  await call(`/api/providers/${providerId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ temperatureEnabled: false, routePath: '', modelsPath: '' }),
+  });
+
+  // A tiny fake "model list" endpoint on the loopback interface.
+  // 在回环地址起一个假的「模型列表」端点。
+  const modelList = [
+    { id: 'acme-chat-1' },
+    { id: 'acme-chat-2' },
+    { id: 'acme-vision' },
+  ];
+  const modelServer = http.createServer((req, res) => {
+    const ok = req.url === '/v1/models' && (req.headers.authorization || '').includes('Bearer test-key');
+    res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(ok ? { object: 'list', data: modelList } : { error: 'not found' }));
+  });
+  await new Promise((r) => modelServer.listen(0, '127.0.0.1', r));
+  const modelPort = modelServer.address().port;
+  const discovered = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({ baseUrl: `http://127.0.0.1:${modelPort}`, apiKey: 'test-key' }),
+  });
+  ok(
+    'fetch models reads GET /v1/models with the provider key',
+    discovered.status === 200 &&
+      discovered.data.models.length === 3 &&
+      discovered.data.models.includes('acme-chat-1') &&
+      discovered.data.models.includes('acme-vision'),
+    discovered.data,
+  );
+  const discoveredVersionBase = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({ baseUrl: `http://127.0.0.1:${modelPort}/v1`, apiKey: 'test-key' }),
+  });
+  ok(
+    'base URL ending in /v1 uses /models',
+    discoveredVersionBase.status === 200 && discoveredVersionBase.data.models.length === 3,
+    discoveredVersionBase.data,
+  );
+  const discoveredCustom = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({ baseUrl: `http://127.0.0.1:${modelPort}`, apiKey: 'test-key', modelsPath: '/v1/models' }),
+  });
+  ok(
+    'explicit models path wins',
+    discoveredCustom.status === 200 && discoveredCustom.data.models.length === 3,
+    discoveredCustom.data,
+  );
+  const discoveredBadKey = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({ baseUrl: `http://127.0.0.1:${modelPort}`, apiKey: 'wrong-key' }),
+  });
+  ok(
+    'fetch models reports a non-200 endpoint',
+    discoveredBadKey.status === 400 && typeof discoveredBadKey.data.error === 'string',
+    discoveredBadKey.data,
+  );
+  modelServer.close();
+
   const patched2 = await call(`/api/sites/${site.id}`, {
     method: 'PATCH',
     body: JSON.stringify({

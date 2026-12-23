@@ -207,12 +207,18 @@ export default function App() {
 
   const tabs: [string, string][] = [
     // Route key -> English label. The label goes through t() before rendering.
+    // This sidebar is the single navigation: the site view no longer repeats it
+    // as an in-page tab bar.
     // 路由 key -> 英文标签，渲染时统一过 t() 转成当前语言。
+    // 侧边栏是唯一的导航：站内页面不再重复渲染一排标签。
     ['assistant', 'Assistant'],
+    ['questions', 'Questions'],
+    ['usage', 'Usage'],
+    ['visitors', 'Visitors'],
     ['look', 'Look & feel'],
-    ['provider', 'Provider'],
     ['knowledge', 'Knowledge'],
     ['faqs', 'FAQ'],
+    ['provider', 'Provider'],
     ['embed', 'Embed'],
     ['api', 'API & plugins'],
   ];
@@ -225,7 +231,7 @@ export default function App() {
           <div>
             <div className="word">Site-Mascot</div>
           </div>
-          <div className="ver">v0.3</div>
+          <div className="ver">v0.3.1</div>
         </div>
 
         <div className="side-controls">
@@ -333,7 +339,6 @@ export default function App() {
             id={route.id}
             tab={route.tab}
             me={me}
-            onTab={(tab) => go({ name: 'site', id: route.id, tab })}
             onBack={() => go({ name: 'mascots' })}
             notify={notify}
           />

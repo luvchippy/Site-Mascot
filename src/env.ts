@@ -70,8 +70,14 @@ export interface SiteConfig {
     baseUrl: string; // endpoint root, without the trailing path / 端点根地址，不带具体路径
     apiKey: string; // stored server-side, never sent to browsers / 只存服务端，绝不下发浏览器
     model: string;
+    /** Temperature is only sent when this is true; some models reject it. / 仅在为 true 时发送温度；部分模型不支持。 */
     temperature: number;
+    temperatureEnabled?: boolean;
     maxTokens: number;
+    /** Override of the chat path, e.g. /v1/chat/completions ('' = default). / 自定义对话路径（空=默认）。 */
+    routePath?: string;
+    /** Path for the model list, e.g. /v4/models ('' = /v1/models). / 模型列表路径（空=/v1/models）。 */
+    modelsPath?: string;
     /** Declared capabilities of the resolved provider ("text", "image"). */
     /** 解析出的提供商声明的能力（"text"、"image"）。 */
     caps?: string[];
@@ -141,6 +147,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
     apiKey: '',
     model: '@cf/zai-org/glm-4.7-flash',
     temperature: 0.3,
+    temperatureEnabled: false,
     maxTokens: 512,
   },
   notify: {
