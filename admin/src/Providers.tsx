@@ -26,6 +26,9 @@ interface Preset {
   caps: ProviderCap[];
   keyUrl: string;
   note: string;
+  /** A local runtime needs no key; the key field is optional then. */
+  /** 本地运行时不需要 Key，这种情况下 Key 字段是可选的。 */
+  allowEmptyKey?: boolean;
 }
 
 const PRESETS: Preset[] = [
@@ -88,6 +91,7 @@ const PRESETS: Preset[] = [
     caps: ['text'],
     keyUrl: 'https://ollama.com/download',
     note: 'no key, runs on your machine',
+    allowEmptyKey: true,
   },
 ];
 
@@ -282,6 +286,11 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
 
   const meta = KIND_META[form.kind];
   const isBinding = form.kind === 'workers-ai';
+  // A local runtime (Ollama, LM Studio) can be keyless, so the field says so.
+  // 本地运行时（Ollama、LM Studio）可以不带 Key，字段说明会据此变化。
+  const localEndpoint = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(
+    (form.baseUrl || '').trim(),
+  );
 
   const formCard = (
     <Card title={editing === 'new' ? t('New provider') : t('Edit provider')} hint={t('one key can serve many mascots')}>
@@ -315,7 +324,13 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
             </Field>
             <Field
               label={t('API key')}
-              help={editing === 'new' ? t('Stored in your D1 database.') : t('Leave empty to keep the current key.')}
+              help={
+                localEndpoint
+                  ? t('Optional for a local runtime - Ollama and LM Studio need no key.')
+                  : editing === 'new'
+                    ? t('Stored in your D1 database.')
+                    : t('Leave empty to keep the current key.')
+              }
             >
               <Text type="password" value={form.apiKey} onChange={(v) => setForm({ ...form, apiKey: v })} />
             </Field>

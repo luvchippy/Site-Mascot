@@ -14,6 +14,7 @@ import { chunkText, tokenize } from '../retrieval';
 import { extractLinks, fetchPage, htmlToText, pageTitle } from '../html';
 import { answer, configOf } from '../chat';
 import { normalizeTurns } from '../prompt';
+import { deleteQuestion, importantQuestions, listQuestions, updateQuestion, usageBySite, usageSummary } from '../insights';
 
 const api = new Hono<{ Bindings: Env }>();
 
@@ -232,6 +233,22 @@ api.post('/providers', async (c) => {
   }
   if (kind !== 'workers-ai' && !(body.baseUrl || '').trim()) {
     return c.json({ error: 'An HTTP provider needs a base URL, e.g. https://api.deepseek.com/v1' }, 400);
+  }
+  // Local runtimes (Ollama, LM Studio, vLLM) live on localhost/LAN and have no
+  // key to paste. Anywhere else, a key is still required - that is what the
+  // "paste the key it gave you" step in the form is about.
+  // 本地运行时（Ollama、LM Studio、vLLM）跑在 localhost/局域网里，没有 Key 可填。
+  // 其它地址仍然必须给 Key——表单里「把它给你的 Key 粘进来」说的就是这件事。
+  const baseUrl = (body.baseUrl || '').trim();
+  const localEndpoint = /\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(baseUrl);
+  if (kind !== 'workers-ai' && !localEndpoint && !(body.apiKey || '').trim()) {
+    return c.json(
+      {
+        error: 'Paste the API key for this endpoint, or point the base URL at a local runtime such as http://localhost:11434/v1.',
+        errorZh: '请粘贴这个端点的 API Key；如果地址是本机运行时（如 http://localhost:11434/v1），可以留空。',
+      },
+      400,
+    );
   }
 
   const id = newId('p');
@@ -467,6 +484,46 @@ api.post('/sites/:id/test', async (c) => {
 });
 
 api.get('/sites/:id/stats', async (c) => c.json(await stats(c.env, c.req.param('id'))));
+
+/* ------------------------------------- 0.3 insights / 访客问题与模型用量 */
+
+/** Recent call volume / tokens for one mascot (last 14 days). / 单个客服娘近 14 天的调用量与 Token。 */
+api.get('/sites/:id/usage', async (c) => {
+  const days = Math.min(Math.max(Number(c.req.query('days') ?? 14), 1), 90);
+  return c.json(await usageSummary(c.env, c.req.param('id'), days));
+});
+
+/** Workspace-wide usage overview across every mascot. / 跨所有客服娘的用量总览。 */
+api.get('/usage', async (c) => {
+  const days = Math.min(Math.max(Number(c.req.query('days') ?? 14), 1), 90);
+  const [summary, sites] = await Promise.all([usageSummary(c.env, null, days), usageBySite(c.env, days)]);
+  return c.json({ ...summary, sites });
+});
+
+/** Important visitor questions for one mascot. / 单个客服娘的重要访客问题。 */
+api.get('/sites/:id/questions', async (c) => {
+  const status = (c.req.query('status') || 'all') as 'all' | 'open' | 'starred' | 'handoff';
+  const limit = Math.min(Math.max(Number(c.req.query('limit') ?? 100), 1), 300);
+  return c.json({ questions: await listQuestions(c.env, c.req.param('id'), { status }, limit) });
+});
+
+/** Cross-site important questions feed for the overview page. / 总览页用的跨站重要问题。 */
+api.get('/questions', async (c) => c.json({ questions: await importantQuestions(c.env, 20) }));
+
+api.patch('/sites/:id/questions/:qid', async (c) => {
+  const body = await readBody<{ starred?: boolean; resolved?: boolean }>(c);
+  const row = await updateQuestion(c.env, c.req.param('id'), c.req.param('qid'), {
+    starred: typeof body.starred === 'boolean' ? body.starred : undefined,
+    resolved: typeof body.resolved === 'boolean' ? body.resolved : undefined,
+  });
+  if (!row) return c.json({ error: 'not found' }, 404);
+  return c.json({ question: row });
+});
+
+api.delete('/sites/:id/questions/:qid', async (c) => {
+  await deleteQuestion(c.env, c.req.param('id'), c.req.param('qid'));
+  return c.json({ ok: true });
+});
 
 /* ----------------------------------------------- bootstrap / 启动信息 */
 

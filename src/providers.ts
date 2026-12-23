@@ -4,6 +4,8 @@ import type { ChatTurn } from './prompt';
 export interface Completion {
   text: string;
   model: string;
+  /** Provider-reported token counts when the wire format includes them. / 协议返回了 token 用量时填入。 */
+  usage?: { prompt: number; completion: number; total: number };
 }
 
 export class ProviderError extends Error {
@@ -57,11 +59,15 @@ export async function complete(
   if (cfg.model.provider === 'demo' || env.SITEMASCOT_MOCK === '1') {
     const material = system.split('SOURCE MATERIAL')[1]?.replace(/"""/g, '') ?? '';
     const excerpt = material.replace(/\s+/g, ' ').trim().slice(0, 260);
+    const demoTurnsText = turns.map((t) => t.content).join(' ');
+    const promptGuess = Math.max(1, Math.round((system.length + demoTurnsText.length) / 4));
+    const completionGuess = Math.max(1, Math.round((excerpt.length + 40) / 4));
     return {
       model: 'demo',
       text: excerpt
         ? `(demo answer) Here is what the indexed pages say: ${excerpt}`
         : '(demo answer) Nothing is indexed for this site yet.',
+      usage: { prompt: promptGuess, completion: completionGuess, total: promptGuess + completionGuess },
     };
   }
 
@@ -88,14 +94,29 @@ export async function complete(
   }
 
   // The three HTTP dialects share the error handling below. / 三种 HTTP 协议共用下面的错误处理。
-  if (!cfg.model.apiKey) throw new ProviderError('No API key saved for this model provider.', 400);
+  //
+  // A key is mandatory unless the endpoint is a local runtime: Ollama, LM Studio
+  // and vLLM all accept any string (or nothing) and people run them on a laptop
+  // at http://localhost:11434/v1 - asking them for a key that cannot exist would
+  // make the "no card needed" promise a lie.
+  //
+  // 除非是本地运行时，否则必须填 Key：Ollama、LM Studio、vLLM 都接受任意字符串
+  // （甚至不填），而且很多人就在本机 http://localhost:11434/v1 上跑——非要他们填一个
+  // 根本不存在的 Key，「不用绑卡」这句承诺就成了空话。
   const base = (cfg.model.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  const isLocalEndpoint = /\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(base);
+  if (!cfg.model.apiKey && !isLocalEndpoint) {
+    throw new ProviderError('No API key saved for this model provider.', 400);
+  }
+  // Local runtimes are also the only place a blank key is legal for Anthropic /
+  // Responses shapes. / 只有本地运行时才允许 Anthropic / Responses 协议用空 Key。
+  const apiKey = cfg.model.apiKey || 'local'
 
   if (cfg.model.provider === 'anthropic') {
-    return await callAnthropic(base, cfg.model.apiKey, model, system, turns, temperature, maxTokens);
+    return await callAnthropic(base, apiKey, model, system, turns, temperature, maxTokens);
   }
   if (cfg.model.provider === 'responses') {
-    return await callResponses(base, cfg.model.apiKey, model, system, turns, temperature, maxTokens);
+    return await callResponses(base, apiKey, model, system, turns, temperature, maxTokens);
   }
 
   let res: Response;
@@ -104,7 +125,7 @@ export async function complete(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${cfg.model.apiKey}`,
+        authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model,
@@ -123,10 +144,20 @@ export async function complete(
     throw new ProviderError(`Provider returned ${res.status}: ${body}`, res.status === 401 ? 401 : 502);
   }
 
-  const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+  };
   const text = (data?.choices?.[0]?.message?.content ?? '').trim();
   if (!text) throw new ProviderError('The model returned an empty answer.');
-  return { text, model };
+  const usage = data?.usage
+    ? {
+        prompt: data.usage.prompt_tokens ?? 0,
+        completion: data.usage.completion_tokens ?? 0,
+        total: data.usage.total_tokens ?? 0,
+      }
+    : undefined;
+  return { text, model, usage };
 }
 
 /**
@@ -172,14 +203,24 @@ async function callAnthropic(
     const body = (await res.text()).slice(0, 300);
     throw new ProviderError(`Provider returned ${res.status}: ${body}`, res.status === 401 ? 401 : 502);
   }
-  const data = (await res.json()) as { content?: { type?: string; text?: string }[] };
+  const data = (await res.json()) as {
+    content?: { type?: string; text?: string }[];
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
   const text = (data?.content ?? [])
     .filter((block) => block?.type === 'text')
     .map((block) => block.text ?? '')
     .join('')
     .trim();
   if (!text) throw new ProviderError('The model returned an empty answer.');
-  return { text, model };
+  const usage = data?.usage
+    ? {
+        prompt: data.usage.input_tokens ?? 0,
+        completion: data.usage.output_tokens ?? 0,
+        total: (data.usage.input_tokens ?? 0) + (data.usage.output_tokens ?? 0),
+      }
+    : undefined;
+  return { text, model, usage };
 }
 
 /**
@@ -225,6 +266,7 @@ async function callResponses(
   const data = (await res.json()) as {
     output_text?: string;
     output?: { content?: { type?: string; text?: string }[] }[];
+    usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number };
   };
   const text =
     (data?.output_text ??
@@ -236,7 +278,14 @@ async function callResponses(
     '';
   const trimmed = text.trim();
   if (!trimmed) throw new ProviderError('The model returned an empty answer.');
-  return { text: trimmed, model };
+  const usage = data?.usage
+    ? {
+        prompt: data.usage.input_tokens ?? 0,
+        completion: data.usage.output_tokens ?? 0,
+        total: data.usage.total_tokens ?? (data.usage.input_tokens ?? 0) + (data.usage.output_tokens ?? 0),
+      }
+    : undefined;
+  return { text: trimmed, model, usage };
 }
 
 /**

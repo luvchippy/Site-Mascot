@@ -152,6 +152,8 @@ const DICT: Record<string, string> = {
 
   /* ------------------------------------------ provider dialects / 协议与能力 */
   'what the endpoint speaks': '端点说的是什么协议',
+  'Optional for a local runtime - Ollama and LM Studio need no key.':
+    '本地运行时可以不填——Ollama 和 LM Studio 都不需要 Key。',
   'no URL, no key - the binding is enough': '不用填地址和 Key，有绑定就够了',
   'requests go to': '请求路径：',
   Needs: '需要',
@@ -451,7 +453,7 @@ const DICT: Record<string, string> = {
   '(binding)': '（绑定）',
   'temp': '温度',
   'max': '最大',
-  'tokens': 'tokens',
+  'tokens': 'Token',
   'No shared provider selected. This mascot falls back to its own model fields, which you can still edit in the config JSON.':
     '没有指定共享提供商，这位客服娘会退回自己的内联模型字段（还能在配置 JSON 里改）。',
   'Providers are managed on the': '提供商统一在',
@@ -549,6 +551,48 @@ const DICT: Record<string, string> = {
     '还没有索引任何内容。把常见问题贴在下面，或直接给她一个网址——她只从这里的内容回答。',
   'No FAQ yet. Anything here is preferred over the crawled pages when it matches - use it for prices, hours and policies.':
     '还没有问答对。命中时它的优先级高于抓取的页面——价格、营业时间、政策这类放这里最稳。',
+  /* ------------------------------------------ 0.3 questions & usage / 洞察 */
+  Questions: '问题',
+  'Questions the mascot could not answer, or handed to you, are collected here automatically.':
+    '站娘答不上或转给你的问题会自动收集到这里。',
+  'Could not load questions': '加载问题失败',
+  'Could not update the question': '更新问题失败',
+  'All questions': '全部问题',
+  'Still open': '待处理',
+  Starred: '已标星',
+  'Handed off': '已转人工',
+  'Search questions…': '搜索问题…',
+  'Visitor questions': '访客问题',
+  '{n} collected': '已收集 {n} 条',
+  'Nothing here yet. Unanswered and handed-off questions will show up as visitors talk to her.':
+    '这里还没有内容。访客问到答不上来或需要转人工的问题时会自动出现在这里。',
+  'not in knowledge base': '知识库未命中',
+  'She replied': '她这样回复',
+  Unstar: '取消标星',
+  Star: '标星',
+  Reopen: '重新打开',
+  Resolve: '标为已解决',
+  resolved: '已解决',
+  'Could not load usage': '加载用量失败',
+  'Model calls and tokens across every mascot, last 14 days.': '所有客服娘最近 14 天的模型调用与 Token。',
+  'Model usage': '模型用量',
+  'last 14 days, all mascots': '近 14 天，全部客服娘',
+  'last 14 days for this mascot': '该客服娘近 14 天',
+  'model calls': '模型调用',
+  'failed calls': '失败调用',
+  'avg response': '平均响应',
+  'daily model calls': '每日模型调用',
+  'No model calls recorded yet.': '还没有模型调用记录。',
+  Calls: '调用',
+  Tokens: 'Token',
+  Avg: '平均',
+  Failed: '失败',
+  'inline model': '内联模型',
+  Mascot: '客服娘',
+  'open questions': '待处理问题',
+  'model calls · 14d': '模型调用 · 14 天',
+  'Open questions': '打开问题',
+  'Open usage': '打开用量',
 };
 
 interface Ctx {
