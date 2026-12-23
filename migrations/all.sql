@@ -117,9 +117,14 @@ CREATE TABLE IF NOT EXISTS providers (
   api_key     TEXT NOT NULL DEFAULT '',
   model       TEXT NOT NULL DEFAULT '',
   temperature REAL NOT NULL DEFAULT 0.3,
+  -- 0 = do not send a temperature parameter, 1 = send it / 0=不发 temperature，1=发送
+  temperature_enabled INTEGER NOT NULL DEFAULT 0,
   max_tokens  INTEGER NOT NULL DEFAULT 512,
   -- CSV of declared capabilities: "text", "text,image" / 声明的能力，逗号分隔
   caps        TEXT NOT NULL DEFAULT 'text',
+  -- custom chat path and model list path ('' = defaults) / 自定义对话路径与模型列表路径
+  route_path  TEXT NOT NULL DEFAULT '',
+  models_path TEXT NOT NULL DEFAULT '',
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );
@@ -169,9 +174,3 @@ CREATE TABLE IF NOT EXISTS model_usage (
 );
 CREATE INDEX IF NOT EXISTS idx_model_usage_site ON model_usage(site_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_model_usage_day ON model_usage(day);
-
--- 0.3.1: provider routing & model discovery settings.
--- 0.3.1：提供商的路由路径、模型列表路径，以及温度开关。
-ALTER TABLE providers ADD COLUMN temperature_enabled INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE providers ADD COLUMN route_path TEXT NOT NULL DEFAULT '';
-ALTER TABLE providers ADD COLUMN models_path TEXT NOT NULL DEFAULT '';
