@@ -143,6 +143,11 @@ export async function deleteSite(env: Env, id: string) {
     env.DB.prepare('DELETE FROM messages WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM api_keys WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM usage WHERE site_id = ?').bind(id),
+    // 0.3 tables and uploads: deleting a mascot must not leave orphan rows.
+    // 0.3 的新表与上传：删除客服娘不能留下孤儿行。
+    env.DB.prepare('DELETE FROM questions WHERE site_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM model_usage WHERE site_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM uploads WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(id),
   ]);
 }

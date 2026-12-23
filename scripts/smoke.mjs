@@ -358,8 +358,17 @@ async function main() {
     afterDel.data.conversations?.length,
   );
 
+  const usageBeforeCleanup = await call('/api/usage');
+  const callsBeforeCleanup = usageBeforeCleanup.data.totals?.calls ?? 0;
   const cleanup = await call(`/api/sites/${site.id}`, { method: 'DELETE' });
   ok('delete site', cleanup.status === 200, cleanup.data);
+
+  const usageAfterCleanup = await call('/api/usage');
+  ok(
+    'deleting a mascot also removes its usage rows',
+    usageAfterCleanup.status === 200 && (usageAfterCleanup.data.totals?.calls ?? 0) < callsBeforeCleanup,
+    { before: callsBeforeCleanup, after: usageAfterCleanup.data.totals?.calls },
+  );
 
   const delProv = await call(`/api/providers/${providerId}`, { method: 'DELETE' });
   ok('delete provider', delProv.status === 200, delProv.data);
