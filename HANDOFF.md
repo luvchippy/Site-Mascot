@@ -22,7 +22,8 @@
 | Workers AI | 修复：当前 Workers AI 模型返回 `choices[0].message.content` + `usage`（旧代码只读 `response`）——两种形状都认并记录 Token；默认模型从已下线的 `@cf/qwen/qwen2.5-7b-instruct` 换成 `@cf/zai-org/glm-4.7-flash`；`wrangler.jsonc` 默认启用免费 AI 绑定 |
 | 测试 | `npm run smoke` 58 项全过（0.3 新增 11 项 + 访客记录 6 项 + 删除站点清理 1 项 + 0.3.1 提供商路由/温度/获取模型 6 项 + 0.3.2 默认中文与挂件修复 4 项）；typecheck/build/i18n 全绿 |
 | 修复 | `deleteSite()` 现在同时清理 `questions`、`model_usage`、`uploads`（之前删除客服娘会留下孤儿行） |
-| 部署 | ✅ 已用新 Cloudflare 令牌部署上线，线上地址 <https://site-mascot.zht93060-7b7.workers.dev>（该账号首次部署，D1 `site-mascot` 自动创建并绑定） |
+| 部署 | ✅ 已用新 Cloudflare 令牌部署上线，线上地址 <https://site-mascot.zht93060-7b7.workers.dev>（该账号首次部署，D1 `site-mascot` 自动创建并绑定）。同时，<https://github.com/luvchippy/Site-Mascot> 的 push 通过 Cloudflare Workers Builds 自动部署到旧账号 Worker <https://site-mascot.zht93060.workers.dev>（用户真实站点 `napi.luvz.top` 通过 newapi nginx 注入使用的就是它），现同为 0.3.2 |
+| 真实站点接入 | `4-4-hongkong` 上的 newapi（napi.luvz.top / napia.luvz.top / napic.luvz.top）通过 nginx `sub_filter` 注入 `/etc/nginx/snippets/site-mascot-widget.conf`：先设 `window.siteMascot.endpoint=https://site-mascot.zht93060.workers.dev`（否则挂件默认打同源 `/v1/chat`，会被 newapi 的 API 网关接走），再加载 `/e/pk_q5ye9PWQtQ8DCoZY.js`；备份在 `/root/nginx-backup-20261224-sitemascot/`。该站点「尼古猫猫」知识库为空，因此回答为兜底语 |
 | 线上验证 | 通过云电脑访问线上 Worker 跑通：Workers AI 回答 + 出处、usage 记账、问题采集（"What is your refund policy?"）、控制台 Questions/Usage/Visitors 页面截图确认；挂件在 `/preview` 页实际提问并收到带来源标签的回答，且新对话进入访客记录 |
 | 凭证 | `ADMIN_PASSWORD` 已作为 Worker Secret 写到线上；令牌与密码只在会话环境出现，仓库中已脱敏，**不提交** |
 
