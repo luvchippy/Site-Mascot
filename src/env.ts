@@ -1,3 +1,38 @@
+/**
+ * Built-in dialog text, in both languages.
+ *
+ * The stored site config keeps whatever the owner typed. When a field still
+ * equals one of these defaults (in either language) the widget and the prompt
+ * render the default for the active language instead, so an existing site
+ * switches language without touching D1.
+ *
+ * 内置对话框文案（中英两份）。
+ * 站点配置里存的是站长填写的值；某个字段如果仍等于内置默认值（任一语言），
+ * 挂件与提示词会按当前语言显示对应的默认文案，这样已有站点不用改 D1 就能切换语言。
+ */
+export const DEFAULT_TEXTS = {
+  zh: {
+    panelTitle: '有什么可以帮你的？',
+    panelSubtitle: '回答来自本站自己的页面。',
+    panelGreeting: '你好！关于本站的任何问题都可以问我——我会根据这里的页面和文档回答。',
+    panelPlaceholder: '输入你的问题…',
+    fallback: '我在已知的页面里没有找到相关内容。可以给站长留言，他会尽快回复你。',
+    handoff: '需要真人回复吗？',
+    contactLabel: '联系站长',
+  },
+  en: {
+    panelTitle: 'Ask us anything',
+    panelSubtitle: 'Answers come from this site’s own pages.',
+    panelGreeting: 'Hi! Ask me anything about this site - I answer from the pages and docs here.',
+    panelPlaceholder: 'Type your question…',
+    fallback: 'I could not find that in the pages I know about. Leave a message for the owner and they will get back to you.',
+    handoff: 'Want a human reply?',
+    contactLabel: 'Email the owner',
+  },
+} as const;
+
+export type DefaultTextKey = keyof typeof DEFAULT_TEXTS.zh;
+
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -118,10 +153,10 @@ export const DEFAULT_CONFIG: SiteConfig = {
   panel: {
     width: 372,
     radius: 18,
-    title: 'Ask us anything',
-    subtitle: 'Answers come from this site’s own pages.',
-    greeting: 'Hi! Ask me anything about this site - I answer from the pages and docs here.',
-    placeholder: 'Type your question…',
+    title: DEFAULT_TEXTS.zh.panelTitle,
+    subtitle: DEFAULT_TEXTS.zh.panelSubtitle,
+    greeting: DEFAULT_TEXTS.zh.panelGreeting,
+    placeholder: DEFAULT_TEXTS.zh.panelPlaceholder,
     sound: true,
     notify: true,
     sources: true,
@@ -131,15 +166,16 @@ export const DEFAULT_CONFIG: SiteConfig = {
   prompt: {
     system: '',
     tone: 'warm',
-    language: 'auto',
-    fallback:
-      'I could not find that in the pages I know about. Leave a message for the owner and they will get back to you.',
-    handoff: 'Want a human reply?',
+    // Chinese by default; switch it in the console to use another language.
+    // 默认中文；需要其它语言在控制台里切换。
+    language: 'zh',
+    fallback: DEFAULT_TEXTS.zh.fallback,
+    handoff: DEFAULT_TEXTS.zh.handoff,
   },
   contact: {
     email: '',
     url: '',
-    label: 'Email the owner',
+    label: DEFAULT_TEXTS.zh.contactLabel,
   },
   model: {
     provider: 'workers-ai',

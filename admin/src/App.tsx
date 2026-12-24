@@ -231,7 +231,7 @@ export default function App() {
           <div>
             <div className="word">Site-Mascot</div>
           </div>
-          <div className="ver">v0.3.1</div>
+          <div className="ver">v0.3.2</div>
         </div>
 
         <div className="side-controls">

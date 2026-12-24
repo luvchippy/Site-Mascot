@@ -49,14 +49,17 @@ export default function AssistantTab({ cfg, set }: TabProps) {
               ]}
             />
           </Field>
-          <Field label="Answer language">
+          <Field
+            label="Dialog language"
+            help="The whole dialog and the mascot’s answers use this language. Default: Simplified Chinese."
+          >
             <Select
               value={cfg.prompt.language}
               onChange={(v) => set('prompt', { language: v })}
               options={[
+                { value: 'zh', label: 'Simplified Chinese (default)' },
+                { value: 'en', label: 'English' },
                 { value: 'auto', label: 'Match the visitor' },
-                { value: 'zh', label: 'Always Chinese' },
-                { value: 'en', label: 'Always English' },
               ]}
             />
           </Field>

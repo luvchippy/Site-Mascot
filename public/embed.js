@@ -21,7 +21,102 @@
   var brand = cfg.brand || {};
   var launch = cfg.launcher || {};
   var panel = cfg.panel || {};
+  var promptCfg = cfg.prompt || {};
   var contact = cfg.contact || {};
+
+  // -------------------------------------------------------------- language
+  // One language setting drives the whole widget (and the mascot's answers on
+  // the Worker side): prompt.language = 'zh' (default) | 'en' | 'auto'.
+  // 同一个语言设置（prompt.language）同时决定挂件界面与服务端的回答语言：
+  // 'zh'（默认）、'en' 或 'auto'（回答跟随访客语言）。
+  //
+  // - The dialog UI is Chinese unless the owner explicitly picks English;
+  //   'auto' only changes the language the mascot *answers* in (the Worker's
+  //   prompt instruction), so an existing site stored with 'auto' still shows a
+  //   fully Chinese dialog.
+  // - The panel title/subtitle/greeting/placeholder and hand-off line stored
+  //   in the site config are kept as the owner typed them, unless they still
+  //   equal a built-in default - then the active language's default is shown,
+  //   so an existing site switches language without touching D1.
+  // 对话框界面默认中文，只有站长明确选择 English 才切换为英文；'auto' 只影响
+  // 客服娘「回答」所用语言（服务端提示词），因此旧站点存的 'auto' 依然显示中文对话框。
+  // 站点配置里存的标题/副标题/欢迎语/输入提示/转人工文案保持站长填写的值，
+  // 只有仍等于内置默认值时才按当前语言显示默认文案，这样已有站点不改 D1 也能切换。
+  var langRaw = overrides.lang || promptCfg.language || 'zh';
+  var uiLang = langRaw === 'en' ? 'en' : 'zh';
+  var TEXT = {
+    zh: {
+      title: '有什么可以帮你的？',
+      subtitle: '回答来自本站自己的页面。',
+      greeting: '你好！关于本站的任何问题都可以问我——我会根据这里的页面和文档回答。',
+      placeholder: '输入你的问题…',
+      contactLabel: '联系站长',
+      handoff: '需要真人回复吗？',
+      fallback: '我在已知的页面里没有找到相关内容。可以给站长留言，他会尽快回复你。',
+      siteAssistant: '站点助手',
+      assistant: '助手',
+      answersFromSite: '回答来自本站',
+      close: '关闭',
+      sendPicture: '发送图片',
+      yourMessage: '你的消息',
+      send: '发送',
+      poweredBy: '由 <b>Site-Mascot</b> 提供 · 只根据本站内容回答',
+      openAssistant: '打开站点助手',
+      answeredFrom: '回答来源：',
+      pictureReady: '图片已准备好，将随下一条消息发送',
+      removePicture: '移除图片',
+      imageTooLarge: '图片有点大，请选择小于 450 KB 的图片。',
+      attachFailed: '无法附加这张图片。',
+      uploadFailed: '图片上传失败，请重试。',
+      whatIsInPicture: '这张图片里是什么？',
+      somethingWrong: '出错了，请稍后再试。',
+      networkError: '网络开小差了，请重试。',
+    },
+    en: {
+      title: 'Ask us anything',
+      subtitle: 'Answers come from this site’s own pages.',
+      greeting: 'Hi! Ask me anything about this site - I answer from the pages and docs here.',
+      placeholder: 'Type your question…',
+      contactLabel: 'Email the owner',
+      handoff: 'Want a human reply?',
+      fallback: 'I could not find that in the pages I know about. Leave a message for the owner and they will get back to you.',
+      siteAssistant: 'Site assistant',
+      assistant: 'Assistant',
+      answersFromSite: 'Answers from this site',
+      close: 'Close',
+      sendPicture: 'Send a picture',
+      yourMessage: 'Your message',
+      send: 'Send',
+      poweredBy: 'Powered by <b>Site-Mascot</b> · answers only from this site',
+      openAssistant: 'Open the site assistant',
+      answeredFrom: 'Answered from: ',
+      pictureReady: 'Picture ready to send',
+      removePicture: 'Remove picture',
+      imageTooLarge: 'That image is a bit large - please pick one under 450 KB.',
+      attachFailed: 'Could not attach that picture.',
+      uploadFailed: 'Could not upload the picture. Please try again.',
+      whatIsInPicture: 'What is in this picture?',
+      somethingWrong: 'Something went wrong.',
+      networkError: 'Network hiccup. Please try again.',
+    },
+  };
+  var L = TEXT[uiLang] || TEXT.zh;
+
+  /**
+   * A configured string still counts as "default" when it is empty or equals
+   * the built-in default in either language.
+   * 配置里的字符串为空、或等于任一语言的内置默认值时，视为「仍是默认」。
+   */
+  function pickText(value, key) {
+    if (!value || value === TEXT.zh[key] || value === TEXT.en[key]) return L[key];
+    return value;
+  }
+  var uiTitle = pickText(panel.title, 'title');
+  var uiSubtitle = pickText(panel.subtitle, 'subtitle');
+  var uiGreeting = pickText(panel.greeting, 'greeting');
+  var uiPlaceholder = pickText(panel.placeholder, 'placeholder');
+  var uiContactLabel = pickText(contact.label, 'contactLabel');
+  var uiHandoff = pickText(promptCfg.handoff, 'handoff');
 
   // window.siteMascot = { side:'left', accent:'#0ea5e9' } wins over server config,
   // so one Worker can serve several looks without touching the database.
@@ -98,10 +193,21 @@
   (document.body || document.documentElement).appendChild(host);
   var root = host.attachShadow({ mode: 'open' });
 
+  // Distance between the widget and the page edge. The old value was 0, which
+  // made the dialog sit flush against the right side of the page; 16px keeps a
+  // visible gap on both sides (and on phones).
+  // 挂件与页面边缘的距离。以前是 0，对话框紧贴网页右边；改成 16px，左右两侧与手机端都留出间隙。
+  var edge = 16;
+
   var css =
-    ':host{all:initial}' +
-    '.nc-host{position:fixed;z-index:2147483000}' +
-    '.wrap{position:fixed;bottom:' + bottom + 'px;' + side + ':0;display:flex;flex-direction:column;align-items:flex-' + (side === 'right' ? 'end' : 'start') + ';gap:10px;font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}' +
+    // The host itself must carry the stacking context: a `.nc-host` rule inside
+    // the shadow root can never match the host element, so the old `.nc-host`
+    // z-index was dead code and page elements (z-10 etc.) painted over the
+    // widget, swallowing every click.
+    // 层级必须挂在宿主元素上：shadow root 里的 `.nc-host` 规则永远匹配不到宿主元素，
+    // 以前那条 z-index 是死代码，页面元素（z-10 等）盖住了挂件，于是怎么点都没反应。
+    ':host{all:initial;position:fixed;inset:0;z-index:2147483000;pointer-events:none}' +
+    '.wrap{position:fixed;z-index:2147483000;pointer-events:auto;bottom:' + bottom + 'px;' + side + ':' + edge + 'px;display:flex;flex-direction:column;align-items:flex-' + (side === 'right' ? 'end' : 'start') + ';gap:10px;font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}' +
     '.launcher{position:relative;border:0;cursor:pointer;background:transparent;padding:0;width:' + size + 'px;height:' + size + 'px;transform:translateX(' + (peek ? (side === 'right' ? '34%' : '-34%') : '0') + ');opacity:' + (peek ? '.92' : '1') + ';transition:transform ' + speed + 'ms cubic-bezier(.22,1,.36,1),opacity ' + speed + 'ms ease;margin-' + side + ':' + (peek ? '0' : '18px') + '}' +
     '.launcher:hover,.launcher:focus-visible{transform:translateX(0);opacity:1}' +
     '.orb{position:absolute;inset:0;border-radius:' + (size / 2) + 'px;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:' + Math.round(size * 0.44) + 'px;box-shadow:0 10px 30px -8px color-mix(in srgb, var(--accent) 70%, transparent),0 2px 8px rgba(0,0,0,.14);overflow:hidden}' +
@@ -109,7 +215,7 @@
     '.halo{position:absolute;inset:-6px;border-radius:999px;border:2px solid var(--accent);opacity:.25;animation:nc-pulse 3.2s ease-in-out infinite;pointer-events:none}' +
     '.dot{position:absolute;top:-2px;' + (side === 'right' ? 'left' : 'right') + ':-2px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font:600 11px/18px ui-sans-serif,system-ui;text-align:center;padding:0 5px;opacity:0;transform:scale(.6);transition:all .2s ease}' +
     '.dot.on{opacity:1;transform:scale(1)}' +
-    '.panel{width:' + width + 'px;max-width:calc(100vw - 28px);height:min(560px,calc(100vh - ' + (bottom + size + 40) + 'px));display:none;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:' + radius + 'px;box-shadow:0 24px 60px -18px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.06);overflow:hidden;transform-origin:bottom ' + side + '}' +
+    '.panel{width:' + width + 'px;max-width:calc(100vw - ' + edge * 2 + 'px);height:min(560px,calc(100vh - ' + (bottom + size + 40) + 'px));display:none;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:' + radius + 'px;box-shadow:0 24px 60px -18px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.06);overflow:hidden;transform-origin:bottom ' + side + '}' +
     '.panel.open{display:flex;animation:nc-' + animation + ' ' + speed + 'ms cubic-bezier(.22,1,.36,1)}' +
     '.head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,var(--bg)),var(--bg))}' +
     '.head .ava{width:34px;height:34px;border-radius:12px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:17px;flex:none;overflow:hidden}' +
@@ -151,7 +257,7 @@
     '@keyframes nc-slide{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}' +
     '@keyframes nc-fade{from{opacity:0}to{opacity:1}}' +
     '@keyframes nc-scale{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}' +
-    '@media (max-width:480px){.panel{width:calc(100vw - 20px);height:min(72vh,520px)}.wrap{bottom:' + Math.max(12, bottom - 8) + 'px}}' +
+    '@media (max-width:480px){.panel{width:calc(100vw - ' + edge * 2 + 'px);height:min(72vh,520px)}.wrap{bottom:' + Math.max(12, bottom - 8) + 'px}}' +
     '@media (prefers-reduced-motion:reduce){.halo{animation:none}.panel.open{animation:none}}';
 
   var vars =
@@ -162,24 +268,24 @@
   root.innerHTML =
     '<style>:host{' + vars + '}' + css + '</style>' +
     '<div class="wrap">' +
-    '<section class="panel" role="dialog" aria-label="' + esc(panel.title || 'Site assistant') + '" aria-modal="false">' +
+    '<section class="panel" role="dialog" aria-label="' + esc(uiTitle || L.siteAssistant) + '" aria-modal="false">' +
     '<header class="head">' +
     '<div class="ava">' + (isImage ? '<img alt="" src="' + esc(avatar) + '">' : esc(avatar)) + '</div>' +
-    '<div class="meta"><div class="name">' + esc(panel.title || brand.name || 'Assistant') + '</div>' +
-    '<div class="sub">' + esc(panel.subtitle || 'Answers from this site') + '</div></div>' +
-    '<button class="icon" data-act="close" aria-label="Close">✕</button>' +
+    '<div class="meta"><div class="name">' + esc(uiTitle || brand.name || L.assistant) + '</div>' +
+    '<div class="sub">' + esc(uiSubtitle || L.answersFromSite) + '</div></div>' +
+    '<button class="icon" data-act="close" aria-label="' + esc(L.close) + '">✕</button>' +
     '</header>' +
     '<div class="body" role="log" aria-live="polite"></div>' +
     '<div class="pending" hidden></div>' +
     '<div class="foot">' +
-    (canSeeImages ? '<button class="icon shot" data-act="pick" aria-label="Send a picture" title="Send a picture">' + iconCamera() + '</button>' +
+    (canSeeImages ? '<button class="icon shot" data-act="pick" aria-label="' + esc(L.sendPicture) + '" title="' + esc(L.sendPicture) + '">' + iconCamera() + '</button>' +
       '<input class="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' : '') +
-    '<textarea class="input" rows="1" placeholder="' + esc(panel.placeholder || 'Type your question…') + '" aria-label="Your message"></textarea>' +
-    '<button class="send" data-act="send" aria-label="Send">' + iconSend() + '</button>' +
+    '<textarea class="input" rows="1" placeholder="' + esc(uiPlaceholder) + '" aria-label="' + esc(L.yourMessage) + '"></textarea>' +
+    '<button class="send" data-act="send" aria-label="' + esc(L.send) + '">' + iconSend() + '</button>' +
     '</div>' +
-    '<div class="note">Powered by <b>Site-Mascot</b> · answers only from this site</div>' +
+    '<div class="note">' + L.poweredBy + '</div>' +
     '</section>' +
-    '<button class="launcher" data-act="toggle" aria-label="Open the site assistant" aria-expanded="false">' +
+    '<button class="launcher" data-act="toggle" aria-label="' + esc(L.openAssistant) + '" aria-expanded="false">' +
     '<span class="halo"></span>' +
     '<span class="orb">' + (isImage ? '<img alt="" src="' + esc(avatar) + '">' : esc(avatar)) + '</span>' +
     '<span class="dot" aria-hidden="true"></span>' +
@@ -207,6 +313,17 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  /**
+   * Pick the message from an API error body in the widget's language, falling
+   * back to the generic line when the server sent nothing.
+   * 按挂件当前语言从接口错误体里挑一条文案，服务端没给就用通用兜底。
+   */
+  function errorText(body, fallback) {
+    if (!body) return fallback;
+    var chosen = uiLang === 'zh' ? body.errorZh || body.error : body.error || body.errorZh;
+    return chosen || fallback;
   }
   function iconSend() {
     return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>';
@@ -274,18 +391,18 @@
     var box = el('div', 'src');
     sources.slice(0, 3).forEach(function (s) {
       var chip = el('span', 'chip', '↗ ' + s.title);
-      chip.title = 'Answered from: ' + s.title;
+      chip.title = L.answeredFrom + s.title;
       box.appendChild(chip);
     });
     row.parentNode.insertBefore(box, row.nextSibling);
   }
 
   function addHandoff() {
-    var label = contact.label || 'Email the owner';
+    var label = uiContactLabel;
     var href = contact.url || (contact.email ? 'mailto:' + contact.email : '');
     if (!href) return;
     var box = el('div', 'handoff');
-    box.appendChild(el('span', '', panel.handoffNote || 'Want a human reply?'));
+    box.appendChild(el('span', '', panel.handoffNote || uiHandoff));
     var a = el('a', '', label);
     a.href = href;
     a.target = '_blank';
@@ -319,12 +436,12 @@
     im.alt = '';
     strip.appendChild(im);
     var label = document.createElement('span');
-    label.textContent = 'Picture ready to send';
+    label.textContent = L.pictureReady;
     strip.appendChild(label);
     var drop = document.createElement('button');
     drop.type = 'button';
     drop.setAttribute('data-act', 'drop-image');
-    drop.setAttribute('aria-label', 'Remove picture');
+    drop.setAttribute('aria-label', L.removePicture);
     drop.textContent = '✕';
     strip.appendChild(drop);
   }
@@ -340,7 +457,7 @@
   function pickImage(file) {
     if (!file) return;
     if (file.size > 450 * 1024) {
-      addRow('assistant', 'That image is a bit large - please pick one under 450 KB.');
+      addRow('assistant', L.imageTooLarge);
       return;
     }
     var reader = new FileReader();
@@ -360,7 +477,7 @@
         })
         .then(function (res) {
           if (!res.ok) {
-            addRow('assistant', (res.body && (res.body.errorZh || res.body.error)) || 'Could not attach that picture.');
+            addRow('assistant', errorText(res.body, L.attachFailed));
             return;
           }
           if (pending && pending.url) URL.revokeObjectURL(pending.url);
@@ -368,7 +485,7 @@
           renderPending();
         })
         .catch(function () {
-          addRow('assistant', 'Could not upload the picture. Please try again.');
+          addRow('assistant', L.uploadFailed);
         });
     };
     reader.readAsDataURL(file);
@@ -404,9 +521,9 @@
     unread = 0;
     dotEl.classList.remove('on');
     if (!history.length) {
-      if (panel.greeting) {
-        history.push({ role: 'assistant', content: panel.greeting });
-        addRow('assistant', panel.greeting);
+      if (uiGreeting) {
+        history.push({ role: 'assistant', content: uiGreeting });
+        addRow('assistant', uiGreeting);
       }
     }
     setTimeout(function () {
@@ -448,7 +565,7 @@
     // 只发一张图也算一条消息：问什么默认就是「这是什么」。
     if ((!text && !pending) || busy) return;
     var sent = pending;
-    var say = text || 'What is in this picture?';
+    var say = text || L.whatIsInPicture;
     inputEl.value = '';
     inputEl.style.height = 'auto';
     history.push({ role: 'user', content: say });
@@ -480,7 +597,7 @@
       .then(function (res) {
         t.remove();
         if (!res.ok) {
-          var msg = res.body && res.body.error ? res.body.error : 'Something went wrong.';
+          var msg = errorText(res.body, L.somethingWrong);
           addRow('assistant', msg);
           emit('error', res.body);
           return;
@@ -500,7 +617,7 @@
       })
       .catch(function (err) {
         t.remove();
-        addRow('assistant', 'Network hiccup. Please try again.');
+        addRow('assistant', L.networkError);
         emit('error', { message: String(err) });
       })
       .then(function () {
@@ -572,6 +689,6 @@
     config: function () {
       return cfg;
     },
-    version: '0.3.1',
+    version: '0.3.2',
   };
 })();

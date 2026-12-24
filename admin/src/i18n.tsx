@@ -642,6 +642,12 @@ const DICT: Record<string, string> = {
   'Indexed {n} files': '已索引 {n} 个文件',
   'Skipped unsupported files: {names}': '已跳过不支持的文件：{names}',
   '{name} is larger than 1 MB and was skipped.': '{name} 超过 1 MB，已跳过。',
+  /* ------------------------------------------ 0.3.2 language / 语言 */
+  'Dialog language': '对话框语言',
+  'Simplified Chinese (default)': '简体中文（默认）',
+  'English': 'English',
+  'The whole dialog and the mascot’s answers use this language. Default: Simplified Chinese.':
+    '整个对话框和客服娘的回答都使用这个语言。默认：简体中文。',
 };
 
 interface Ctx {

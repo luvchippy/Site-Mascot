@@ -69,7 +69,7 @@ export async function answer(
   const faqs = await listFaqs(env, site.id);
 
   const model = await resolveModel(env, site, cfg);
-  const system = buildSystem(cfg, site.name, packContext(hits), faqs);
+  const system = buildSystem(cfg, site.name, packContext(hits), faqs, lastUser);
 
   // Model calls are metered from 0.3 on: every call (success or failure) writes
   // one model_usage row so the console can show spend per model/provider/site.

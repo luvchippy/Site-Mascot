@@ -114,6 +114,33 @@ async function main() {
     status: embed.status,
   });
 
+  // ---- 0.3.2 language defaults + widget chrome
+  // ---- 0.3.2 默认中文 + 挂件界面文案与层级修复
+  const bundle0 = await call(`/api/sites/${site.id}`);
+  ok(
+    'new mascot defaults to Simplified Chinese',
+    bundle0.status === 200 && bundle0.data.site?.config?.prompt?.language === 'zh',
+    bundle0.data.site?.config?.prompt?.language,
+  );
+  ok(
+    'new mascot defaults to Chinese dialog text',
+    bundle0.data.site?.config?.panel?.title === '有什么可以帮你的？' &&
+      bundle0.data.site?.config?.prompt?.fallback === '我在已知的页面里没有找到相关内容。可以给站长留言，他会尽快回复你。',
+    bundle0.data.site?.config?.panel?.title,
+  );
+  ok(
+    'embed script ships the Chinese dialog strings',
+    js.includes('有什么可以帮你的？') &&
+      js.includes('由 <b>Site-Mascot</b> 提供 · 只根据本站内容回答') &&
+      js.includes('输入你的问题…'),
+    js.length,
+  );
+  ok(
+    'embed widget keeps a gap from the page edge and stacks above page content',
+    js.includes('var edge = 16;') && js.includes('z-index:2147483000') && js.includes('pointer-events:auto'),
+    js.length,
+  );
+
   const missing = await fetch(`${BASE}/e/pk_does_not_exist.js`);
   ok('unknown widget key returns 404', missing.status === 404, missing.status);
 

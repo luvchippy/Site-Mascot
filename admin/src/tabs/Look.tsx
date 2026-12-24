@@ -26,6 +26,21 @@ export default function LookTab({ cfg, set }: TabProps) {
               ]}
             />
           </Field>
+          <Field
+            label="Dialog language"
+            help="The whole dialog and the mascot’s answers use this language. Default: Simplified Chinese."
+            wide
+          >
+            <Select
+              value={cfg.prompt.language}
+              onChange={(v) => set('prompt', { language: v })}
+              options={[
+                { value: 'zh', label: 'Simplified Chinese (default)' },
+                { value: 'en', label: 'English' },
+                { value: 'auto', label: 'Match the visitor' },
+              ]}
+            />
+          </Field>
         </div>
       </Card>
 
