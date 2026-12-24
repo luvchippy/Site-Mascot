@@ -149,6 +149,7 @@ const DICT: Record<string, string> = {
   'built-in, free daily allowance, no key needed': '内置绑定，每日免费额度，无需 Key',
   'OpenAI-compatible · api-key header': 'OpenAI 兼容 · 使用 api-key 请求头',
   'Auth header': '鉴权请求头',
+  'Workers AI binding is active': 'Workers AI 绑定已启用',
   'Browse the Workers AI models here:': '在这里浏览 Workers AI 模型：',
   'Optional. Header that carries the API key. Empty = Authorization: Bearer (x-api-key for Anthropic). Dots uses api-key.':
     '可选。携带 API Key 的请求头名。留空 = Authorization: Bearer（Anthropic 用 x-api-key）。dots 用 api-key。',

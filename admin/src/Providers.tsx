@@ -218,6 +218,11 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
   const [modelsUrl, setModelsUrl] = useState('');
   const [fetchingModels, setFetchingModels] = useState(false);
 
+  // Whether the Worker has an AI binding, so the Workers AI form can show the
+  // real state instead of a warning that is always on.
+  // 当前 Worker 是否有 AI 绑定：Workers AI 表单据此显示真实状态，而不是永远亮着警告。
+  const [aiBinding, setAiBinding] = useState<boolean | null>(null);
+
   async function load() {
     try {
       const res = await api.providers();
@@ -229,6 +234,10 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
 
   useEffect(() => {
     void load();
+    api
+      .me()
+      .then((me) => setAiBinding(me.ai))
+      .catch(() => setAiBinding(null));
   }, []);
 
   function resetModels() {
@@ -436,14 +445,18 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
               <Text type="password" value={form.apiKey} onChange={(v) => setForm({ ...form, apiKey: v })} />
             </Field>
           </>
-        ) : (
+        ) : aiBinding === false ? (
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <span className="pill warn">
               {t('Needs')} <code>"ai": {'{ "binding": "AI" }'}</code>{' '}
               {t('in wrangler.jsonc - uncomment it and redeploy.')}
             </span>
           </div>
-        )}
+        ) : aiBinding === true ? (
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <span className="pill ok">{t('Workers AI binding is active')}</span>
+          </div>
+        ) : null}
 
         <Field label={t('Model id')} help={meta.modelHint} wide>
           <div className="row" style={{ gap: 8 }}>
