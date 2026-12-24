@@ -88,6 +88,7 @@ const PROBE_SQL = `SELECT
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'uploads')   AS uploads,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'questions') AS questions,
   (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'model_usage') AS model_usage,
+  (SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'embedding_configs') AS embedding_configs,
   (SELECT COUNT(*) FROM pragma_table_info('sites') WHERE name = 'provider_id')     AS provider_id,
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps,
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'temperature_enabled') AS provider_temp,
@@ -112,6 +113,7 @@ interface Probe {
   uploads: number;
   questions: number;
   model_usage: number;
+  embedding_configs: number;
 }
 
 async function probe(env: Env): Promise<Probe | null> {
@@ -133,6 +135,7 @@ function isReady(p: Probe | null): boolean {
     p.uploads > 0 &&
     p.questions > 0 &&
     p.model_usage > 0 &&
+    p.embedding_configs > 0 &&
     p.provider_id > 0 &&
     p.provider_caps > 0 &&
     p.provider_temp > 0 &&

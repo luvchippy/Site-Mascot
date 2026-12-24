@@ -100,6 +100,30 @@ export interface Provider {
   in_use?: number;
 }
 
+/** Embedding backend + vector index status for one mascot. / 某个客服娘的向量嵌入后端与索引状态。 */
+export interface EmbeddingStatus {
+  mode: 'workers-ai' | 'custom' | 'off';
+  model: string;
+  baseUrl: string;
+  authHeader: string;
+  path: string;
+  hasKey: boolean;
+  key: string;
+  available: boolean;
+  workersAi: boolean;
+  models: { id: string; label: string }[];
+  total: number;
+  embedded: number;
+}
+
+export interface EmbeddingSearchHit {
+  docId: string;
+  title: string;
+  score: number;
+  vector: number | null;
+  snippet: string;
+}
+
 export interface DocRow {
   id: string;
   title: string;

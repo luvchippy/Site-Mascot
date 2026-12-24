@@ -211,9 +211,9 @@ upload 辅助函数换成 R2 调用即可。
 - **默认中文。** 新客服娘默认用简体中文回答，整个挂件对话框（标题、欢迎语、输入提示、按钮、错误提示、页脚）都是中文。控制台的**外观**和**助手设定**里都有**对话框语言**选项，可以切换为 English 或跟随访客语言。旧站点里存的英文默认文案会自动按中文显示，不需要改 D1。
 - **挂件层级与间距。** 挂件宿主元素现在带最高层级的层叠上下文（`z-index:2147483000`），页面元素不会再盖住面板、吞掉点击；对话框与页面边缘保持 16px 间距。
 - **唯一导航。** 侧边栏是唯一的导航入口：助手设定、问题、用量、访客、外观、知识库、常见问答、模型、嵌入代码、API 与插件——页内重复的标签栏已移除。
-- **语义检索（RAG）。** 添加文档时每块都会用 Workers AI `@cf/baai/bge-m3` 生成向量；对话时 BM25 与余弦相似度用 RRF 融合排序，中文问题能命中英文页面、同义说法也能找到。向量存在 D1（`chunks.embedding`，`migrations/0008_embeddings.sql`）——不需要向量数据库。知识库页显示「已向量化 / 总数」并提供 **生成向量** 按钮给旧文档补生成；没有 AI 绑定时自动退回 BM25。
+- **语义检索（RAG）。** 添加文档时每块都会自动生成向量（爬取的网站页面、上传的文件、粘贴的文本都一样）；对话时 BM25 与余弦相似度用 RRF 融合排序，中文问题能命中英文页面、同义说法也能找到。向量存在 D1（`chunks.embedding`，`migrations/0008_embeddings.sql`）——不需要向量数据库。向量嵌入后端可按客服娘配置（`migrations/0010_embedding_configs.sql`）：默认 **Workers AI（免费）** 的 `@cf/baai/bge-m3`，也可以填自己的 OpenAI 兼容 `/v1/embeddings` 接口（Base URL、模型 ID、Key、鉴权请求头、路径）。知识库页显示「已向量化 / 总数」，可保存/测试嵌入后端、为旧文档生成向量，还能不花模型 Token 地试一次混合检索；没有可用后端时自动退回 BM25。
 - **Workers AI 提供商预设。** 「添加提供商」第一位就是 **Cloudflare Workers AI**，不需要 URL 和 Key。点 **获取模型** 会列出内置的 19 个 Workers AI 对话模型（默认 `@cf/zai-org/glm-4.7-flash`）。推理模型把 token 全花在思考上、返回空答案时，会自动关掉思考重试一次。
-- **自定义鉴权请求头 + Dots 预设。** 高级设置里新增 **鉴权请求头**，给不走 `Authorization: Bearer` 的网关用（例如填 `api-key`）。另外内置 **Dots (dots3-note-prev)** 预设（`https://note3-prev-api.askdiandian.com/v1`、模型 `dots3-note-prev`、请求头 `api-key`、支持图片输入），只需要粘贴 API Key。
+- **自定义鉴权请求头。** 高级设置里有 **鉴权请求头**，给不走 `Authorization: Bearer` 的网关用（例如填 `api-key`）。OpenAI 和 Dots 不再作为预设：用 **其它 / 自定义端点** 添加。Dots 的配置是 Base URL `https://note3-prev-api.askdiandian.com/v1`、模型 ID `dots3-note-prev`、鉴权请求头 `api-key`（该网关没有公开的模型列表接口，详见 `HANDOFF.md`）。
 - **默认文案跟随对话框语言。** 助手设定表单在对话框语言为简体中文时显示中文默认文案（English 时显示英文），切换语言会立即改写仍为默认值的字段，站长自定义过的文字不受影响。
 - 不需要后台任务，也不需要额外绑定：两张表都在 `migrations/all.sql` 里，Worker 首次请求自动建表，和别的表一样。
 
@@ -360,7 +360,7 @@ curl https://site-mascot.you.workers.dev/v1/chat \
 
 `missing` 目前只会出现 `ADMIN_PASSWORD`。这个响应里没有逐项变量明细。
 
-### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.3.3","database":true,"ai":true}`
+### `GET /v1/health` —— `{"ok":true,"name":"Site-Mascot","version":"0.3.4","database":true,"ai":true}`
 
 ### 挂件运行时
 

@@ -65,16 +65,6 @@ const PRESETS: Preset[] = [
     note: 'cheap, strong Chinese',
   },
   {
-    label: 'OpenAI',
-    name: 'OpenAI',
-    kind: 'openai',
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
-    caps: ['text'],
-    keyUrl: 'https://platform.openai.com/api-keys',
-    note: 'widest compatibility',
-  },
-  {
     label: 'Anthropic Claude',
     name: 'Anthropic Claude',
     kind: 'anthropic',
@@ -93,17 +83,6 @@ const PRESETS: Preset[] = [
     caps: ['text'],
     keyUrl: 'https://console.groq.com/keys',
     note: 'fast and free-tier',
-  },
-  {
-    label: 'Dots (dots3-note-prev)',
-    name: 'Dots',
-    kind: 'openai',
-    baseUrl: 'https://note3-prev-api.askdiandian.com/v1',
-    model: 'dots3-note-prev',
-    caps: ['text', 'image'],
-    keyUrl: 'https://dots.ai/platform',
-    note: 'OpenAI-compatible · api-key header',
-    authHeader: 'api-key',
   },
   {
     label: 'Ollama (local)',
@@ -314,7 +293,13 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       setModelsUrl(res.url);
       if (!res.models.length) props.notify(t('The endpoint returned no models.'), true);
     } catch (err) {
-      props.notify(err instanceof ApiError ? err.message : t('Could not fetch the model list.'), true);
+      const msg = err instanceof ApiError ? err.message : t('Could not fetch the model list.');
+      // A plain 404 usually means the provider simply does not publish a model list.
+      // 404 通常说明这个提供商没有公开模型列表接口。
+      const hint = /\b404\b/.test(msg)
+        ? ` ${t('The endpoint has no model list at that path - type the model id from its docs instead.')}`
+        : '';
+      props.notify(msg + hint, true);
     } finally {
       setFetchingModels(false);
     }

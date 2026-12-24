@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
-import { Area, Btn, Card, Check, Field, Slider, Text } from '../ui';
+import { Area, Btn, Card, Check, Field, Select, Slider, Text } from '../ui';
 import { useI18n } from '../i18n';
+import type { EmbeddingSearchHit, EmbeddingStatus } from '../types';
 
 /**
  * File types we can index client-side as plain text. "Tables" are CSV/TSV rows:
@@ -79,74 +80,315 @@ function tableToText(text: string, delimiter: string): string {
 }
 
 /**
- * Vector index status + one-click backfill for documents added before semantic
- * search existed (or when the embedding model changed).
+ * Embedding backend + vector index controls for one mascot.
+ * Choose Workers AI (free, @cf/baai/bge-m3 by default) or your own
+ * OpenAI-compatible embeddings endpoint, save, test, (re)build vectors for
+ * all chunks, and try the hybrid retrieval without spending model tokens.
  *
- * 向量索引状态 + 一键补生成：给在语义检索上线前添加的文档
- * （或更换嵌入模型之后）生成向量。
+ * 某个客服娘的向量嵌入后端与向量索引控制：
+ * 选择 Workers AI（免费，默认 @cf/baai/bge-m3）或自己的 OpenAI 兼容嵌入端点，
+ * 保存、测试、为全部知识块生成向量，并能不花模型 Token 地试一次混合检索。
  */
+function embeddingsPathPreview(baseUrl: string, path: string): string {
+  const base = baseUrl.trim().replace(/\/+$/, '');
+  if (!base) return '';
+  if (path.trim()) {
+    if (/^https?:\/\//i.test(path.trim())) return path.trim();
+    return base + '/' + path.trim().replace(/^\/+/, '');
+  }
+  let suffix = '/v1/embeddings';
+  try {
+    if (/\/v\d+$/.test(new URL(base).pathname.replace(/\/+$/, ''))) suffix = '/embeddings';
+  } catch {
+    // Malformed URL: the server reports it on save.
+    // 畸形地址在保存时由服务端报错。
+  }
+  return base + suffix;
+}
+
 function RagCard({ siteId, notify, refreshKey }: { siteId: string; notify: (m: string, err?: boolean) => void; refreshKey: number }) {
   const { t } = useI18n();
-  const [status, setStatus] = useState<{ available: boolean; model: string; total: number; embedded: number } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<EmbeddingStatus | null>(null);
+  const [mode, setMode] = useState<'workers-ai' | 'custom' | 'off'>('workers-ai');
+  const [model, setModel] = useState('@cf/baai/bge-m3');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [authHeader, setAuthHeader] = useState('');
+  const [path, setPath] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState<'save' | 'build' | 'test' | 'search' | null>(null);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<EmbeddingSearchHit[] | null>(null);
 
-  async function loadStatus() {
+  function applyStatus(s: EmbeddingStatus, resetDraft: boolean) {
+    setStatus(s);
+    if (resetDraft) {
+      setMode(s.mode);
+      setModel(s.model);
+      setBaseUrl(s.baseUrl);
+      setAuthHeader(s.authHeader);
+      setPath(s.path);
+      setApiKey('');
+      setDirty(false);
+    }
+  }
+
+  async function loadStatus(resetDraft = true) {
     try {
-      setStatus(await api.getEmbeddings(siteId));
+      applyStatus(await api.getEmbeddings(siteId), resetDraft);
     } catch {
       setStatus(null);
     }
   }
 
   useEffect(() => {
-    void loadStatus();
+    void loadStatus(true);
     // refreshKey changes after documents are added/removed so the counts stay current.
     // refreshKey 在增删文档后变化，保证计数是最新的。
   }, [siteId, refreshKey]);
 
-  async function build() {
-    setBusy(true);
+  // Save the draft backend. Returns false when the server rejected it.
+  // 保存当前草稿配置；服务端拒绝时返回 false。
+  async function save(quiet = false): Promise<boolean> {
+    setBusy('save');
     try {
-      const res = await api.buildEmbeddings(siteId);
-      if (!res.available) {
-        notify(t('Embeddings are unavailable: Workers AI is not bound in this environment.'), true);
-      } else {
-        notify(
-          t('Embedded {n} chunks').replace('{n}', String(res.embedded)),
-        );
-      }
-      await loadStatus();
+      const s = await api.saveEmbeddings(siteId, {
+        mode,
+        model: model.trim(),
+        baseUrl: baseUrl.trim(),
+        apiKey: apiKey.trim(),
+        authHeader: authHeader.trim(),
+        path: path.trim(),
+      });
+      applyStatus(s, true);
+      if (!quiet) notify(t('Embedding settings saved'));
+      return true;
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : t('Could not build embeddings'), true);
+      notify(err instanceof ApiError ? err.message : t('Save failed'), true);
+      return false;
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  // Build (or rebuild) vectors for every chunk; saves pending edits first so the
+  // button always uses what is on screen.
+  // 生成（或重建）全部知识块的向量；设置还没保存时先自动保存，保证用的是界面上的配置。
+  async function build() {
+    if (dirty && !(await save(true))) return;
+    setBusy('build');
+    try {
+      const res = await api.buildEmbeddings(siteId);
+      notify(t('Embedded {n} chunks').replace('{n}', String(res.embedded)));
+      await loadStatus(true);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : t('Could not build embeddings'), true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function test() {
+    if (dirty && !(await save(true))) return;
+    setBusy('test');
+    try {
+      const res = await api.testEmbeddings(siteId);
+      notify(`${t('Embedding model ok')} · ${res.dims} ${t('dims')} · ${res.ms}ms`);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : t('The embedding model did not answer.'), true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function runSearch() {
+    if (!query.trim()) return;
+    setBusy('search');
+    try {
+      const res = await api.searchEmbeddings(siteId, query.trim());
+      setHits(res.hits);
+      if (!res.hits.length) notify(t('No matching chunks found.'), true);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : t('Search failed'), true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const models = status?.models?.length ? status.models : [{ id: '@cf/baai/bge-m3', label: '@cf/baai/bge-m3' }];
+  const pathPreview = mode === 'custom' ? embeddingsPathPreview(baseUrl, path) : '';
+
   return (
     <Card title={t('Semantic search (RAG)')} hint={status ? `${status.embedded} / ${status.total}` : undefined}>
-      <div className="grid" style={{ gap: 10 }}>
-        {status ? (
+      <div className="grid" style={{ gap: 12 }}>
+        <div className="grid two">
+          <Field
+            label={t('Embedding model')}
+            help={t('Workers AI (free) or your own OpenAI-compatible embeddings endpoint.')}
+          >
+            <Select
+              value={mode}
+              onChange={(v) => {
+                setMode(v as 'workers-ai' | 'custom' | 'off');
+                setDirty(true);
+              }}
+              options={[
+                { value: 'workers-ai', label: 'Workers AI (free)' },
+                { value: 'custom', label: 'Custom (OpenAI-compatible)' },
+                { value: 'off', label: 'Off - keyword search only' },
+              ]}
+            />
+          </Field>
+          <Field
+            label={t('Model id')}
+            help={
+              mode === 'workers-ai'
+                ? t('Built-in embedding models on Workers AI.')
+                : t('The embedding model id your endpoint expects, e.g. text-embedding-3-small.')
+            }
+          >
+            {mode === 'workers-ai' ? (
+              <Select
+                value={model}
+                onChange={(v) => {
+                  setModel(v);
+                  setDirty(true);
+                }}
+                options={models.map((m) => ({ value: m.id, label: m.label }))}
+              />
+            ) : (
+              <Text
+                value={model}
+                onChange={(v) => {
+                  setModel(v);
+                  setDirty(true);
+                }}
+              />
+            )}
+          </Field>
+          {mode === 'custom' ? (
+            <>
+              <Field
+                label={t('Base URL')}
+                help={
+                  pathPreview
+                    ? `${t('requests go to')} ${pathPreview}`
+                    : t('A Base URL such as https://api.openai.com/v1')
+                }
+              >
+                <Text
+                  value={baseUrl}
+                  onChange={(v) => {
+                    setBaseUrl(v);
+                    setDirty(true);
+                  }}
+                />
+              </Field>
+              <Field
+                label={t('API key')}
+                help={
+                  status?.hasKey
+                    ? t('Leave empty to keep the current key.')
+                    : t('Stored in your D1 database.')
+                }
+              >
+                <Text
+                  type="password"
+                  value={apiKey}
+                  onChange={(v) => {
+                    setApiKey(v);
+                    setDirty(true);
+                  }}
+                />
+              </Field>
+              <Field
+                label={t('Auth header')}
+                help={t('Optional. Header that carries the API key. Empty = Authorization: Bearer.')}
+              >
+                <Text
+                  value={authHeader}
+                  onChange={(v) => {
+                    setAuthHeader(v);
+                    setDirty(true);
+                  }}
+                />
+              </Field>
+              <Field
+                label={t('Embeddings path')}
+                help={t('Optional. Empty = /v1/embeddings, or /embeddings when the Base URL ends in /v1 or /v4.')}
+              >
+                <Text
+                  value={path}
+                  onChange={(v) => {
+                    setPath(v);
+                    setDirty(true);
+                  }}
+                />
+              </Field>
+            </>
+          ) : null}
+        </div>
+
+        <div className="help" style={{ margin: 0 }}>
+          {t('Vector model')}: <code>{status?.key || '—'}</code> · {t('Embedded chunks')}: {status?.embedded ?? 0} /{' '}
+          {status?.total ?? 0}
+        </div>
+
+        {mode !== 'off' && status && !status.available ? (
           <div className="help" style={{ margin: 0 }}>
-            {t('Vector model')}: <code>{status.model}</code> · {t('Embedded chunks')}: {status.embedded} / {status.total}
-          </div>
-        ) : null}
-        {status && !status.available ? (
-          <div className="help" style={{ margin: 0 }}>
-            {t('Embeddings are unavailable: Workers AI is not bound in this environment.')}
+            {t('Embeddings are unavailable: Workers AI is not bound or the console is in demo mode, or the custom endpoint has no Base URL.')}
           </div>
         ) : (
           <div className="help" style={{ margin: 0 }}>
-            {t(
-              'Vectors are generated automatically when a document is added. Use this to embed documents that were added before.',
-            )}
+            {t('Vectors are generated automatically when a document is added. Use Generate embeddings for older documents.')}
           </div>
         )}
-        <div>
-          <Btn kind="primary" onClick={build} disabled={busy || (status ? !status.available || status.total === 0 : false)}>
-            {busy ? t('Rebuilding vectors…') : t('Generate embeddings')}
+
+        <div className="row wrap" style={{ gap: 8 }}>
+          <Btn kind="primary" onClick={() => save()} disabled={busy !== null || !dirty}>
+            {busy === 'save' ? t('Saving…') : t('Save embedding settings')}
+          </Btn>
+          <Btn onClick={build} disabled={busy !== null || mode === 'off' || (status ? status.total === 0 : false)}>
+            {busy === 'build' ? t('Rebuilding vectors…') : t('Generate embeddings')}
+          </Btn>
+          <Btn onClick={test} disabled={busy !== null || mode === 'off'}>
+            {busy === 'test' ? t('Testing…') : t('Test embedding model')}
           </Btn>
         </div>
+
+        <Field label={t('Try the retrieval')} help={t('See which chunks hybrid search (BM25 + vectors) finds for a question.')}>
+          <div className="row" style={{ gap: 8 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Text value={query} onChange={setQuery} />
+            </div>
+            <Btn size="sm" onClick={runSearch} disabled={busy !== null || !query.trim()}>
+              {busy === 'search' ? t('Searching…') : t('Search')}
+            </Btn>
+          </div>
+        </Field>
+
+        {hits ? (
+          hits.length ? (
+            <div className="list">
+              {hits.map((h, i) => (
+                <div className="list-item" key={i}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="t">
+                      {h.title || h.docId}{' '}
+                      <span className="help">
+                        · {t('score')} {h.score}
+                        {h.vector === null ? '' : ` · ${t('cosine')} ${h.vector}`}
+                      </span>
+                    </div>
+                    <div className="m">{h.snippet}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="help">{t('No matching chunks found.')}</div>
+          )
+        ) : null}
       </div>
     </Card>
   );

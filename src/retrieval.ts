@@ -1,5 +1,13 @@
 import type { Env } from './env';
-import { EMBEDDING_MODEL, cosine, embedTexts, embeddingsEnabled, parseEmbedding } from './embeddings';
+import {
+  cosine,
+  embedTexts,
+  embeddingAvailable,
+  embeddingKey,
+  loadEmbeddingSettings,
+  parseEmbedding,
+  type EmbeddingSettings,
+} from './embeddings';
 
 // CJK = CJK ideographs + kana; used to give Chinese bigrams extra weight.
 // CJK = 中日韩统一表意文字 + 日文假名；用来判断要不要给中文二元组加权。
@@ -196,20 +204,25 @@ const VECTOR_MIN_SCORE = 0.55;
  * （没有 AI 绑定、mock 模式、没有向量化过的块、调用失败）返回 []，
  * 调用方就只用 BM25。
  */
-async function vectorSearch(env: Env, siteId: string, query: string, topK = 12): Promise<Hit[]> {
-  if (!embeddingsEnabled(env)) return [];
-  const queryVec = await embedTexts(env, [query]);
+async function vectorSearch(
+  env: Env,
+  siteId: string,
+  query: string,
+  settings: EmbeddingSettings,
+  key: string,
+  topK = 12,
+): Promise<Hit[]> {
+  if (!key || !embeddingAvailable(env, settings)) return [];
+  const queryVec = await embedTexts(env, settings, [query]);
   const q = queryVec?.[0];
   if (!q) return [];
   const rows = await env.DB.prepare(
-    "SELECT doc_id, body, embedding, embedding_model FROM chunks WHERE site_id = ? AND embedding != '' LIMIT 2000",
+    "SELECT doc_id, body, embedding FROM chunks WHERE site_id = ? AND embedding != '' AND embedding_model = ? LIMIT 2000",
   )
-    .bind(siteId)
-    .all<{ doc_id: string; body: string; embedding: string; embedding_model: string }>();
+    .bind(siteId, key)
+    .all<{ doc_id: string; body: string; embedding: string }>();
   const hits: Hit[] = [];
   for (const row of rows.results ?? []) {
-    // Only compare vectors produced by the current model. / 只比较同一模型生成的向量。
-    if (row.embedding_model && row.embedding_model !== EMBEDDING_MODEL) continue;
     const vec = parseEmbedding(row.embedding);
     if (!vec || vec.length !== q.length) continue;
     const sim = cosine(q, vec);
@@ -236,9 +249,11 @@ async function vectorSearch(env: Env, siteId: string, query: string, topK = 12):
  * VECTOR_MIN_SCORE 的结果；没有向量时与旧版 BM25 完全一致。
  */
 export async function search(env: Env, siteId: string, query: string, topK = 6): Promise<Hit[]> {
+  const settings = await loadEmbeddingSettings(env, siteId);
+  const key = embeddingKey(settings);
   const [keyword, vector] = await Promise.all([
     keywordSearch(env, siteId, query, 60),
-    vectorSearch(env, siteId, query, Math.max(topK * 2, 12)),
+    vectorSearch(env, siteId, query, settings, key, Math.max(topK * 2, 12)),
   ]);
   const relevantVector = vector.filter((h) => (h.vector ?? 0) >= VECTOR_MIN_SCORE);
   if (!relevantVector.length) return keyword.slice(0, topK);

@@ -8,10 +8,19 @@ import {
   createSite, deleteApiKey, deleteDoc, deleteSite, getSite, insertApiKey, insertChunks, insertDoc,
   listApiKeys, listDocs, listFaqs, listSites, replaceFaqs, stats, updateSite,
   createProvider, deleteProvider, getProvider, listProviders, providerUsage, updateProvider,
+  saveEmbeddingConfig,
 } from '../db';
 import { WORKERS_AI_MODELS, complete } from '../providers';
-import { chunkText, tokenize } from '../retrieval';
-import { EMBEDDING_MODEL, embedTexts, embeddingsEnabled, serializeEmbedding } from '../embeddings';
+import { chunkText, search, tokenize } from '../retrieval';
+import {
+  DEFAULT_EMBEDDING_MODEL,
+  WORKERS_AI_EMBEDDING_MODELS,
+  embedTexts,
+  embeddingAvailable,
+  embeddingKey,
+  loadEmbeddingSettings,
+  serializeEmbedding,
+} from '../embeddings';
 import { extractLinks, fetchPage, htmlToText, pageTitle } from '../html';
 import { answer, configOf } from '../chat';
 import { normalizeTurns } from '../prompt';
@@ -530,12 +539,14 @@ async function ingest(
     kind: input.kind,
     chars: text.length,
   });
-  // Embed the chunks for semantic retrieval (RAG). If Workers AI is not bound,
-  // is in mock mode, or the call fails, the chunks are stored without vectors
-  // and the keyword search keeps working.
-  // 为语义检索（RAG）生成块向量。没有 Workers AI 绑定、mock 模式或调用失败时，
-  // 块照常入库只是不带向量，关键词检索仍然可用。
-  const vectors = await embedTexts(env, parts);
+  // Embed the chunks for semantic retrieval (RAG). If the embedding model is not
+  // available (no AI binding, mock mode, custom endpoint down) the chunks are
+  // stored without vectors and the keyword search keeps working.
+  // 为语义检索（RAG）生成块向量。嵌入模型不可用（没有 AI 绑定、mock 模式、
+  // 自定义接口不通）时，块照常入库只是不带向量，关键词检索仍然可用。
+  const settings = await loadEmbeddingSettings(env, siteId);
+  const key = embeddingKey(settings);
+  const vectors = await embedTexts(env, settings, parts);
   const embedded = vectors ? parts.length : 0;
   await insertChunks(
     env,
@@ -547,7 +558,7 @@ async function ingest(
       body,
       n: tokenize(body).length,
       embedding: vectors ? serializeEmbedding(vectors[i]) : '',
-      embeddingModel: vectors ? EMBEDDING_MODEL : '',
+      embeddingModel: vectors ? key : '',
     })),
   );
   return { id: docId, chunks: parts.length, chars: text.length, embedded };
@@ -556,46 +567,166 @@ async function ingest(
 api.get('/sites/:id/docs', async (c) => c.json({ docs: await listDocs(c.env, c.req.param('id')) }));
 
 /**
- * Vector index status for one mascot: how many chunks exist, how many already
- * have an embedding from the current model, and whether the AI binding is there.
- * 某个客服娘的向量索引状态：共有多少块、多少块已有当前模型的向量、AI 绑定是否可用。
+ * Vector index status for one mascot: the active embedding backend, model,
+ * and how many chunks already have a vector from the current model.
+ * 某个客服娘的向量索引状态：当前使用的嵌入后端、模型，以及多少知识块已有当前模型的向量。
  */
 api.get('/sites/:id/embeddings', async (c) => {
   const siteId = c.req.param('id');
+  const settings = await loadEmbeddingSettings(c.env, siteId);
+  const key = embeddingKey(settings);
   const row = await c.env.DB.prepare(
     `SELECT COUNT(*) AS total,
             SUM(CASE WHEN embedding != '' AND embedding_model = ? THEN 1 ELSE 0 END) AS embedded
      FROM chunks WHERE site_id = ?`,
   )
-    .bind(EMBEDDING_MODEL, siteId)
+    .bind(key, siteId)
     .first<{ total: number; embedded: number }>();
   return c.json({
-    available: embeddingsEnabled(c.env),
-    model: EMBEDDING_MODEL,
+    mode: settings.mode,
+    model: settings.model,
+    baseUrl: settings.mode === 'custom' ? settings.baseUrl : '',
+    authHeader: settings.authHeader,
+    path: settings.path,
+    hasKey: !!settings.apiKey,
+    key,
+    available: embeddingAvailable(c.env, settings),
+    workersAi: !!c.env.AI,
+    models: WORKERS_AI_EMBEDDING_MODELS,
     total: row?.total ?? 0,
     embedded: row?.embedded ?? 0,
   });
 });
 
 /**
- * (Re)build the vectors for every chunk of this mascot. Cheap for small
- * knowledge bases: chunks are loaded in pages of 100 and embedded in batches.
- * 为这个客服娘的所有知识块重新生成向量。知识库不大时很便宜：
- * 每页 100 块，分批调用嵌入模型。
+ * Save the embedding backend for one mascot:
+ *   mode: workers-ai (free Workers AI binding) | custom (OpenAI-compatible /embeddings) | off
+ * The saved key is never returned; an empty/masked apiKey keeps the stored one.
+ *
+ * 保存某个客服娘的向量嵌入后端：
+ *   mode：workers-ai（免费 Workers AI 绑定）| custom（OpenAI 兼容 /embeddings）| off
+ * 已保存的 Key 不会回传；apiKey 留空或为掩码时保留库里那把。
+ */
+api.put('/sites/:id/embeddings', async (c) => {
+  const siteId = c.req.param('id');
+  const site = await getSite(c.env, siteId);
+  if (!site) return c.json({ error: 'not found' }, 404);
+  const body = await readBody<{
+    mode?: string;
+    model?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    authHeader?: string;
+    path?: string;
+  }>(c);
+  const current = await loadEmbeddingSettings(c.env, siteId);
+  const mode: 'workers-ai' | 'custom' | 'off' =
+    body.mode === 'custom' || body.mode === 'off' || body.mode === 'workers-ai' ? body.mode : current.mode;
+  const model = (body.model ?? current.model ?? '').trim() || DEFAULT_EMBEDDING_MODEL;
+  const baseUrl = (body.baseUrl ?? current.baseUrl ?? '').trim();
+  if (mode === 'custom' && !/^https?:\/\//i.test(baseUrl)) {
+    return c.json(
+      {
+        error: 'A custom embedding endpoint needs a Base URL, e.g. https://api.openai.com/v1',
+        errorZh: '自定义嵌入模型需要填 Base URL，例如 https://api.openai.com/v1',
+      },
+      400,
+    );
+  }
+  const incomingKey = (body.apiKey || '').trim();
+  const apiKey = incomingKey && !incomingKey.includes('•') ? incomingKey : current.apiKey;
+  const authHeader = typeof body.authHeader === 'string' ? normalizeAuthHeader(body.authHeader) : current.authHeader;
+  const path = typeof body.path === 'string' ? body.path.trim() : current.path;
+  await saveEmbeddingConfig(c.env, {
+    site_id: siteId,
+    mode,
+    model,
+    base_url: baseUrl,
+    api_key: apiKey,
+    auth_header: authHeader,
+    path,
+  });
+  const saved = await loadEmbeddingSettings(c.env, siteId);
+  const key = embeddingKey(saved);
+  const row = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN embedding != '' AND embedding_model = ? THEN 1 ELSE 0 END) AS embedded
+     FROM chunks WHERE site_id = ?`,
+  )
+    .bind(key, siteId)
+    .first<{ total: number; embedded: number }>();
+  return c.json({
+    ok: true,
+    mode: saved.mode,
+    model: saved.model,
+    baseUrl: saved.mode === 'custom' ? saved.baseUrl : '',
+    authHeader: saved.authHeader,
+    path: saved.path,
+    hasKey: !!saved.apiKey,
+    key,
+    available: embeddingAvailable(c.env, saved),
+    workersAi: !!c.env.AI,
+    models: WORKERS_AI_EMBEDDING_MODELS,
+    total: row?.total ?? 0,
+    embedded: row?.embedded ?? 0,
+  });
+});
+
+/**
+ * Quick test of the saved embedding backend: embeds "ping" and reports the
+ * vector size and latency. Nothing is written to the knowledge base.
+ * 测试当前保存的嵌入后端：嵌入 "ping"，返回维度与耗时，不写入知识库。
+ */
+api.post('/sites/:id/embeddings/test', async (c) => {
+  const siteId = c.req.param('id');
+  const settings = await loadEmbeddingSettings(c.env, siteId);
+  if (!embeddingAvailable(c.env, settings)) {
+    return c.json(
+      {
+        ok: false,
+        error: 'The embedding model is not available in this environment.',
+        errorZh: '当前环境无法使用这个向量模型（检查 Workers AI 绑定或自定义接口地址）。',
+      },
+      400,
+    );
+  }
+  const started = Date.now();
+  const vecs = await embedTexts(c.env, settings, ['ping']);
+  if (!vecs || !vecs[0]) {
+    return c.json(
+      {
+        ok: false,
+        error: 'The embedding model did not answer.',
+        errorZh: '向量模型没有返回结果，请检查模型 ID、地址和 Key。',
+      },
+      400,
+    );
+  }
+  return c.json({ ok: true, dims: vecs[0].length, ms: Date.now() - started, key: embeddingKey(settings) });
+});
+
+/**
+ * (Re)build the vectors for every chunk of this mascot with the saved backend.
+ * Cheap for small knowledge bases: chunks are embedded in batches of 20.
+ * 用当前保存的后端为这个客服娘的所有知识块重新生成向量。
+ * 知识库不大时很便宜：每批 20 块调用嵌入模型。
  */
 api.post('/sites/:id/embeddings', async (c) => {
   const siteId = c.req.param('id');
-  if (!embeddingsEnabled(c.env)) {
-    return c.json({
-      available: false,
-      model: EMBEDDING_MODEL,
-      embedded: 0,
-      error: 'Workers AI is not available in this environment.',
-      errorZh: '当前环境没有可用的 Workers AI 绑定，无法生成向量。',
-    });
+  const settings = await loadEmbeddingSettings(c.env, siteId);
+  const key = embeddingKey(settings);
+  if (!embeddingAvailable(c.env, settings)) {
+    return c.json(
+      {
+        available: false,
+        error: 'Embeddings are unavailable: Workers AI is not bound, or the custom endpoint has no Base URL.',
+        errorZh: '向量嵌入不可用：没有 Workers AI 绑定，或自定义嵌入模型没有填写 Base URL。',
+      },
+      400,
+    );
   }
   const rows = await c.env.DB.prepare(
-    'SELECT id, body FROM chunks WHERE site_id = ? ORDER BY ord ASC, rowid ASC LIMIT 1000',
+    'SELECT id, body FROM chunks WHERE site_id = ? ORDER BY ord ASC, rowid ASC LIMIT 2000',
   )
     .bind(siteId)
     .all<{ id: string; body: string }>();
@@ -604,12 +735,61 @@ api.post('/sites/:id/embeddings', async (c) => {
   const update = c.env.DB.prepare('UPDATE chunks SET embedding = ?, embedding_model = ? WHERE id = ?');
   for (let i = 0; i < chunks.length; i += 20) {
     const slice = chunks.slice(i, i + 20);
-    const vectors = await embedTexts(c.env, slice.map((ch) => ch.body));
-    if (!vectors) break;
-    await c.env.DB.batch(slice.map((ch, j) => update.bind(serializeEmbedding(vectors[j]), EMBEDDING_MODEL, ch.id)));
+    const vectors = await embedTexts(c.env, settings, slice.map((ch) => ch.body));
+    if (!vectors) {
+      return c.json(
+        {
+          available: true,
+          model: key,
+          total: chunks.length,
+          embedded,
+          error: 'The embedding model stopped answering.',
+          errorZh: '向量模型调用失败，已中止。请检查模型 ID、Base URL 和 Key。',
+        },
+        502,
+      );
+    }
+    await c.env.DB.batch(slice.map((ch, j) => update.bind(serializeEmbedding(vectors[j]), key, ch.id)));
     embedded += slice.length;
   }
-  return c.json({ available: true, model: EMBEDDING_MODEL, total: chunks.length, embedded });
+  return c.json({ available: true, model: key, total: chunks.length, embedded });
+});
+
+/**
+ * Try the retrieval for one question without spending model tokens: returns the
+ * fused hits with document titles, cosine score (when the vector search found
+ * them) and a short snippet. Handy to see whether RAG finds the right page.
+ * 不花模型 Token 的检索测试：返回融合后的命中（标题、余弦相似度、摘要），
+ * 用来确认 RAG 有没有找对页面。
+ */
+api.post('/sites/:id/embeddings/search', async (c) => {
+  const siteId = c.req.param('id');
+  const body = await readBody<{ query?: string }>(c);
+  const query = (body.query || '').trim();
+  if (!query) return c.json({ error: 'Give a question to search for.', errorZh: '请输入要检索的问题。' }, 400);
+  const settings = await loadEmbeddingSettings(c.env, siteId);
+  const hits = await search(c.env, siteId, query, 6);
+  const docIds = [...new Set(hits.map((h) => h.docId))];
+  const titles = new Map<string, string>();
+  if (docIds.length) {
+    const marks = docIds.map(() => '?').join(',');
+    const rows = await c.env.DB.prepare(`SELECT id, title FROM docs WHERE id IN (${marks})`)
+      .bind(...docIds)
+      .all<{ id: string; title: string }>();
+    for (const row of rows.results ?? []) titles.set(row.id, row.title);
+  }
+  return c.json({
+    mode: settings.mode,
+    model: settings.model,
+    key: embeddingKey(settings),
+    hits: hits.map((h) => ({
+      docId: h.docId,
+      title: titles.get(h.docId) || '',
+      score: Math.round(h.score * 1000) / 1000,
+      vector: h.vector === undefined ? null : Math.round(h.vector * 1000) / 1000,
+      snippet: h.body.slice(0, 160),
+    })),
+  });
 });
 
 api.post('/sites/:id/docs/text', async (c) => {

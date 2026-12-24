@@ -667,6 +667,43 @@ const DICT: Record<string, string> = {
     '向量检索不可用：当前环境没有绑定 Workers AI。',
   'Embedded {n} chunks': '已为 {n} 个知识块生成向量',
   'Could not build embeddings': '生成向量失败',
+  /* ------------------------------------------ 0.3.4 embedding backends / 向量嵌入后端 */
+  'Embedding model': '向量模型',
+  'Workers AI (free) or your own OpenAI-compatible embeddings endpoint.':
+    'Workers AI（免费）或自己的 OpenAI 兼容嵌入接口。',
+  'Workers AI (free)': 'Workers AI（免费）',
+  'Custom (OpenAI-compatible)': '自定义（OpenAI 兼容）',
+  'Off - keyword search only': '关闭——只用关键词检索',
+  'Built-in embedding models on Workers AI.': 'Workers AI 内置的嵌入模型。',
+  'The embedding model id your endpoint expects, e.g. text-embedding-3-small.':
+    '你的接口要求的嵌入模型 ID，例如 text-embedding-3-small。',
+  'A Base URL such as https://api.openai.com/v1': '例如 https://api.openai.com/v1',
+  'Optional. Header that carries the API key. Empty = Authorization: Bearer.':
+    '可选。携带 API Key 的请求头名。留空 = Authorization: Bearer。',
+  'Embeddings path': '嵌入接口路径',
+  'Optional. Empty = /v1/embeddings, or /embeddings when the Base URL ends in /v1 or /v4.':
+    '可选。留空 = /v1/embeddings；Base URL 以 /v1、/v4 结尾时用 /embeddings。',
+  'Embeddings are unavailable: Workers AI is not bound or the console is in demo mode, or the custom endpoint has no Base URL.':
+    '向量嵌入不可用：当前环境没有可用的 Workers AI（或处于模拟模式），或自定义嵌入接口没有填写 Base URL。',
+  'Vectors are generated automatically when a document is added. Use Generate embeddings for older documents.':
+    '添加文档时会自动生成向量；之前添加的文档可以点「生成向量」补上。',
+  'Save embedding settings': '保存向量设置',
+  'Embedding settings saved': '向量设置已保存',
+  'Test embedding model': '测试向量模型',
+  'Testing…': '测试中…',
+  'Embedding model ok': '向量模型正常',
+  dims: '维',
+  'The embedding model did not answer.': '向量模型没有返回结果，请检查模型 ID、地址和 Key。',
+  'Try the retrieval': '试一下检索',
+  'See which chunks hybrid search (BM25 + vectors) finds for a question.':
+    '看看混合检索（BM25 + 向量）对一个问题会命中哪些知识块。',
+  'Searching…': '检索中…',
+  score: '分数',
+  cosine: '余弦',
+  'No matching chunks found.': '没有命中任何知识块。',
+  'Search failed': '检索失败',
+  'The endpoint has no model list at that path - type the model id from its docs instead.':
+    '该端点这个路径没有模型列表，请直接填写官方文档里的模型 ID。',
 };
 
 interface Ctx {

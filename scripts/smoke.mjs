@@ -173,6 +173,29 @@ async function main() {
     body: JSON.stringify({ config: { panel: { greeting: '' } } }),
   });
 
+  // Built console bundle (served from public/app by the Worker): presets must not
+  // offer OpenAI / Dots any more, and the RAG controls must be present.
+  // 控制台构建产物（Worker 从 public/app 提供）：预设里不再有 OpenAI / Dots，且包含向量检索控件。
+  const adminHtml = await (await fetch(`${BASE}/app/`)).text();
+  const adminAsset = (adminHtml.match(/\/app\/assets\/index-[A-Za-z0-9_-]+\.js/) || [])[0];
+  const adminJs = adminAsset ? await (await fetch(`${BASE}${adminAsset}`)).text() : '';
+  ok(
+    'console presets exclude OpenAI and Dots and include the RAG controls',
+    !!adminAsset &&
+      !adminJs.includes('Dots (dots3-note-prev)') &&
+      !adminJs.includes('https://platform.openai.com/api-keys') &&
+      !adminJs.includes('note3-prev-api.askdiandian.com') &&
+      adminJs.includes('Cloudflare Workers AI') &&
+      adminJs.includes('Semantic search (RAG)') &&
+      adminJs.includes('Test embedding model'),
+    {
+      adminAsset,
+      len: adminJs.length,
+      hasOpenAIUrl: adminJs.includes('https://platform.openai.com/api-keys'),
+      hasDotsUrl: adminJs.includes('note3-prev-api.askdiandian.com'),
+    },
+  );
+
   const missing = await fetch(`${BASE}/e/pk_does_not_exist.js`);
   ok('unknown widget key returns 404', missing.status === 404, missing.status);
 
@@ -421,24 +444,155 @@ async function main() {
     workersAiModels.data.models?.slice(0, 3),
   );
 
-  // ---- 0.3.3 embeddings (RAG) in mock mode: endpoints exist and report unavailable
-  // ---- 0.3.3 向量检索（mock 模式下接口存在并如实报告不可用）
+  // ---- 0.3.3/0.3.4 embeddings (RAG): default Workers AI, custom OpenAI-compatible backend, hybrid search
+  // ---- 0.3.3/0.3.4 向量检索：默认 Workers AI、自定义 OpenAI 兼容后端、混合检索
   const embeddingsStatus = await call(`/api/sites/${site.id}/embeddings`);
   ok(
-    'embeddings status reports the model and unavailable in mock mode',
+    'embeddings defaults to Workers AI bge-m3 and reports unavailable in mock mode',
     embeddingsStatus.status === 200 &&
+      embeddingsStatus.data.mode === 'workers-ai' &&
+      embeddingsStatus.data.key === '@cf/baai/bge-m3' &&
       embeddingsStatus.data.model === '@cf/baai/bge-m3' &&
       embeddingsStatus.data.available === false &&
+      embeddingsStatus.data.hasKey === false &&
       embeddingsStatus.data.total >= 1 &&
       embeddingsStatus.data.embedded === 0,
     embeddingsStatus.data,
   );
-  const embeddingsBuild = await call(`/api/sites/${site.id}/embeddings`, { method: 'POST', body: '{}' });
+  const embeddingsBuildMock = await call(`/api/sites/${site.id}/embeddings`, { method: 'POST', body: '{}' });
   ok(
     'embeddings build reports unavailable in mock mode',
-    embeddingsBuild.status === 200 && embeddingsBuild.data.available === false && embeddingsBuild.data.embedded === 0,
-    embeddingsBuild.data,
+    embeddingsBuildMock.status === 400 && typeof embeddingsBuildMock.data.error === 'string',
+    embeddingsBuildMock.data,
   );
+
+  // A tiny OpenAI-compatible /v1/embeddings server on the loopback interface.
+  // 在回环地址起一个假的 OpenAI 兼容 /v1/embeddings 服务。
+  const embedVocab = {
+    ship: 0,
+    canada: 0,
+    '枫叶': 0,
+    '加拿大': 0,
+    '配送': 0,
+    return: 1,
+    returns: 1,
+    refund: 1,
+    '退货': 1,
+    '退款': 1,
+  };
+  let lastEmbedHeaders = {};
+  const embedServer = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      lastEmbedHeaders = req.headers;
+      let body = {};
+      try {
+        body = JSON.parse(raw);
+      } catch {}
+      const inputs = Array.isArray(body.input) ? body.input : [body.input];
+      const data = inputs.map((text, index) => {
+        const lower = String(text || '').toLowerCase();
+        const vec = [0, 0, 0];
+        for (const [word, dim] of Object.entries(embedVocab)) if (lower.includes(word)) vec[dim] += 1;
+        return { object: 'embedding', index, embedding: vec };
+      });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ object: 'list', model: body.model, data }));
+    });
+  });
+  await new Promise((r) => embedServer.listen(0, '127.0.0.1', r));
+  const embedPort = embedServer.address().port;
+
+  const saveEmbed = await call(`/api/sites/${site.id}/embeddings`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      mode: 'custom',
+      model: 'smoke-embed',
+      baseUrl: `http://127.0.0.1:${embedPort}/v1`,
+      apiKey: 'embed-secret',
+      authHeader: '',
+      path: '',
+    }),
+  });
+  ok(
+    'custom embedding backend is saved with a custom key and never returned',
+    saveEmbed.status === 200 &&
+      saveEmbed.data.mode === 'custom' &&
+      saveEmbed.data.key === 'custom:smoke-embed' &&
+      saveEmbed.data.baseUrl === `http://127.0.0.1:${embedPort}/v1` &&
+      saveEmbed.data.hasKey === true &&
+      !('apiKey' in saveEmbed.data) &&
+      !JSON.stringify(saveEmbed.data).includes('embed-secret'),
+    saveEmbed.data,
+  );
+  const embedTest = await call(`/api/sites/${site.id}/embeddings/test`, { method: 'POST', body: '{}' });
+  ok(
+    'embedding test calls the custom endpoint with Authorization: Bearer and returns dims',
+    embedTest.status === 200 &&
+      embedTest.data.ok === true &&
+      embedTest.data.dims === 3 &&
+      lastEmbedHeaders.authorization === 'Bearer embed-secret',
+    embedTest.data,
+  );
+  const embedBuild = await call(`/api/sites/${site.id}/embeddings`, { method: 'POST', body: '{}' });
+  ok(
+    'embeddings build fills vectors for all chunks with a custom backend',
+    embedBuild.status === 200 &&
+      embedBuild.data.available === true &&
+      embedBuild.data.embedded === embedBuild.data.total &&
+      embedBuild.data.embedded >= 1,
+    embedBuild.data,
+  );
+  const embedSearch = await call(`/api/sites/${site.id}/embeddings/search`, {
+    method: 'POST',
+    body: JSON.stringify({ query: '枫叶之国' }),
+  });
+  ok(
+    'semantic search matches a Chinese question to the English chunk with no shared keywords',
+    embedSearch.status === 200 &&
+      embedSearch.data.hits.length >= 1 &&
+      embedSearch.data.hits[0].title === 'Shipping' &&
+      embedSearch.data.hits[0].vector >= 0.6,
+    embedSearch.data.hits?.slice(0, 2),
+  );
+  const embedChat = await call('/v1/chat', {
+    method: 'POST',
+    body: JSON.stringify({ key: site.public_key, messages: [{ role: 'user', content: '枫叶之国' }] }),
+  });
+  ok(
+    'chat uses the vector retrieval when keywords do not match',
+    embedChat.status === 200 &&
+      embedChat.data.handoff === false &&
+      Array.isArray(embedChat.data.sources) &&
+      embedChat.data.sources.some((s) => s.title === 'Shipping') &&
+      String(embedChat.data.reply).includes('Canada'),
+    embedChat.data.reply?.slice(0, 120),
+  );
+  const addTextWithEmbed = await call(`/api/sites/${site.id}/docs/text`, {
+    method: 'POST',
+    body: JSON.stringify({ title: 'Refund', body: 'Refund policy: returns and refunds are processed within 3 business days.' }),
+  });
+  ok(
+    'newly added text is embedded automatically with the custom backend',
+    addTextWithEmbed.status === 200 && addTextWithEmbed.data.doc?.embedded === 1,
+    addTextWithEmbed.data.doc,
+  );
+  const saveEmbedHeader = await call(`/api/sites/${site.id}/embeddings`, {
+    method: 'PUT',
+    body: JSON.stringify({ mode: 'custom', model: 'smoke-embed', baseUrl: `http://127.0.0.1:${embedPort}/v1`, apiKey: '', authHeader: 'api-key' }),
+  });
+  const embedTestHeader = await call(`/api/sites/${site.id}/embeddings/test`, { method: 'POST', body: '{}' });
+  ok(
+    'empty apiKey keeps the stored one and custom auth header replaces Authorization',
+    saveEmbedHeader.status === 200 &&
+      saveEmbedHeader.data.hasKey === true &&
+      embedTestHeader.status === 200 &&
+      lastEmbedHeaders['api-key'] === 'embed-secret' &&
+      !lastEmbedHeaders.authorization,
+    { save: saveEmbedHeader.data, headers: lastEmbedHeaders },
+  );
+  embedServer.close();
 
   const patched2 = await call(`/api/sites/${site.id}`, {
     method: 'PATCH',

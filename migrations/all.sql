@@ -143,6 +143,20 @@ CREATE TABLE IF NOT EXISTS providers (
 -- time by normalised text and by site/status, not by a background job.
 -- “questions” 存访客问过但站娘答不上、触发了转人工、或站长标星的问题。
 -- 读取时按归一化文本与站点/状态分组，不依赖后台任务。
+-- 0.3.4: per-mascot embedding model config for vector RAG.
+-- 0.3.4：每个客服娘的向量嵌入模型配置（向量 RAG 用）。
+-- mode: workers-ai | custom | off; auth_header '' = Authorization: Bearer;
+-- path '' = /v1/embeddings (or /embeddings when base_url ends in /vN).
+CREATE TABLE IF NOT EXISTS embedding_configs (
+  site_id     TEXT PRIMARY KEY,
+  mode        TEXT NOT NULL DEFAULT 'workers-ai',
+  model       TEXT NOT NULL DEFAULT '@cf/baai/bge-m3',
+  base_url    TEXT NOT NULL DEFAULT '',
+  api_key     TEXT NOT NULL DEFAULT '',
+  auth_header TEXT NOT NULL DEFAULT '',
+  path        TEXT NOT NULL DEFAULT '',
+  updated_at  INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS questions (
   id          TEXT PRIMARY KEY,
   site_id     TEXT NOT NULL,

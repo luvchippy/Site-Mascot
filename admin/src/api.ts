@@ -1,4 +1,4 @@
-import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus, UsageSummary, UsageWorkspace, QuestionRow, ImportantQuestion, ConversationSummary, ConversationMessage } from './types';
+import type { AnswerResponse, SiteBundle, SiteConfig, Stats, Site, Provider, SetupStatus, UsageSummary, UsageWorkspace, QuestionRow, ImportantQuestion, ConversationSummary, ConversationMessage, EmbeddingStatus, EmbeddingSearchHit } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -109,8 +109,13 @@ export const api = {
   deleteDoc: (id: string, docId: string) => req<{ ok: boolean }>(`/sites/${id}/docs/${docId}`, { method: 'DELETE' }),
 
   /** Vector index status for one mascot. / 某个客服娘的向量索引状态。 */
-  getEmbeddings: (id: string) =>
-    req<{ available: boolean; model: string; total: number; embedded: number }>(`/sites/${id}/embeddings`),
+  getEmbeddings: (id: string) => req<EmbeddingStatus>(`/sites/${id}/embeddings`),
+
+  /** Save the embedding backend for one mascot. / 保存某个客服娘的向量嵌入后端。 */
+  saveEmbeddings: (
+    id: string,
+    p: { mode: string; model: string; baseUrl: string; apiKey: string; authHeader: string; path: string },
+  ) => req<EmbeddingStatus>(`/sites/${id}/embeddings`, { method: 'PUT', body: JSON.stringify(p) }),
 
   /** (Re)build vectors for all chunks of one mascot. / 为某个客服娘的所有知识块重新生成向量。 */
   buildEmbeddings: (id: string) =>
@@ -118,6 +123,20 @@ export const api = {
       `/sites/${id}/embeddings`,
       { method: 'POST', body: '{}' },
     ),
+
+  /** Embed "ping" with the saved embedding backend. / 用当前保存的嵌入后端测试一次。 */
+  testEmbeddings: (id: string) =>
+    req<{ ok: boolean; dims: number; ms: number; key: string }>(`/sites/${id}/embeddings/test`, {
+      method: 'POST',
+      body: '{}',
+    }),
+
+  /** Run retrieval for a question and see which chunks match. / 试检索一个问题，看命中哪些知识块。 */
+  searchEmbeddings: (id: string, query: string) =>
+    req<{ mode: string; model: string; key: string; hits: EmbeddingSearchHit[] }>(`/sites/${id}/embeddings/search`, {
+      method: 'POST',
+      body: JSON.stringify({ query }),
+    }),
 
   saveFaqs: (id: string, items: { q: string; a: string }[]) =>
     req<{ faqs: { id: string; q: string; a: string; ord: number }[] }>(`/sites/${id}/faqs`, {

@@ -35,6 +35,48 @@ export interface ProviderRow {
   updated_at: number;
 }
 
+/* ------------------------------------------ embedding config / 向量嵌入配置 */
+
+/**
+ * One row per mascot describing how to embed knowledge chunks.
+ * 每个客服娘一行，描述如何为知识块生成向量。
+ */
+export interface EmbeddingConfigRow {
+  site_id: string;
+  /** workers-ai | custom | off */
+  mode: string;
+  model: string;
+  base_url: string;
+  api_key: string;
+  /** Header carrying api_key ('' = Authorization: Bearer) / 携带 API Key 的请求头（空=Bearer） */
+  auth_header: string;
+  /** Override of the embeddings path ('' = automatic) / 嵌入接口路径（空=自动） */
+  path: string;
+  updated_at: number;
+}
+
+export async function getEmbeddingConfig(env: Env, siteId: string): Promise<EmbeddingConfigRow | null> {
+  if (!siteId) return null;
+  return await env.DB.prepare('SELECT * FROM embedding_configs WHERE site_id = ?').bind(siteId).first<EmbeddingConfigRow>();
+}
+
+export async function saveEmbeddingConfig(env: Env, row: Omit<EmbeddingConfigRow, 'updated_at'>) {
+  await env.DB.prepare(
+    `INSERT INTO embedding_configs (site_id, mode, model, base_url, api_key, auth_header, path, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(site_id) DO UPDATE SET
+       mode = excluded.mode,
+       model = excluded.model,
+       base_url = excluded.base_url,
+       api_key = excluded.api_key,
+       auth_header = excluded.auth_header,
+       path = excluded.path,
+       updated_at = excluded.updated_at`,
+  )
+    .bind(row.site_id, row.mode, row.model, row.base_url, row.api_key, row.auth_header, row.path, Date.now())
+    .run();
+}
+
 /* ------------------------------------------ providers / 模型提供商 */
 
 export async function listProviders(env: Env): Promise<ProviderRow[]> {
@@ -162,6 +204,7 @@ export async function deleteSite(env: Env, id: string) {
     // 0.3 的新表与上传：删除客服娘不能留下孤儿行。
     env.DB.prepare('DELETE FROM questions WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM model_usage WHERE site_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM embedding_configs WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM uploads WHERE site_id = ?').bind(id),
     env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(id),
   ]);
