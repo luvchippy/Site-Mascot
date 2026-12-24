@@ -146,6 +146,12 @@ const DICT: Record<string, string> = {
   'No card needed to start - Zhipu GLM-4-Flash and Groq both have free tiers.':
     '开始不需要绑卡——智谱 GLM-4-Flash 和 Groq 都有免费额度。',
   'has a free tier': '有免费额度',
+  'built-in, free daily allowance, no key needed': '内置绑定，每日免费额度，无需 Key',
+  'OpenAI-compatible · api-key header': 'OpenAI 兼容 · 使用 api-key 请求头',
+  'Auth header': '鉴权请求头',
+  'Browse the Workers AI models here:': '在这里浏览 Workers AI 模型：',
+  'Optional. Header that carries the API key. Empty = Authorization: Bearer (x-api-key for Anthropic). Dots uses api-key.':
+    '可选。携带 API Key 的请求头名。留空 = Authorization: Bearer（Anthropic 用 x-api-key）。dots 用 api-key。',
   'cheap, strong Chinese': '便宜、中文强',
   'widest compatibility': '兼容性最广',
   'fast and free-tier': '快，有免费额度',
@@ -619,8 +625,8 @@ const DICT: Record<string, string> = {
   'Fetched from': '请求地址',
   'Advanced settings': '高级设置',
   'Hide advanced settings': '收起高级设置',
-  'Temperature, max tokens, model capabilities, routing and model list path.':
-    '温度、回答最大 token 数、模型能力、路由转发与模型列表路径。',
+  'Temperature, max tokens, model capabilities, routing, auth header and model list path.':
+    '温度、回答最大 token 数、模型能力、路由转发、鉴权请求头与模型列表路径。',
   'Off by default - many reasoning models reject the temperature parameter.':
     '默认关闭——很多推理模型不接受 temperature 参数。',
   'Send temperature': '启用温度',
@@ -648,6 +654,18 @@ const DICT: Record<string, string> = {
   'English': 'English',
   'The whole dialog and the mascot’s answers use this language. Default: Simplified Chinese.':
     '整个对话框和客服娘的回答都使用这个语言。默认：简体中文。',
+  /* ------------------------------------------ 0.3.3 RAG embeddings / 向量检索 */
+  'Semantic search (RAG)': '语义检索（RAG）',
+  'Vector model': '向量模型',
+  'Embedded chunks': '已向量化知识块',
+  'Generate embeddings': '生成向量',
+  'Rebuilding vectors…': '正在生成向量…',
+  'Vectors are generated automatically when a document is added. Use this to embed documents that were added before.':
+    '添加文档时会自动生成向量；这里可以给之前添加的文档补生成。',
+  'Embeddings are unavailable: Workers AI is not bound in this environment.':
+    '向量检索不可用：当前环境没有绑定 Workers AI。',
+  'Embedded {n} chunks': '已为 {n} 个知识块生成向量',
+  'Could not build embeddings': '生成向量失败',
 };
 
 interface Ctx {

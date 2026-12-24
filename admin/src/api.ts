@@ -83,8 +83,14 @@ export const api = {
     }),
 
   /** Fetch the model list from an endpoint (saved provider or form values). / 从端点获取模型列表。 */
-  discoverModels: (p: { id?: string; baseUrl?: string; apiKey?: string; modelsPath?: string; kind?: string }) =>
-    req<{ url: string; models: string[] }>('/providers/models', { method: 'POST', body: JSON.stringify(p) }),
+  discoverModels: (p: {
+    id?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    modelsPath?: string;
+    kind?: string;
+    authHeader?: string;
+  }) => req<{ url: string; models: string[] }>('/providers/models', { method: 'POST', body: JSON.stringify(p) }),
 
   deleteSite: (id: string) => req<{ ok: boolean }>(`/sites/${id}`, { method: 'DELETE' }),
 
@@ -101,6 +107,17 @@ export const api = {
     ),
 
   deleteDoc: (id: string, docId: string) => req<{ ok: boolean }>(`/sites/${id}/docs/${docId}`, { method: 'DELETE' }),
+
+  /** Vector index status for one mascot. / 某个客服娘的向量索引状态。 */
+  getEmbeddings: (id: string) =>
+    req<{ available: boolean; model: string; total: number; embedded: number }>(`/sites/${id}/embeddings`),
+
+  /** (Re)build vectors for all chunks of one mascot. / 为某个客服娘的所有知识块重新生成向量。 */
+  buildEmbeddings: (id: string) =>
+    req<{ available: boolean; model: string; total: number; embedded: number; error?: string; errorZh?: string }>(
+      `/sites/${id}/embeddings`,
+      { method: 'POST', body: '{}' },
+    ),
 
   saveFaqs: (id: string, items: { q: string; a: string }[]) =>
     req<{ faqs: { id: string; q: string; a: string; ord: number }[] }>(`/sites/${id}/faqs`, {

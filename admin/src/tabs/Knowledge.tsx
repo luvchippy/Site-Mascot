@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TabProps } from '../SiteView';
 import { api, ApiError } from '../api';
 import { Area, Btn, Card, Check, Field, Slider, Text } from '../ui';
@@ -76,6 +76,80 @@ function tableToText(text: string, delimiter: string): string {
     )
     .filter(Boolean)
     .join('\n');
+}
+
+/**
+ * Vector index status + one-click backfill for documents added before semantic
+ * search existed (or when the embedding model changed).
+ *
+ * 向量索引状态 + 一键补生成：给在语义检索上线前添加的文档
+ * （或更换嵌入模型之后）生成向量。
+ */
+function RagCard({ siteId, notify, refreshKey }: { siteId: string; notify: (m: string, err?: boolean) => void; refreshKey: number }) {
+  const { t } = useI18n();
+  const [status, setStatus] = useState<{ available: boolean; model: string; total: number; embedded: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function loadStatus() {
+    try {
+      setStatus(await api.getEmbeddings(siteId));
+    } catch {
+      setStatus(null);
+    }
+  }
+
+  useEffect(() => {
+    void loadStatus();
+    // refreshKey changes after documents are added/removed so the counts stay current.
+    // refreshKey 在增删文档后变化，保证计数是最新的。
+  }, [siteId, refreshKey]);
+
+  async function build() {
+    setBusy(true);
+    try {
+      const res = await api.buildEmbeddings(siteId);
+      if (!res.available) {
+        notify(t('Embeddings are unavailable: Workers AI is not bound in this environment.'), true);
+      } else {
+        notify(
+          t('Embedded {n} chunks').replace('{n}', String(res.embedded)),
+        );
+      }
+      await loadStatus();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : t('Could not build embeddings'), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title={t('Semantic search (RAG)')} hint={status ? `${status.embedded} / ${status.total}` : undefined}>
+      <div className="grid" style={{ gap: 10 }}>
+        {status ? (
+          <div className="help" style={{ margin: 0 }}>
+            {t('Vector model')}: <code>{status.model}</code> · {t('Embedded chunks')}: {status.embedded} / {status.total}
+          </div>
+        ) : null}
+        {status && !status.available ? (
+          <div className="help" style={{ margin: 0 }}>
+            {t('Embeddings are unavailable: Workers AI is not bound in this environment.')}
+          </div>
+        ) : (
+          <div className="help" style={{ margin: 0 }}>
+            {t(
+              'Vectors are generated automatically when a document is added. Use this to embed documents that were added before.',
+            )}
+          </div>
+        )}
+        <div>
+          <Btn kind="primary" onClick={build} disabled={busy || (status ? !status.available || status.total === 0 : false)}>
+            {busy ? t('Rebuilding vectors…') : t('Generate embeddings')}
+          </Btn>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps) {
@@ -211,11 +285,6 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
         hint={`${docs.length} ${t(docs.length === 1 ? 'document' : 'documents')} · ${total.toLocaleString()} ${t(
           'characters',
         )}`}
-        actions={
-          <Btn size="sm" onClick={() => fileRef.current?.click()} disabled={busy === 'files'}>
-            ＋ {t('Add files')}
-          </Btn>
-        }
       >
         <input
           ref={fileRef}
@@ -291,6 +360,8 @@ export default function KnowledgeTab({ site, bundle, reload, notify }: TabProps)
           </div>
         )}
       </Card>
+
+      <RagCard siteId={site.id} notify={notify} refreshKey={docs.length + total} />
 
       <Card title="Add a page (or a whole site)" hint="crawls same-origin links, one level deep">
         <div className="grid" style={{ gap: 12 }}>

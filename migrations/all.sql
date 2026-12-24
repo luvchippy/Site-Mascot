@@ -43,7 +43,11 @@ CREATE TABLE IF NOT EXISTS chunks (
   doc_id      TEXT NOT NULL,
   ord         INTEGER NOT NULL,
   body        TEXT NOT NULL,
-  n           INTEGER NOT NULL DEFAULT 0
+  n           INTEGER NOT NULL DEFAULT 0,
+  -- JSON array of floats from the embedding model ('' = not embedded yet)
+  -- 嵌入模型输出的 JSON 浮点数组（空 = 尚未向量化）
+  embedding   TEXT NOT NULL DEFAULT '',
+  embedding_model TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_site ON chunks(site_id);
 CREATE INDEX IF NOT EXISTS idx_chunks_doc  ON chunks(doc_id);
@@ -125,6 +129,9 @@ CREATE TABLE IF NOT EXISTS providers (
   -- custom chat path and model list path ('' = defaults) / 自定义对话路径与模型列表路径
   route_path  TEXT NOT NULL DEFAULT '',
   models_path TEXT NOT NULL DEFAULT '',
+  -- custom header carrying the API key ('' = Authorization: Bearer / x-api-key)
+  -- 携带 API Key 的自定义请求头（空 = Authorization: Bearer 或 x-api-key）
+  auth_header TEXT NOT NULL DEFAULT '',
   created_at  INTEGER NOT NULL,
   updated_at  INTEGER NOT NULL
 );

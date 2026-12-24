@@ -141,6 +141,38 @@ async function main() {
     js.length,
   );
 
+  // ---- 0.3.3 default text follows the dialog language / 默认文案跟随对话框语言
+  const patchEn = await call(`/api/sites/${site.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ config: { prompt: { language: 'en' } } }),
+  });
+  ok(
+    'switching dialog language to English shows English default texts',
+    patchEn.status === 200 &&
+      patchEn.data.site?.config?.prompt?.language === 'en' &&
+      patchEn.data.site?.config?.panel?.title === 'Ask us anything' &&
+      patchEn.data.site?.config?.prompt?.fallback.startsWith('I could not find that in the pages I know about'),
+    patchEn.data.site?.config?.panel?.title,
+  );
+  const patchCustom = await call(`/api/sites/${site.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ config: { panel: { greeting: 'Custom greeting stays' }, prompt: { language: 'zh' } } }),
+  });
+  ok(
+    'switching back to Chinese shows Chinese defaults but keeps custom text',
+    patchCustom.status === 200 &&
+      patchCustom.data.site?.config?.panel?.title === '有什么可以帮你的？' &&
+      patchCustom.data.site?.config?.panel?.greeting === 'Custom greeting stays' &&
+      patchCustom.data.site?.config?.prompt?.fallback.includes('我在已知的页面里没有找到相关内容'),
+    patchCustom.data.site?.config?.panel?.greeting,
+  );
+  // Reset the custom greeting to the Chinese default.
+  // 把自定义欢迎语恢复成中文默认值。
+  await call(`/api/sites/${site.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ config: { panel: { greeting: '' } } }),
+  });
+
   const missing = await fetch(`${BASE}/e/pk_does_not_exist.js`);
   ok('unknown widget key returns 404', missing.status === 404, missing.status);
 
@@ -261,8 +293,12 @@ async function main() {
     { id: 'acme-chat-2' },
     { id: 'acme-vision' },
   ];
+  let lastModelHeaders = {};
   const modelServer = http.createServer((req, res) => {
-    const ok = req.url === '/v1/models' && (req.headers.authorization || '').includes('Bearer test-key');
+    lastModelHeaders = req.headers;
+    const ok =
+      req.url === '/v1/models' &&
+      ((req.headers.authorization || '').includes('Bearer test-key') || req.headers['api-key'] === 'dots-key');
     res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' });
     res.end(JSON.stringify(ok ? { object: 'list', data: modelList } : { error: 'not found' }));
   });
@@ -307,7 +343,102 @@ async function main() {
     discoveredBadKey.status === 400 && typeof discoveredBadKey.data.error === 'string',
     discoveredBadKey.data,
   );
+  const discoveredCustomHeader = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({
+      baseUrl: `http://127.0.0.1:${modelPort}`,
+      apiKey: 'dots-key',
+      kind: 'openai',
+      authHeader: 'api-key',
+    }),
+  });
+  ok(
+    'fetch models sends the key in the custom auth header instead of Authorization',
+    discoveredCustomHeader.status === 200 &&
+      discoveredCustomHeader.data.models.length === 3 &&
+      lastModelHeaders['api-key'] === 'dots-key' &&
+      !lastModelHeaders.authorization,
+    lastModelHeaders,
+  );
   modelServer.close();
+
+  // ---- 0.3.3 provider auth header + Workers AI model catalogue
+  // ---- 0.3.3 提供商鉴权请求头 + Workers AI 模型清单
+  const provAuth = await call('/api/providers', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Dots-like provider',
+      kind: 'openai',
+      baseUrl: 'https://note3-prev-api.askdiandian.com/v1',
+      apiKey: 'ak_test',
+      model: 'dots3-note-prev',
+      authHeader: 'api-key',
+      caps: ['text', 'image'],
+    }),
+  });
+  ok(
+    'provider stores a custom auth header',
+    provAuth.status === 200 && provAuth.data.provider?.auth_header === 'api-key',
+    provAuth.data.provider,
+  );
+  const provAuthPatch = await call(`/api/providers/${provAuth.data.provider?.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ authHeader: '' }),
+  });
+  ok(
+    'provider auth header can be cleared',
+    provAuthPatch.status === 200 && provAuthPatch.data.provider?.auth_header === '',
+    provAuthPatch.data.provider?.auth_header,
+  );
+  const provAuthBad = await call('/api/providers', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Bad header',
+      kind: 'openai',
+      baseUrl: 'https://api.example.test/v1',
+      apiKey: 'test-key',
+      model: 'm',
+      authHeader: 'bad header: x',
+    }),
+  });
+  ok(
+    'invalid auth header characters are dropped',
+    provAuthBad.status === 200 && provAuthBad.data.provider?.auth_header === '',
+    provAuthBad.data.provider?.auth_header,
+  );
+
+  const workersAiModels = await call('/api/providers/models', {
+    method: 'POST',
+    body: JSON.stringify({ kind: 'workers-ai' }),
+  });
+  ok(
+    'Workers AI returns a built-in model list without a base URL',
+    workersAiModels.status === 200 &&
+      workersAiModels.data.url === 'workers-ai' &&
+      Array.isArray(workersAiModels.data.models) &&
+      workersAiModels.data.models.includes('@cf/zai-org/glm-4.7-flash') &&
+      workersAiModels.data.models.length > 5,
+    workersAiModels.data.models?.slice(0, 3),
+  );
+
+  // ---- 0.3.3 embeddings (RAG) in mock mode: endpoints exist and report unavailable
+  // ---- 0.3.3 向量检索（mock 模式下接口存在并如实报告不可用）
+  const embeddingsStatus = await call(`/api/sites/${site.id}/embeddings`);
+  ok(
+    'embeddings status reports the model and unavailable in mock mode',
+    embeddingsStatus.status === 200 &&
+      embeddingsStatus.data.model === '@cf/baai/bge-m3' &&
+      embeddingsStatus.data.available === false &&
+      embeddingsStatus.data.total >= 1 &&
+      embeddingsStatus.data.embedded === 0,
+    embeddingsStatus.data,
+  );
+  const embeddingsBuild = await call(`/api/sites/${site.id}/embeddings`, { method: 'POST', body: '{}' });
+  ok(
+    'embeddings build reports unavailable in mock mode',
+    embeddingsBuild.status === 200 && embeddingsBuild.data.available === false && embeddingsBuild.data.embedded === 0,
+    embeddingsBuild.data,
+  );
 
   const patched2 = await call(`/api/sites/${site.id}`, {
     method: 'PATCH',

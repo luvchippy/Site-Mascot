@@ -29,9 +29,21 @@ interface Preset {
   /** A local runtime needs no key; the key field is optional then. */
   /** 本地运行时不需要 Key，这种情况下 Key 字段是可选的。 */
   allowEmptyKey?: boolean;
+  /** Custom header carrying the API key, e.g. "api-key" for Dots. / 携带 API Key 的自定义请求头。 */
+  authHeader?: string;
 }
 
 const PRESETS: Preset[] = [
+  {
+    label: 'Cloudflare Workers AI',
+    name: 'Cloudflare Workers AI',
+    kind: 'workers-ai',
+    baseUrl: '',
+    model: '@cf/zai-org/glm-4.7-flash',
+    caps: ['text'],
+    keyUrl: 'https://developers.cloudflare.com/workers-ai/models/',
+    note: 'built-in, free daily allowance, no key needed',
+  },
   {
     label: 'Zhipu GLM-4-Flash',
     name: 'Zhipu GLM-4-Flash',
@@ -81,6 +93,17 @@ const PRESETS: Preset[] = [
     caps: ['text'],
     keyUrl: 'https://console.groq.com/keys',
     note: 'fast and free-tier',
+  },
+  {
+    label: 'Dots (dots3-note-prev)',
+    name: 'Dots',
+    kind: 'openai',
+    baseUrl: 'https://note3-prev-api.askdiandian.com/v1',
+    model: 'dots3-note-prev',
+    caps: ['text', 'image'],
+    keyUrl: 'https://dots.ai/platform',
+    note: 'OpenAI-compatible · api-key header',
+    authHeader: 'api-key',
   },
   {
     label: 'Ollama (local)',
@@ -149,6 +172,8 @@ interface FormState {
   routePath: string;
   /** Path used by "Fetch models", '' = automatic (/v1/models or /models when base ends with /v1). / 「获取模型」的路径。 */
   modelsPath: string;
+  /** Custom header carrying the API key ('' = Authorization: Bearer / x-api-key). / 携带 API Key 的自定义请求头。 */
+  authHeader: string;
   /** Key page of the chosen preset; '' for a custom endpoint. / 预设对应的 Key 页面。 */
   keyUrl: string;
 }
@@ -168,6 +193,7 @@ const BLANK: FormState = {
   caps: ['text'],
   routePath: '',
   modelsPath: '',
+  authHeader: '',
   keyUrl: '',
 };
 
@@ -224,6 +250,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       baseUrl: preset.baseUrl,
       model: preset.model,
       caps: preset.caps,
+      authHeader: preset.authHeader || '',
       keyUrl: preset.keyUrl,
     });
     resetModels();
@@ -243,6 +270,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
       caps: p.caps && p.caps.length ? p.caps : ['text'],
       routePath: p.route_path || '',
       modelsPath: p.models_path || '',
+      authHeader: p.auth_header || '',
       keyUrl: '',
     });
     resetModels();
@@ -256,7 +284,9 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
    * 向端点询问模型列表：新建时用表单里的值，编辑时用已保存的提供商（含库里的 Key）。
    */
   async function discoverModels() {
-    if (!/^https?:\/\//i.test(form.baseUrl.trim())) {
+    // Workers AI has no URL to query; the Worker returns its built-in catalogue.
+    // Workers AI 没有可请求的 URL，Worker 直接返回内置模型清单。
+    if (form.kind !== 'workers-ai' && !/^https?:\/\//i.test(form.baseUrl.trim())) {
       props.notify(t('Enter a Base URL first, e.g. https://api.deepseek.com/v1'), true);
       return;
     }
@@ -269,6 +299,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
         apiKey: form.apiKey.trim(),
         modelsPath: form.modelsPath.trim(),
         kind: form.kind,
+        authHeader: form.authHeader.trim(),
       });
       setModels(res.models);
       setModelsUrl(res.url);
@@ -306,6 +337,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
         caps: form.caps,
         routePath: form.routePath,
         modelsPath: form.modelsPath,
+        authHeader: form.authHeader,
       };
       if (editing === 'new') {
         await api.createProvider(payload);
@@ -418,7 +450,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
             <div style={{ flex: 1, minWidth: 0 }}>
               <Text value={form.model} onChange={(v) => setForm({ ...form, model: v })} placeholder="" />
             </div>
-            <Btn size="sm" onClick={discoverModels} disabled={fetchingModels || isBinding}>
+            <Btn size="sm" onClick={discoverModels} disabled={fetchingModels}>
               {fetchingModels ? t('Fetching…') : t('Fetch models')}
             </Btn>
           </div>
@@ -455,7 +487,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
             {advanced ? t('Hide advanced settings') : t('Advanced settings')}
           </Btn>
           <span className="help">
-            {t('Temperature, max tokens, model capabilities, routing and model list path.')}
+            {t('Temperature, max tokens, model capabilities, routing, auth header and model list path.')}
           </span>
         </div>
 
@@ -532,6 +564,16 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                     placeholder="/v1/models"
                   />
                 </Field>
+                <Field
+                  label={t('Auth header')}
+                  help={t('Optional. Header that carries the API key. Empty = Authorization: Bearer (x-api-key for Anthropic). Dots uses api-key.')}
+                >
+                  <Text
+                    value={form.authHeader}
+                    onChange={(v) => setForm({ ...form, authHeader: v })}
+                    placeholder=""
+                  />
+                </Field>
               </>
             ) : null}
           </>
@@ -539,7 +581,7 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
 
         {form.keyUrl ? (
           <div style={{ gridColumn: '1 / -1' }} className="help">
-            {t('Get a key here:')}{' '}
+            {isBinding ? t('Browse the Workers AI models here:') : t('Get a key here:')}{' '}
             <a href={form.keyUrl} target="_blank" rel="noreferrer">
               {form.keyUrl.replace(/^https?:\/\//, '')} ↗
             </a>
@@ -608,6 +650,12 @@ export default function Providers(props: { notify: (m: string, err?: boolean) =>
                   <dd className="mono">{p.base_url || t('binding, no URL')}</dd>
                   <dt>{t('Key')}</dt>
                   <dd className="mono">{p.api_key || '(none)'}</dd>
+                  {p.auth_header ? (
+                    <>
+                      <dt>{t('Auth header')}</dt>
+                      <dd className="mono">{p.auth_header}</dd>
+                    </>
+                  ) : null}
                   <dt>{t('Params')}</dt>
                   <dd className="mono">
                     {p.temperature_enabled ? `temp ${p.temperature}` : t('temp off')} · max {p.max_tokens}

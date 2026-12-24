@@ -8,6 +8,36 @@ export interface Completion {
   usage?: { prompt: number; completion: number; total: number };
 }
 
+/**
+ * Workers AI chat models offered by "Fetch models" in the console. The Workers
+ * AI binding has no model-list API, so this is a curated static list of models
+ * available on Workers AI (the first one is the built-in default).
+ *
+ * Workers AI 绑定的 API 不提供模型列表，这里是当前可用的对话模型静态清单
+ * （第一项是内置默认模型）。
+ */
+export const WORKERS_AI_MODELS = [
+  '@cf/zai-org/glm-4.7-flash',
+  '@cf/zai-org/glm-5.3',
+  '@cf/qwen/qwen3.8-27b',
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+  '@cf/openai/gpt-oss-120b',
+  '@cf/openai/gpt-oss-20b',
+  '@cf/google/gemma-4-26b-a4b-it',
+  '@cf/deepseek-ai/deepseek-v4.1-flash',
+  '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
+  '@cf/mistralai/mistral-small-3.1-24b-instruct',
+  '@cf/qwen/qwen2.5-coder-32b-instruct',
+  '@cf/meta/llama-3.2-11b-vision-instruct',
+  '@cf/thinkingmachines/inkling-2-small',
+  '@cf/ibm-granite/granite-4.0-h-micro',
+  '@cf/mistral/mistral-7b-instruct-v0.2-lora',
+  '@cf/swiss-ai/apertus-v1.5-8b',
+  '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
+  '@cf/utter-project/eurollm-9b-it',
+];
+
 export class ProviderError extends Error {
   status: number;
   constructor(message: string, status = 502) {
@@ -88,21 +118,43 @@ export async function complete(
       );
     }
     if (!env.AI) throw new ProviderError('Workers AI binding is missing. Add `"ai": { "binding": "AI" }` to wrangler.jsonc or switch the model provider to OpenAI-compatible.', 500);
-    try {
-      const res = (await env.AI.run(model as never, {
+    type WorkersAiResult = {
+      // Older text-generation models return a single `response` string; newer
+      // ones return OpenAI-shaped `choices[0].message.content`. Accept both.
+      // 旧的文本生成模型返回单个 `response`；新模型返回 OpenAI 形状的
+      // `choices[0].message.content`。两种都认。
+      response?: string;
+      choices?: { message?: { content?: string } }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+    };
+    const runWorkersAi = (extra: Record<string, unknown> = {}) =>
+      env.AI!.run(model as never, {
         messages: [{ role: 'system', content: system }, ...turns],
         max_tokens: maxTokens,
         ...(temperatureEnabled ? { temperature } : {}),
-      })) as {
-        // Older text-generation models return a single `response` string; newer
-        // ones return OpenAI-shaped `choices[0].message.content`. Accept both.
-        // 旧的文本生成模型返回单个 `response`；新模型返回 OpenAI 形状的
-        // `choices[0].message.content`。两种都认。
-        response?: string;
-        choices?: { message?: { content?: string } }[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-      };
-      const text = ((res?.response ?? res?.choices?.[0]?.message?.content) ?? '').trim();
+        ...extra,
+      }) as Promise<WorkersAiResult>;
+    try {
+      let res = await runWorkersAi();
+      let text = ((res?.response ?? res?.choices?.[0]?.message?.content) ?? '').trim();
+      if (!text) {
+        // Reasoning models (e.g. glm-4.7-flash, gpt-oss-20b) can spend the whole
+        // max_tokens budget on reasoning and return content: null. Retry once with
+        // thinking disabled so the visitor gets an answer instead of an error.
+        // 推理模型（如 glm-4.7-flash、gpt-oss-20b）可能把 max_tokens 全花在思考上，
+        // 返回 content: null。关掉思考再试一次，别让访客直接看到报错。
+        try {
+          const retry = await runWorkersAi({ chat_template_kwargs: { enable_thinking: false } });
+          const retryText = ((retry?.response ?? retry?.choices?.[0]?.message?.content) ?? '').trim();
+          if (retryText) {
+            res = retry;
+            text = retryText;
+          }
+        } catch {
+          // Models that do not accept chat_template_kwargs keep the original result.
+          // 不接受 chat_template_kwargs 的模型保留原始结果。
+        }
+      }
       if (!text) throw new ProviderError('The model returned an empty answer.');
       const usage = res?.usage
         ? {
@@ -135,12 +187,15 @@ export async function complete(
   // Local runtimes are also the only place a blank key is legal for Anthropic /
   // Responses shapes. / 只有本地运行时才允许 Anthropic / Responses 协议用空 Key。
   const apiKey = cfg.model.apiKey || 'local'
+  // Optional custom header carrying the key (e.g. Dots uses `api-key`).
+  // 可选的、携带 Key 的自定义请求头（例如 Dots 用 `api-key`）。
+  const authHeader = (cfg.model.authHeader || '').trim();
 
   if (cfg.model.provider === 'anthropic') {
-    return await callAnthropic(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/messages'));
+    return await callAnthropic(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/messages'), authHeader);
   }
   if (cfg.model.provider === 'responses') {
-    return await callResponses(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/responses'));
+    return await callResponses(base, apiKey, model, system, turns, temperature, maxTokens, temperatureEnabled, path('/responses'), authHeader);
   }
 
   let res: Response;
@@ -149,7 +204,7 @@ export async function complete(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
+        ...(authHeader ? { [authHeader]: apiKey } : { authorization: `Bearer ${apiKey}` }),
       },
       body: JSON.stringify({
         model,
@@ -202,6 +257,7 @@ async function callAnthropic(
   maxTokens: number,
   temperatureEnabled: boolean,
   path: string,
+  authHeader = '',
 ): Promise<Completion> {
   let res: Response;
   try {
@@ -211,7 +267,8 @@ async function callAnthropic(
         'content-type': 'application/json',
         // Anthropic ignores `authorization`; x-api-key is the documented one.
         // Anthropic 不认 authorization，文档要求 x-api-key。
-        'x-api-key': apiKey,
+        // A custom header replaces x-api-key. / 自定义请求头会替代 x-api-key。
+        ...(authHeader ? { [authHeader]: apiKey } : { 'x-api-key': apiKey }),
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
@@ -266,6 +323,7 @@ async function callResponses(
   maxTokens: number,
   temperatureEnabled: boolean,
   path: string,
+  authHeader = '',
 ): Promise<Completion> {
   let res: Response;
   try {
@@ -273,7 +331,7 @@ async function callResponses(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${apiKey}`,
+        ...(authHeader ? { [authHeader]: apiKey } : { authorization: `Bearer ${apiKey}` }),
       },
       body: JSON.stringify({
         model,

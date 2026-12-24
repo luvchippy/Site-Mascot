@@ -63,6 +63,21 @@ const COLUMN_PATCHES: { table: string; column: string; sql: string }[] = [
     column: 'models_path',
     sql: "ALTER TABLE providers ADD COLUMN models_path TEXT NOT NULL DEFAULT ''",
   },
+  {
+    table: 'providers',
+    column: 'auth_header',
+    sql: "ALTER TABLE providers ADD COLUMN auth_header TEXT NOT NULL DEFAULT ''",
+  },
+  {
+    table: 'chunks',
+    column: 'embedding',
+    sql: "ALTER TABLE chunks ADD COLUMN embedding TEXT NOT NULL DEFAULT ''",
+  },
+  {
+    table: 'chunks',
+    column: 'embedding_model',
+    sql: "ALTER TABLE chunks ADD COLUMN embedding_model TEXT NOT NULL DEFAULT ''",
+  },
 ];
 
 /** One cheap round trip that answers "is this database usable?". */
@@ -77,7 +92,10 @@ const PROBE_SQL = `SELECT
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'caps')        AS provider_caps,
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'temperature_enabled') AS provider_temp,
   (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'route_path')  AS provider_route,
-  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'models_path') AS provider_models`;
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'models_path') AS provider_models,
+  (SELECT COUNT(*) FROM pragma_table_info('providers') WHERE name = 'auth_header') AS provider_auth_header,
+  (SELECT COUNT(*) FROM pragma_table_info('chunks') WHERE name = 'embedding') AS chunk_embedding,
+  (SELECT COUNT(*) FROM pragma_table_info('chunks') WHERE name = 'embedding_model') AS chunk_embedding_model`;
 
 interface Probe {
   sites: number;
@@ -88,6 +106,9 @@ interface Probe {
   provider_temp: number;
   provider_route: number;
   provider_models: number;
+  provider_auth_header: number;
+  chunk_embedding: number;
+  chunk_embedding_model: number;
   uploads: number;
   questions: number;
   model_usage: number;
@@ -116,7 +137,10 @@ function isReady(p: Probe | null): boolean {
     p.provider_caps > 0 &&
     p.provider_temp > 0 &&
     p.provider_route > 0 &&
-    p.provider_models > 0
+    p.provider_models > 0 &&
+    p.provider_auth_header > 0 &&
+    p.chunk_embedding > 0 &&
+    p.chunk_embedding_model > 0
   );
 }
 

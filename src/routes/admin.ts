@@ -9,8 +9,9 @@ import {
   listApiKeys, listDocs, listFaqs, listSites, replaceFaqs, stats, updateSite,
   createProvider, deleteProvider, getProvider, listProviders, providerUsage, updateProvider,
 } from '../db';
-import { complete } from '../providers';
+import { WORKERS_AI_MODELS, complete } from '../providers';
 import { chunkText, tokenize } from '../retrieval';
+import { EMBEDDING_MODEL, embedTexts, embeddingsEnabled, serializeEmbedding } from '../embeddings';
 import { extractLinks, fetchPage, htmlToText, pageTitle } from '../html';
 import { answer, configOf } from '../chat';
 import { normalizeTurns } from '../prompt';
@@ -175,7 +176,7 @@ api.delete('/sites/:id', async (c) => {
  *
  * 控制台看到的提供商结构：key 打码，能力转成数组。caps 以 CSV 存库，因为 SQLite 没有数组类型。
  */
-function providerOut<T extends { api_key: string; caps?: string; temperature_enabled?: number; route_path?: string; models_path?: string }>(p: T) {
+function providerOut<T extends { api_key: string; caps?: string; temperature_enabled?: number; route_path?: string; models_path?: string; auth_header?: string }>(p: T) {
   const rest = p as unknown as Record<string, unknown>;
   return {
     ...rest,
@@ -184,7 +185,20 @@ function providerOut<T extends { api_key: string; caps?: string; temperature_ena
     temperature_enabled: !!p.temperature_enabled,
     route_path: p.route_path || '',
     models_path: p.models_path || '',
+    auth_header: p.auth_header || '',
   };
+}
+
+/**
+ * Header name used to carry the API key. Only RFC 7230 token characters are
+ * allowed, so a typo cannot inject a second header.
+ * 携带 API Key 的请求头名。只允许 HTTP 头名字的合法字符，避免拼写错误注入额外请求头。
+ */
+function normalizeAuthHeader(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const v = value.trim();
+  if (!v) return '';
+  return /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/.test(v) ? v : '';
 }
 
 api.get('/providers', async (c) => {
@@ -229,6 +243,7 @@ api.post('/providers', async (c) => {
     maxTokens?: number;
     routePath?: string;
     modelsPath?: string;
+    authHeader?: string;
   }>(c);
 
   const name = (body.name || '').trim();
@@ -272,6 +287,7 @@ api.post('/providers', async (c) => {
     caps: normalizeCaps(body.caps),
     route_path: (body.routePath || '').trim(),
     models_path: (body.modelsPath || '').trim(),
+    auth_header: normalizeAuthHeader(body.authHeader),
   });
   const created = await getProvider(c.env, id);
   return c.json({ provider: created ? providerOut(created) : null });
@@ -290,6 +306,7 @@ api.patch('/providers/:id', async (c) => {
     maxTokens?: number;
     routePath?: string;
     modelsPath?: string;
+    authHeader?: string;
   }>(c);
 
   // An empty apiKey means "keep the stored one" - the UI never sees it back.
@@ -309,6 +326,7 @@ api.patch('/providers/:id', async (c) => {
   if (typeof body.temperatureEnabled === 'boolean') patch.temperature_enabled = body.temperatureEnabled ? 1 : 0;
   if (typeof body.routePath === 'string') patch.route_path = body.routePath.trim();
   if (typeof body.modelsPath === 'string') patch.models_path = body.modelsPath.trim();
+  if (typeof body.authHeader === 'string') patch.auth_header = normalizeAuthHeader(body.authHeader);
 
   const updated = await updateProvider(c.env, c.req.param('id'), patch);
   if (!updated) return c.json({ error: 'not found' }, 404);
@@ -343,6 +361,7 @@ api.post('/providers/:id/test', async (c) => {
     temperatureEnabled: !!provider.temperature_enabled,
     maxTokens: Math.min(provider.max_tokens, 64),
     routePath: provider.route_path || '',
+    authHeader: provider.auth_header || '',
   };
 
   try {
@@ -367,20 +386,38 @@ api.post('/providers/:id/test', async (c) => {
  * 默认请求 {base}/v1/models；智谱这类提供商的列表在 /v4/models。
  */
 api.post('/providers/models', async (c) => {
-  const body = await readBody<{ id?: string; baseUrl?: string; apiKey?: string; modelsPath?: string; kind?: string }>(c);
+  const body = await readBody<{
+    id?: string;
+    baseUrl?: string;
+    apiKey?: string;
+    modelsPath?: string;
+    kind?: string;
+    authHeader?: string;
+  }>(c);
 
   // Saved provider: use its key (the UI never gets the plaintext back).
   // 已保存的提供商：用它库里的 Key（前端拿不到明文）。
   let baseUrl = (body.baseUrl || '').trim();
   let apiKey = (body.apiKey || '').trim();
   let modelsPath = (body.modelsPath || '').trim();
+  let kind = (body.kind || '').trim();
+  let authHeader = normalizeAuthHeader(body.authHeader);
   if (body.id) {
     const provider = await getProvider(c.env, body.id);
     if (!provider) return c.json({ error: 'not found' }, 404);
     baseUrl = baseUrl || provider.base_url;
     if (!apiKey || apiKey.includes('•')) apiKey = provider.api_key;
     modelsPath = modelsPath || provider.models_path || '';
+    kind = kind || provider.kind;
+    authHeader = authHeader || provider.auth_header || '';
   }
+
+  // Workers AI has no URL to query: the model catalogue is built into the Worker.
+  // Workers AI 没有可请求的 URL：模型清单内置在 Worker 里。
+  if (kind === 'workers-ai') {
+    return c.json({ url: 'workers-ai', models: WORKERS_AI_MODELS });
+  }
+
   if (!/^https?:\/\//i.test(baseUrl)) {
     return c.json(
       { error: 'Enter a Base URL first, e.g. https://api.deepseek.com/v1', errorZh: '请先填写 Base URL，例如 https://api.deepseek.com/v1' },
@@ -411,7 +448,13 @@ api.post('/providers/models', async (c) => {
 
   const headers: Record<string, string> = {};
   if (apiKey) {
-    if (body.kind === 'anthropic') {
+    if (authHeader) {
+      // A custom header replaces the default Authorization: Bearer (some
+      // gateways, e.g. Dots, reject requests that carry a Bearer header).
+      // 自定义请求头会替代默认的 Authorization: Bearer（有些网关，例如 Dots，
+      // 会拒绝带 Bearer 头的请求）。
+      headers[authHeader] = apiKey;
+    } else if (kind === 'anthropic') {
       headers['x-api-key'] = apiKey;
       headers['anthropic-version'] = '2023-06-01';
     } else {
@@ -487,16 +530,87 @@ async function ingest(
     kind: input.kind,
     chars: text.length,
   });
+  // Embed the chunks for semantic retrieval (RAG). If Workers AI is not bound,
+  // is in mock mode, or the call fails, the chunks are stored without vectors
+  // and the keyword search keeps working.
+  // 为语义检索（RAG）生成块向量。没有 Workers AI 绑定、mock 模式或调用失败时，
+  // 块照常入库只是不带向量，关键词检索仍然可用。
+  const vectors = await embedTexts(env, parts);
+  const embedded = vectors ? parts.length : 0;
   await insertChunks(
     env,
     siteId,
     docId,
-    parts.map((body, i) => ({ id: newId('c'), ord: i, body, n: tokenize(body).length })),
+    parts.map((body, i) => ({
+      id: newId('c'),
+      ord: i,
+      body,
+      n: tokenize(body).length,
+      embedding: vectors ? serializeEmbedding(vectors[i]) : '',
+      embeddingModel: vectors ? EMBEDDING_MODEL : '',
+    })),
   );
-  return { id: docId, chunks: parts.length, chars: text.length };
+  return { id: docId, chunks: parts.length, chars: text.length, embedded };
 }
 
 api.get('/sites/:id/docs', async (c) => c.json({ docs: await listDocs(c.env, c.req.param('id')) }));
+
+/**
+ * Vector index status for one mascot: how many chunks exist, how many already
+ * have an embedding from the current model, and whether the AI binding is there.
+ * 某个客服娘的向量索引状态：共有多少块、多少块已有当前模型的向量、AI 绑定是否可用。
+ */
+api.get('/sites/:id/embeddings', async (c) => {
+  const siteId = c.req.param('id');
+  const row = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS total,
+            SUM(CASE WHEN embedding != '' AND embedding_model = ? THEN 1 ELSE 0 END) AS embedded
+     FROM chunks WHERE site_id = ?`,
+  )
+    .bind(EMBEDDING_MODEL, siteId)
+    .first<{ total: number; embedded: number }>();
+  return c.json({
+    available: embeddingsEnabled(c.env),
+    model: EMBEDDING_MODEL,
+    total: row?.total ?? 0,
+    embedded: row?.embedded ?? 0,
+  });
+});
+
+/**
+ * (Re)build the vectors for every chunk of this mascot. Cheap for small
+ * knowledge bases: chunks are loaded in pages of 100 and embedded in batches.
+ * 为这个客服娘的所有知识块重新生成向量。知识库不大时很便宜：
+ * 每页 100 块，分批调用嵌入模型。
+ */
+api.post('/sites/:id/embeddings', async (c) => {
+  const siteId = c.req.param('id');
+  if (!embeddingsEnabled(c.env)) {
+    return c.json({
+      available: false,
+      model: EMBEDDING_MODEL,
+      embedded: 0,
+      error: 'Workers AI is not available in this environment.',
+      errorZh: '当前环境没有可用的 Workers AI 绑定，无法生成向量。',
+    });
+  }
+  const rows = await c.env.DB.prepare(
+    'SELECT id, body FROM chunks WHERE site_id = ? ORDER BY ord ASC, rowid ASC LIMIT 1000',
+  )
+    .bind(siteId)
+    .all<{ id: string; body: string }>();
+  const chunks = rows.results ?? [];
+  let embedded = 0;
+  const update = c.env.DB.prepare('UPDATE chunks SET embedding = ?, embedding_model = ? WHERE id = ?');
+  for (let i = 0; i < chunks.length; i += 20) {
+    const slice = chunks.slice(i, i + 20);
+    const vectors = await embedTexts(c.env, slice.map((ch) => ch.body));
+    if (!vectors) break;
+    await c.env.DB.batch(slice.map((ch, j) => update.bind(serializeEmbedding(vectors[j]), EMBEDDING_MODEL, ch.id)));
+    embedded += slice.length;
+  }
+  return c.json({ available: true, model: EMBEDDING_MODEL, total: chunks.length, embedded });
+});
 
 api.post('/sites/:id/docs/text', async (c) => {
   const siteId = c.req.param('id');

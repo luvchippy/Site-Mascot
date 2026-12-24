@@ -29,6 +29,8 @@ export interface ProviderRow {
   route_path: string;
   /** Path for GET models ('' = /v1/models) / 获取模型列表的路径（空=/v1/models） */
   models_path: string;
+  /** Custom header carrying the API key ('' = Authorization: Bearer / x-api-key) / 携带 API Key 的自定义请求头 */
+  auth_header: string;
   created_at: number;
   updated_at: number;
 }
@@ -48,12 +50,12 @@ export async function getProvider(env: Env, id: string): Promise<ProviderRow | n
 export async function createProvider(env: Env, p: Omit<ProviderRow, 'created_at' | 'updated_at'>) {
   const t = Date.now();
   await env.DB.prepare(
-    `INSERT INTO providers (id, name, kind, base_url, api_key, model, temperature, temperature_enabled, max_tokens, caps, route_path, models_path, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO providers (id, name, kind, base_url, api_key, model, temperature, temperature_enabled, max_tokens, caps, route_path, models_path, auth_header, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       p.id, p.name, p.kind, p.base_url, p.api_key, p.model, p.temperature, p.temperature_enabled,
-      p.max_tokens, p.caps, p.route_path, p.models_path, t, t,
+      p.max_tokens, p.caps, p.route_path, p.models_path, p.auth_header, t, t,
     )
     .run();
 }
@@ -67,7 +69,7 @@ export async function updateProvider(
   if (!current) return null;
   await env.DB.prepare(
     `UPDATE providers SET name = ?, kind = ?, base_url = ?, api_key = ?, model = ?, temperature = ?, temperature_enabled = ?,
-       max_tokens = ?, caps = ?, route_path = ?, models_path = ?, updated_at = ? WHERE id = ?`,
+       max_tokens = ?, caps = ?, route_path = ?, models_path = ?, auth_header = ?, updated_at = ? WHERE id = ?`,
   )
     .bind(
       patch.name ?? current.name,
@@ -81,6 +83,7 @@ export async function updateProvider(
       patch.caps ?? current.caps,
       patch.route_path ?? current.route_path,
       patch.models_path ?? current.models_path,
+      patch.auth_header ?? current.auth_header,
       Date.now(),
       id,
     )
@@ -190,15 +193,19 @@ export async function insertChunks(
   env: Env,
   siteId: string,
   docId: string,
-  chunks: { id: string; ord: number; body: string; n: number }[],
+  chunks: { id: string; ord: number; body: string; n: number; embedding?: string; embeddingModel?: string }[],
 ) {
   if (!chunks.length) return;
-  const stmt = env.DB.prepare('INSERT INTO chunks (id, site_id, doc_id, ord, body, n) VALUES (?, ?, ?, ?, ?, ?)');
+  const stmt = env.DB.prepare(
+    'INSERT INTO chunks (id, site_id, doc_id, ord, body, n, embedding, embedding_model) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  );
   // D1 batch limit is generous; slice keeps individual batches small.
   // D1 单次 batch 的上限其实很宽松，这里切片只是让每批小一点、失败重试更便宜。
   for (let i = 0; i < chunks.length; i += 50) {
     const slice = chunks.slice(i, i + 50);
-    await env.DB.batch(slice.map((c) => stmt.bind(c.id, siteId, docId, c.ord, c.body, c.n)));
+    await env.DB.batch(
+      slice.map((c) => stmt.bind(c.id, siteId, docId, c.ord, c.body, c.n, c.embedding ?? '', c.embeddingModel ?? '')),
+    );
   }
 }
 

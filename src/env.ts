@@ -113,6 +113,8 @@ export interface SiteConfig {
     routePath?: string;
     /** Path for the model list, e.g. /v4/models ('' = /v1/models). / 模型列表路径（空=/v1/models）。 */
     modelsPath?: string;
+    /** Custom header carrying the API key, e.g. api-key ('' = default). / 携带 API Key 的自定义请求头（空=默认）。 */
+    authHeader?: string;
     /** Declared capabilities of the resolved provider ("text", "image"). */
     /** 解析出的提供商声明的能力（"text"、"image"）。 */
     caps?: string[];
@@ -208,9 +210,34 @@ export const DEFAULT_CONFIG: SiteConfig = {
  * Shallow-merge stored JSON over defaults so old rows keep working after upgrades.
  * 把库里存的 JSON 浅合并到默认值上：升级后老数据不用迁移也不会缺字段。
  */
+/**
+ * Rewrite built-in default dialog text to the language selected in the console.
+ * Custom text the owner typed is left untouched; a field still holding a built-in
+ * default (in either language) is replaced by the active language's default, so
+ * the console form and the widget stay in one language.
+ *
+ * 把仍是内置默认值的对话框文案改成当前选择的语言。站长自己填写的文案不动；
+ * 仍等于任一语言内置默认值的字段，换成当前语言对应的默认值，
+ * 这样控制台表单和挂件显示的语言保持一致。
+ */
+export function localizeDefaultTexts(cfg: SiteConfig): SiteConfig {
+  const lang: 'zh' | 'en' = cfg.prompt.language === 'en' ? 'en' : 'zh';
+  const d = DEFAULT_TEXTS[lang];
+  const pick = (value: string, key: DefaultTextKey) =>
+    !value || value === DEFAULT_TEXTS.zh[key] || value === DEFAULT_TEXTS.en[key] ? d[key] : value;
+  cfg.panel.title = pick(cfg.panel.title, 'panelTitle');
+  cfg.panel.subtitle = pick(cfg.panel.subtitle, 'panelSubtitle');
+  cfg.panel.greeting = pick(cfg.panel.greeting, 'panelGreeting');
+  cfg.panel.placeholder = pick(cfg.panel.placeholder, 'panelPlaceholder');
+  cfg.prompt.fallback = pick(cfg.prompt.fallback, 'fallback');
+  cfg.prompt.handoff = pick(cfg.prompt.handoff, 'handoff');
+  cfg.contact.label = pick(cfg.contact.label, 'contactLabel');
+  return cfg;
+}
+
 export function mergeConfig(raw: unknown): SiteConfig {
   const base = structuredClone(DEFAULT_CONFIG);
-  if (!raw || typeof raw !== 'object') return base;
+  if (!raw || typeof raw !== 'object') return localizeDefaultTexts(base);
   const src = raw as Record<string, unknown>;
   for (const group of Object.keys(base) as (keyof SiteConfig)[]) {
     const incoming = src[group];
@@ -218,7 +245,7 @@ export function mergeConfig(raw: unknown): SiteConfig {
       Object.assign(base[group] as object, incoming as object);
     }
   }
-  return base;
+  return localizeDefaultTexts(base);
 }
 
 /**

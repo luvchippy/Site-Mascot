@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { EMBEDDING_MODEL, cosine, embedTexts, embeddingsEnabled, parseEmbedding } from './embeddings';
 
 // CJK = CJK ideographs + kana; used to give Chinese bigrams extra weight.
 // CJK = 中日韩统一表意文字 + 日文假名；用来判断要不要给中文二元组加权。
@@ -96,18 +97,20 @@ export interface Hit {
   docId: string;
   body: string;
   score: number;
+  /** Cosine similarity when the hit came from the embedding search. / 向量检索命中时的余弦相似度。 */
+  vector?: number;
 }
 
 /**
- * Two-stage retrieval that needs nothing but D1:
+ * Keyword retrieval that needs nothing but D1:
  *   1. coarse filter with SQL LIKE on the query tokens (index-free but cheap)
  *   2. BM25 re-rank in JS over the candidates
  *
- * 只靠 D1 就能跑的两段式检索：
+ * 只靠 D1 就能跑的关键词检索：
  *   1. 先用 SQL LIKE 按查询词做粗筛（不走索引，但足够便宜）
  *   2. 再在 JS 里对候选块做 BM25 重排
  */
-export async function search(env: Env, siteId: string, query: string, topK = 6): Promise<Hit[]> {
+async function keywordSearch(env: Env, siteId: string, query: string, topK = 60): Promise<Hit[]> {
   const qTokens = [...new Set(tokenize(query))].slice(0, 12);
   if (!qTokens.length) return [];
 
@@ -169,6 +172,97 @@ export async function search(env: Env, siteId: string, query: string, topK = 6):
   // 粗筛命中了，但没有任何一个词精确对上（复数、拼写错误、问法和页面写法不同）。
   // 这种时候宁可拿这几页去回答，也不要直接说「站上查不到」。
   return candidates.slice(0, Math.min(3, topK)).map((c) => ({ docId: c.doc_id, body: c.body, score: 0.01 }));
+}
+
+/**
+ * Minimum cosine similarity for a chunk to count as a semantic match when the
+ * keyword search found nothing. bge-m3 puts unrelated Chinese/English sentences
+ * around 0.35-0.50 and topical pairs at 0.58-0.85, so 0.55 keeps the useful
+ * ones. A false positive is harmless: the system prompt still tells the model to
+ * use the fallback when the context does not answer the question.
+ *
+ * 关键词没命中时，语义命中的最低余弦相似度。bge-m3 下无关句子约 0.35-0.50，
+ * 相关句子约 0.58-0.85，所以取 0.55。误召回也无害：系统提示词仍然要求
+ * 上下文回答不了问题时使用兜底回答。
+ */
+const VECTOR_MIN_SCORE = 0.55;
+
+/**
+ * Semantic retrieval over chunk embeddings produced by the Workers AI embedding
+ * model. Returns [] when embeddings are unavailable (no AI binding, mock mode,
+ * no embedded chunks, or a failed call), in which case callers use BM25 alone.
+ *
+ * 用 Workers AI 嵌入模型生成的块向量做语义检索。向量不可用时
+ * （没有 AI 绑定、mock 模式、没有向量化过的块、调用失败）返回 []，
+ * 调用方就只用 BM25。
+ */
+async function vectorSearch(env: Env, siteId: string, query: string, topK = 12): Promise<Hit[]> {
+  if (!embeddingsEnabled(env)) return [];
+  const queryVec = await embedTexts(env, [query]);
+  const q = queryVec?.[0];
+  if (!q) return [];
+  const rows = await env.DB.prepare(
+    "SELECT doc_id, body, embedding, embedding_model FROM chunks WHERE site_id = ? AND embedding != '' LIMIT 2000",
+  )
+    .bind(siteId)
+    .all<{ doc_id: string; body: string; embedding: string; embedding_model: string }>();
+  const hits: Hit[] = [];
+  for (const row of rows.results ?? []) {
+    // Only compare vectors produced by the current model. / 只比较同一模型生成的向量。
+    if (row.embedding_model && row.embedding_model !== EMBEDDING_MODEL) continue;
+    const vec = parseEmbedding(row.embedding);
+    if (!vec || vec.length !== q.length) continue;
+    const sim = cosine(q, vec);
+    if (sim > 0) hits.push({ docId: row.doc_id, body: row.body, score: sim, vector: sim });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return hits.slice(0, topK);
+}
+
+/**
+ * Hybrid retrieval:
+ *   - keyword BM25 over D1 (always)
+ *   - semantic cosine similarity over chunk embeddings when Workers AI is bound
+ *     and chunks have been embedded
+ * When both have hits the rankings are fused with Reciprocal Rank Fusion
+ * (1/(60+rank)); when only the vector search hits, matches below
+ * VECTOR_MIN_SCORE are dropped; when embeddings are unavailable this is exactly
+ * the old BM25 search.
+ *
+ * 混合检索：
+ *   - 关键词 BM25（始终执行）
+ *   - 绑定了 Workers AI 且块已向量化时，再加上语义余弦相似度
+ * 两边都有结果时用 RRF（1/(60+排名)）融合排序；只有向量命中时丢弃低于
+ * VECTOR_MIN_SCORE 的结果；没有向量时与旧版 BM25 完全一致。
+ */
+export async function search(env: Env, siteId: string, query: string, topK = 6): Promise<Hit[]> {
+  const [keyword, vector] = await Promise.all([
+    keywordSearch(env, siteId, query, 60),
+    vectorSearch(env, siteId, query, Math.max(topK * 2, 12)),
+  ]);
+  const relevantVector = vector.filter((h) => (h.vector ?? 0) >= VECTOR_MIN_SCORE);
+  if (!relevantVector.length) return keyword.slice(0, topK);
+  if (!keyword.length) return relevantVector.slice(0, topK);
+
+  // Reciprocal Rank Fusion: a chunk found by both lists rises, and neither list's
+  // raw score scale has to be normalised against the other.
+  // RRF 融合：同时被两个列表命中的块排名更靠前，且不用把两边的原始分数归一化。
+  const K = 60;
+  const merged = new Map<string, Hit>();
+  const add = (hit: Hit, rank: number) => {
+    const key = hit.docId + '\u0000' + hit.body;
+    const prev = merged.get(key);
+    const rrf = 1 / (K + rank + 1);
+    if (prev) {
+      prev.score += rrf;
+      if (hit.vector !== undefined) prev.vector = hit.vector;
+    } else {
+      merged.set(key, { ...hit, score: rrf });
+    }
+  };
+  keyword.forEach((hit, i) => add(hit, i));
+  relevantVector.forEach((hit, i) => add(hit, i));
+  return [...merged.values()].sort((a, b) => b.score - a.score).slice(0, topK);
 }
 
 /**

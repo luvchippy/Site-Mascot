@@ -197,7 +197,8 @@ Concretely:
   OpenAI, Groq, OpenRouter, Ollama) side by side, and point each mascot at the one she should use. One key, many
   mascots.
 - **Knowledge she is allowed to use.** Crawl a URL (one level of same-site links), paste text, or write FAQ pairs.
-  Chunked into D1 and ranked with BM25 - no embeddings, no vector database, no per-query cost.
+  Chunked into D1 and ranked with BM25 - no vector database, no per-query cost. When the Workers AI binding is
+  present, chunks are also embedded with `@cf/baai/bge-m3` and chat uses hybrid BM25 + cosine retrieval (RRF).
 - **Mixed Chinese/English tokenizer.** CJK runs are indexed as unigrams + bigrams, Latin words whole with light
   stemming.
 - **The half-hidden launcher.** She waits half off-screen and slides out on hover. Side, size, offset, accent, avatar,
@@ -223,10 +224,14 @@ Two new console tabs (and a workspace **Usage** page) turn a live mascot into so
   the sidebar, break the last 14 days down by day, model and provider.
 - **Visitors.** Every visitor conversation is kept in the `messages` table and listed in a mascot's **Visitors** tab, newest first, expandable to the full transcript with the sources each answer used, and deletable one by one.
 - **Provider form.** Name, Base URL, key and model id are the only visible fields. **Fetch models** asks the endpoint for its model list (`GET {base}/v1/models`, or `{base}/models` when the Base URL already ends in `/v1` or `/v4`) and lets you pick one. Everything else - optional temperature (off by default, because many reasoning models reject it), max answer tokens, image capability, a custom chat path ("Route path") and a custom model-list path - lives under **Advanced settings**.
-- **Knowledge files.** The Sources card has an **Add files** button and a drop zone: pick or drop text, Markdown, JSON and CSV/TSV files. CSV/TSV rows are flattened into readable `column: value` lines before indexing.
+- **Knowledge files.** The Sources card has a drop zone: pick or drop text, Markdown, JSON and CSV/TSV files. CSV/TSV rows are flattened into readable `column: value` lines before indexing.
 - **Chinese by default.** A fresh mascot answers in Simplified Chinese and the whole widget dialog (title, greeting, placeholder, buttons, errors, footer) is in Chinese. The console's **Look & feel** and **Assistant** tabs have a **Dialog language** option to switch to English or "match the visitor". Existing sites stored with the old English defaults switch to Chinese automatically without touching D1.
 - **Widget stacking & spacing.** The widget host now carries the top-level stacking context (`z-index:2147483000`), so page elements can no longer paint over the panel and swallow clicks; the dialog keeps a 16px gap from the page edge.
 - **One navigation.** The sidebar is the only navigation: Assistant, Questions, Usage, Visitors, Look & feel, Knowledge, FAQ, Provider, Embed, API & plugins - the in-page tab strip was removed so options are not duplicated.
+- **Semantic search (RAG).** Every chunk is embedded with Workers AI `@cf/baai/bge-m3` when a document is added; chat fuses BM25 with cosine similarity (Reciprocal Rank Fusion), so a Chinese question can find an English page and synonyms work. Vectors live in D1 (`chunks.embedding`, `migrations/0008_embeddings.sql`) - no vector database. The Knowledge tab shows `embedded / total` and has a **Generate embeddings** button for older documents; without the AI binding it silently falls back to BM25.
+- **Workers AI provider preset.** **Cloudflare Workers AI** is the first entry under Add a provider and needs no URL or key. **Fetch models** returns a built-in catalogue of 19 Workers AI chat models (default `@cf/zai-org/glm-4.7-flash`). Reasoning models that return an empty answer (content: null after spending the budget on reasoning) are retried once with thinking disabled.
+- **Custom auth header + Dots preset.** Advanced settings has an **Auth header** field for gateways that do not use `Authorization: Bearer` (value e.g. `api-key`). There is a **Dots (dots3-note-prev)** preset (`https://note3-prev-api.askdiandian.com/v1`, model `dots3-note-prev`, header `api-key`, image input) - only the API key needs pasting.
+- **Dialog defaults follow the language.** The Assistant form shows the Chinese defaults when the dialog language is Simplified Chinese (and English defaults for English), and switching the language rewrites the default-valued fields at once; custom text is never touched.
 - No background jobs and no extra bindings: both tables are in `migrations/all.sql` and the Worker self-heals them on
   the first request, like every other table.
 
@@ -381,7 +386,7 @@ form. Response shape:
 
 `missing` currently only ever contains `ADMIN_PASSWORD`. There is no per-variable dump in this response.
 
-### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.3.2","database":true,"ai":true}`
+### `GET /v1/health` - `{"ok":true,"name":"Site-Mascot","version":"0.3.3","database":true,"ai":true}`
 
 ### Widget runtime
 

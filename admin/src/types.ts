@@ -91,6 +91,8 @@ export interface Provider {
   route_path?: string;
   /** Path for GET models ('' = /v1/models) / 获取模型列表的路径（空=/v1/models） */
   models_path?: string;
+  /** Custom header carrying the API key, e.g. api-key ('' = Authorization: Bearer) / 携带 API Key 的自定义请求头 */
+  auth_header?: string;
   /** Stored as CSV server-side, always an array here. / 服务端存 CSV，这里始终是数组。 */
   caps?: ProviderCap[];
   created_at?: number;

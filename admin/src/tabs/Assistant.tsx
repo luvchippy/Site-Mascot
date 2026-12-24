@@ -1,4 +1,5 @@
 import type { TabProps } from '../SiteView';
+import { localizeDefaultText, type DefaultTextKey } from '../defaultTexts';
 import { Area, Card, Check, Field, Select, Slider, Text } from '../ui';
 
 export default function AssistantTab({ cfg, set }: TabProps) {
@@ -6,6 +7,35 @@ export default function AssistantTab({ cfg, set }: TabProps) {
   // top bar saves. `set(group, patch)` merges one group only.
   // 这里每个控件都只改本地草稿配置，不点顶栏的保存就不会写进 D1；
   // `set(group, patch)` 只合并指定的那一个分组。
+  //
+  // A field that still holds a built-in default shows the default for the selected
+  // dialog language (and switching the language rewrites those fields right away),
+  // so the form, the preview and the widget all speak the same language.
+  // 仍为内置默认值的字段按所选对话框语言显示；切换语言时立即改写这些字段，
+  // 让表单、预览与挂件保持同一种语言。
+  const lang = cfg.prompt.language;
+  const panelTitle = localizeDefaultText(cfg.panel.title, 'panelTitle', lang);
+  const panelSubtitle = localizeDefaultText(cfg.panel.subtitle, 'panelSubtitle', lang);
+  const panelGreeting = localizeDefaultText(cfg.panel.greeting, 'panelGreeting', lang);
+  const panelPlaceholder = localizeDefaultText(cfg.panel.placeholder, 'panelPlaceholder', lang);
+  const promptFallback = localizeDefaultText(cfg.prompt.fallback, 'fallback', lang);
+  const promptHandoff = localizeDefaultText(cfg.prompt.handoff, 'handoff', lang);
+  const contactLabel = localizeDefaultText(cfg.contact.label, 'contactLabel', lang);
+  const loc = (value: string, key: DefaultTextKey, targetLang: string) => localizeDefaultText(value, key, targetLang);
+  function changeLanguage(next: string) {
+    set('panel', {
+      title: loc(cfg.panel.title, 'panelTitle', next),
+      subtitle: loc(cfg.panel.subtitle, 'panelSubtitle', next),
+      greeting: loc(cfg.panel.greeting, 'panelGreeting', next),
+      placeholder: loc(cfg.panel.placeholder, 'panelPlaceholder', next),
+    });
+    set('contact', { label: loc(cfg.contact.label, 'contactLabel', next) });
+    set('prompt', {
+      language: next as 'auto' | 'zh' | 'en',
+      fallback: loc(cfg.prompt.fallback, 'fallback', next),
+      handoff: loc(cfg.prompt.handoff, 'handoff', next),
+    });
+  }
   return (
     <>
       <Card title="Identity" hint="what visitors see on the bubble">
@@ -17,21 +47,21 @@ export default function AssistantTab({ cfg, set }: TabProps) {
             <Text value={cfg.brand.avatar} onChange={(v) => set('brand', { avatar: v })} placeholder="🛎️" />
           </Field>
           <Field label="Panel title">
-            <Text value={cfg.panel.title} onChange={(v) => set('panel', { title: v })} />
+            <Text value={panelTitle} onChange={(v) => set('panel', { title: v })} />
           </Field>
           <Field label="Panel subtitle">
-            <Text value={cfg.panel.subtitle} onChange={(v) => set('panel', { subtitle: v })} />
+            <Text value={panelSubtitle} onChange={(v) => set('panel', { subtitle: v })} />
           </Field>
           <Field label="Greeting" wide help="Shown when the panel is first opened.">
             <Area
               rows={3}
-              value={cfg.panel.greeting}
+              value={panelGreeting}
               onChange={(v) => set('panel', { greeting: v })}
               placeholder="Hi! Ask me anything about this site."
             />
           </Field>
           <Field label="Input placeholder" wide>
-            <Text value={cfg.panel.placeholder} onChange={(v) => set('panel', { placeholder: v })} />
+            <Text value={panelPlaceholder} onChange={(v) => set('panel', { placeholder: v })} />
           </Field>
         </div>
       </Card>
@@ -55,7 +85,7 @@ export default function AssistantTab({ cfg, set }: TabProps) {
           >
             <Select
               value={cfg.prompt.language}
-              onChange={(v) => set('prompt', { language: v })}
+              onChange={(v) => changeLanguage(v)}
               options={[
                 { value: 'zh', label: 'Simplified Chinese (default)' },
                 { value: 'en', label: 'English' },
@@ -76,7 +106,7 @@ export default function AssistantTab({ cfg, set }: TabProps) {
             />
           </Field>
           <Field label="When it can't find an answer" wide>
-            <Area rows={3} value={cfg.prompt.fallback} onChange={(v) => set('prompt', { fallback: v })} />
+            <Area rows={3} value={promptFallback} onChange={(v) => set('prompt', { fallback: v })} />
           </Field>
         </div>
       </Card>
@@ -90,10 +120,10 @@ export default function AssistantTab({ cfg, set }: TabProps) {
             <Text value={cfg.contact.url} onChange={(v) => set('contact', { url: v })} placeholder="https://cal.com/you" />
           </Field>
           <Field label="Button label">
-            <Text value={cfg.contact.label} onChange={(v) => set('contact', { label: v })} placeholder="Email the owner" />
+            <Text value={contactLabel} onChange={(v) => set('contact', { label: v })} placeholder="Email the owner" />
           </Field>
           <Field label="Line before the button">
-            <Text value={cfg.prompt.handoff} onChange={(v) => set('prompt', { handoff: v })} />
+            <Text value={promptHandoff} onChange={(v) => set('prompt', { handoff: v })} />
           </Field>
           <Field label="Auto-open after" help="Seconds. 0 disables automatic opening." wide>
             <Slider

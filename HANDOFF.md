@@ -1,8 +1,8 @@
 # Site-Mascot 交接文档 / Handoff
 
 > 生成时间：2026-12-23
-> 仓库：`D:\code\dsh\program\Site-Mascot`（本地 = GitHub `luvchoppy/Site-Mascot` main）
-> 线上：<https://site-mascot.zht93060-7b7.workers.dev>（0.3 Worker）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
+> 仓库：`D:\code\dsh\program\Site-Mascot`（唯一远程 = GitHub `luvchippy/Site-Mascot`，开发分支 `dev`，稳定后合并到 `main`；`luvchoppy/Site-Mascot` 已删除）
+> 线上：<https://site-mascot.zht93060-7b7.workers.dev>（zht93060@gmail.com Cloudflare 账号的 Worker）/ <https://site-mascot.zht93060.workers.dev>（真实站点 napi.luvz.top 使用的旧 Worker，由 luvchippy 仓库 Workers Builds 自动部署）/ <https://luvchippy.github.io/Site-Mascot/>（介绍页）
 
 ---
 
@@ -10,7 +10,11 @@
 
 | 项目 | 状态 |
 |---|---|
-| 版本 | **0.3.2**（package.json / /v1/health / 控制台侧栏 v0.3.2 / 挂件 version） |
+| 版本 | **0.3.3**（package.json / /v1/health / 控制台侧栏 v0.3.3 / 挂件 version） |
+| 0.3.3 新功能 | ① **向量 RAG**：`migrations/0008_embeddings.sql` 给 `chunks` 加 `embedding`、`embedding_model`；新文件 `src/embeddings.ts`（Workers AI `@cf/baai/bge-m3`，1024 维多语言，`embedTexts`/`cosine`/`parseEmbedding`/`serializeEmbedding`/`embeddingsEnabled`，`SITEMASCOT_MOCK=1` 或无 `env.AI` 时跳过）；入库（`ingest`）时自动向量化；`src/retrieval.ts` 改为混合检索：BM25 + 向量余弦，两边都有命中用 RRF（1/(60+rank)）融合，仅向量命中时阈值 `VECTOR_MIN_SCORE=0.55`；没有向量时与旧版 BM25 完全一致。新增 `GET/POST /api/sites/:id/embeddings`（状态 / 补生成向量，每批 20 条）。知识库页新增「语义检索（RAG）」卡片（显示模型、已向量化/总数、生成向量按钮）。② **Workers AI 提供商预设**：`Providers.tsx` 的 PRESETS 第一位新增 **Cloudflare Workers AI**（`kind:'workers-ai'`，默认 `@cf/zai-org/glm-4.7-flash`，无需 URL/Key）；「获取模型」对 workers-ai 返回内置的 19 个模型（`WORKERS_AI_MODELS` 在 `src/providers.ts`）；`POST /api/providers/models` 对 workers-ai 直接返回清单。③ **自定义鉴权请求头**：`migrations/0009_provider_auth_header.sql` 加 `providers.auth_header`；`src/providers.ts` 在设置时用该请求头携带 Key、替代 `Authorization: Bearer`（Anthropic 替代 `x-api-key`）；`/providers/models` 同样使用；控制台高级设置新增「鉴权请求头」输入；新增 **Dots (dots3-note-prev)** 预设（`https://note3-prev-api.askdiandian.com/v1`、`dots3-note-prev`、`api-key` 头、caps text+image）。④ **默认文案跟随对话框语言**：`src/env.ts` 新增 `localizeDefaultTexts()` 并在 `mergeConfig()` 中调用（仍为内置默认值的标题/副标题/欢迎语/输入提示/兜底/转人工/联系按钮按当前语言替换，自定义文字不动）；`admin/src/defaultTexts.ts` + `Assistant.tsx` 显示/切换语言时同步改写默认字段。⑤ 知识库「来源」卡片右上角「+ 添加文件」按钮已删除（保留拖拽区）。⑥ Workers AI 模型返回空 content（推理模型把 token 花在 reasoning 上）时，用 `chat_template_kwargs:{enable_thinking:false}` 重试一次。 |
+| 0.3.3 验证 | 本地：`npm run typecheck`、`npm run build`、`npm run i18n`、`npm run smoke` **67 项全过**（新增 9 项）。线上（zht93060@gmail.com 账号 Worker）：Workers AI 连通性测试 ok（sample "OK"）；Dots 连通性测试 ok（sample "OK"）；RAG 测试站点添加英文 Refund policy + 中文配送说明，status 显示 embedded 2/2，问「我的钱怎么退回来？」（与英文文档无关键词重叠）命中 Refund policy，回答「您可以在购买30天以内联系我们申请全额退款。请把订单号发邮件给 support@example.com，我们会在3个工作日内处理您的退款。」；「快递几天能到？」命中配送说明并正确回答。 |
+| 0.3.3 dots 实测 | Dots 网关：`POST https://note3-prev-api.askdiandian.com/v1/chat/completions` + `api-key: <key>` 头 + `model: dots3-note-prev` 返回 200；`GET /v1/models` 实测返回 404（`gateway.route_not_found`，带/不带 api-key、不同 UA 都 404），所以「获取模型」对 dots 会报 404，预设已预填模型 ID，不需要获取模型；请求若带 `Authorization: Bearer` 会被拒绝（第三方文档实测），所以必须用自定义 `api-key` 头。 |
+| 0.3.3 图片说明 | 挂件发图需要分配的提供商 `caps` 包含 `image`：挂件仅在 `boot.caps` 含 image 时显示相机按钮（`public/embed.js` 的 `canSeeImages`），`POST /v1/uploads` 也会 403「这位站娘还不能看图…」；真实站点「尼古猫猫」当前绑定的 Zhipu GLM-4-Flash 只有 `text`，所以看不到相机按钮。即使有视觉模型，图片也只在挂件当前面板内用 blob URL 显示，不存进 `messages`（`/v1/chat` 只保存文字，上传 30 分钟后过期、关闭面板即删），所以控制台「访客」对话记录里无法预览图片。 |
 | 0.3.2 挂件修复 | ① **默认中文**：`DEFAULT_CONFIG.prompt.language` 从 `auto` 改为 `zh`，默认文案（标题/副标题/欢迎语/输入提示/兜底/转人工/联系按钮）改为中文；`public/embed.js` 增加中英双语界面字典（关闭/发送/发送图片/错误提示/页脚等），对话框界面默认中文，只有站长在控制台选 English 才切英文（`auto` 只影响回答语言）；旧站点存的英文默认文案在中文界面下自动显示中文，不需改 D1；`src/prompt.ts` 的兜底/转人工默认文案随语言切换（`DEFAULT_TEXTS`）。② **右侧间距**：挂件与页面边缘由 0 改为 16px（`.wrap` 的 `right/left:16px`，面板 `max-width:calc(100vw - 32px)`）。③ **点不动**：根因是 `.nc-host{position:fixed;z-index:2147483000}` 写在 shadow root 里匹配不到宿主元素，`.wrap` 无 z-index，被页面元素（如 newapi 的 `section.z-10`）盖住吞掉点击；改为 `:host{all:initial;position:fixed;inset:0;z-index:2147483000;pointer-events:none}` + `.wrap{...;z-index:2147483000;pointer-events:auto}`。④ 控制台「外观」和「助手设定」新增 **对话框语言**（简体中文（默认）/ English / 跟随访客语言）。 |
 | 0.3.2 验证 | 云电脑无头 Chromium 实测（本地 dev Worker + 中文/英文切换）：面板标题/欢迎语/占位符/页脚全中文；`gapRight=16`；`close` 按钮真实鼠标点击后 `open:false`（0.3.1 时为页面元素截获点击）；`npm run smoke` 58 项全过（新增 4 项：默认语言 zh、中文默认文案、挂件中文字符串、16px 间距与 z-index）。 |
 | 0.3.1 界面改动 | 登录页标题改为「一段代码，给你的网站轻松加入 AI 客服娘」，删除两张示例气泡卡；AI 提供商表单默认只显示名称 / Base URL / Key / 模型 ID，**温度、回答最大 token、模型能力、路由转发、模型列表** 全部折叠进「高级设置」；温度默认关闭（仅用户主动启用才发送 `temperature`）；名称为空时没有 placeholder；新增 **获取模型**（默认 `GET {base}/v1/models`，Base URL 以 `/v1`、`/v4` 结尾时用 `{base}/models`，可自定义路径）；知识库「来源」卡片新增 **添加文件** 与拖拽区（文本 / Markdown / CSV / TSV / JSON，CSV/TSV 转成 `列名: 值` 可读行）；去掉页内重复标签栏，侧边栏为唯一导航（含问题 / 用量 / 访客） |

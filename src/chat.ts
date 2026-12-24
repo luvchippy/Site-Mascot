@@ -47,6 +47,7 @@ export async function resolveModel(env: Env, site: SiteRow, cfg: SiteConfig): Pr
         maxTokens: p.max_tokens,
         routePath: p.route_path || '',
         modelsPath: p.models_path || '',
+        authHeader: p.auth_header || '',
         // Capabilities travel with the resolved model so providers.ts can refuse
         // an image before the vendor does.
         // 能力跟着解析出的模型走，providers.ts 就能在厂商之前先拒绝图片。
